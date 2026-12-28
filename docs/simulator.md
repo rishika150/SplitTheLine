@@ -18,7 +18,9 @@ a real phone works without a network is something that only a real phone can sho
 
 A **run** is one visitor's own event. It has new keys, new databases and a history. A **guided** run plays
 the missing receipt in nine milestones. A **sandbox** takes single actions. It starts with the event open,
-or as a copy of another run at some step, in which the same actions are carried out again.
+or as a copy of another run at some step, in which the same actions are carried out again. A copy keeps its
+`origin`, the run and the step where it began. A reset goes back there and does not need that run any more. A
+copy of a copy has the same origin.
 
 Each action is a **step**. After every step the simulator keeps what there was to see. Looking back reads
 that, and touches no scanner.
@@ -30,14 +32,15 @@ All of them are below `/v1/demo/runs`.
 | Request | Body | Answer |
 |---|---|---|
 | `POST /` | `mode`, `from` with `run` and `step` for a copy, and optionally `commandId` | The new run |
-| `GET /{run}` | | Its mode, status, step, milestone and time of expiry |
+| `GET /` | | Every run of this session. Looking keeps none of them alive |
+| `GET /{run}` | | Its mode, status, step, milestone, origin and time of expiry |
 | `DELETE /{run}` | | Nothing. The run and its files are gone |
 | `POST /{run}/reset` | Optionally `commandId` | A new run of the same kind, which replaces this one |
 | `POST /{run}/guide/advance` | `commandId`, `expectedStep` | What the next milestone did |
 | `POST /{run}/commands` | `commandId`, `expectedStep`, `action` | What the action did |
 | `GET /{run}/actions` | | Every action and whether it is possible now |
-| `GET /{run}/views/{perspective}?step=` | | What `observer`, `server` or a scanner such as `A` has at a step, or now |
-| `GET /{run}/trace?perspective=&step=&after=` | | The events that a perspective noticed. `after` is for the observer only |
+| `GET /{run}/views/{perspective}?step=&since=` | | What `observer`, `server` or a scanner such as `A` has at a step, or now |
+| `GET /{run}/trace?perspective=&step=&after=&since=` | | The events that a perspective noticed. `after` is for the observer only |
 | `GET /{run}/steps` | | Every action with what it changed |
 | `POST /{run}/replay` | | Whether the same actions come to the same result with new scanners |
 
@@ -109,6 +112,10 @@ from what that party has, have types of their own, and number their events by th
 cannot know is named under `unknown`. What it has in writing about others is under `known`, with the signed
 message that shows it.
 
+Neither has the steps of the run or the IDs of messages. Both count what happens everywhere, so a gap would
+tell A that something had happened at E. Whoever runs the simulation may still ask how much is new: with
+`since`, a step, the answer has the number of newer events in `recent`.
+
 At the lost receipt, compare [the observer](examples/lost-receipt-observer.json),
 [A](examples/lost-receipt-scanner-A.json), [E](examples/lost-receipt-scanner-E.json) and
 [the server](examples/lost-receipt-server.json). E holds Blue 02. A knows that it has given it up and
@@ -136,6 +143,29 @@ other groups are unaffected, transfers stay within their bounds, and repeats cha
 `VERIFIED` is about what was observed so far. A group that nobody holds is fine. `INSUFFICIENT_EVIDENCE`
 means that a scanner which last held a group cannot be observed. It still counts as the holder.
 `VIOLATED` stays, whatever happens afterwards. Scanners and the server never see any of this.
+
+## Safe, going on, and seen
+
+These are three questions, and one answer says nothing about the others. The observer has them apart, under
+`assessment` and for each group.
+
+| | Values | Meaning |
+|---|---|---|
+| `safety` | `NO_VIOLATION_SEEN`, `VIOLATED` | Whether a rule of the monitor was broken in what could be observed |
+| `availability` of a group | `AVAILABLE`, `PAUSED`, `STOPPED`, `CLOSED` | Whether anybody can admit it now, and if not, whether that can still change |
+| `evidence` | `COMPLETE`, `INCOMPLETE` | Whether every scanner can be observed. `unseen` lists the others and what they last held |
+
+`cause` says what stands in the way of a group. It has stopped for good in three cases:
+
+| Cause | What happened |
+|---|---|
+| `HOLDER_LOST` | The scanner that held it is lost, and its records with it |
+| `GRANT_LOST` | It was released, and the sender was lost before anybody had read the grant |
+| `RECIPIENT_LOST` | It was released to one scanner alone, and that one is lost |
+
+[A group that has stopped for good](examples/stopped-for-good-observer.json) breaks no rule. That is the price
+of never having two holders. The other causes, such as `HOLDER_OFF` or `GRANT_ON_ITS_WAY`, can be helped. The
+tests compare this with what the engines do when everything that could still help has been tried.
 
 ## The guided story
 

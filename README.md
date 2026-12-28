@@ -45,7 +45,9 @@ npm ci
 npm run dev
 ```
 
-The page opens with two offline scanners and one ticket. Show it to either of them, or twice to the same one.
+The page opens with two offline scanners and one ticket. Admit it, hand the lane over to the spare, and try
+copies of the ticket at both. Then choose a failure, and the moment for it, and see what is still safe, who can
+still admit, and what can still be done.
 
 From there, the guided story plays an offline handover in nine milestones and asks what a scanner should do
 when the receipt for it never comes. The same story can be seen as the observer, as either scanner and as
@@ -90,7 +92,8 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
   step fails, and the limits.
 - [Record formats](docs/protocol.md): every field of every record.
 - [The simulator and its API](docs/simulator.md): runs, perspectives, commands and limits.
-- [The web page](docs/web.md): the scanner board, the guided story, perspectives, playback, accessibility and its tests.
+- [The web page](docs/web.md): the scanner board, the guided story, perspectives, playback, accessibility
+  and its tests.
 
 ## What the checks show
 
@@ -109,11 +112,12 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
 - **Simulator.** The guided story is played by real scanners, and is compared with what was expected of
   them after every milestone. Runs with different keys come to the same result. No perspective contains
   anything that its owner has no evidence for, in the response itself. Repeated, conflicting, outdated
-  and simultaneous commands are told apart over real HTTP.
-- **Web page.** In Chromium and WebKit, against the real simulator: the scanner board, the whole story, the
-  four perspectives, playback at three speeds, interruptions, lost answers, two tabs, use by keyboard, and pages
-  from 320 to 1440 pixels. What is painted is checked every 40 ms of every transition for
-  contradictions.
+  and simultaneous commands are told apart over real HTTP. Whether a group has stopped for good is compared
+  with what the scanners can still do, for 30 failures during a handover and in random histories.
+- **Web page.** In Chromium and WebKit, against the real simulator: the scanner board with every one of
+  those 30 failures, the whole story, the four perspectives, playback at three speeds, interruptions,
+  lost answers, two tabs, use by keyboard, and pages from 320 to 1440 pixels. What is painted is checked
+  every 40 ms of every transition for contradictions.
 - **QR transport.** Chains of up to 361 bytes come back byte for byte from a PNG at error correction
   Q. The largest needs QR version 17, which is 85 modules wide. ZXing's detector cannot read about 1%
   of random payloads of this size as first drawn (112 of 12,000 sampled), and never returned wrong

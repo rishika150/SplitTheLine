@@ -9,34 +9,77 @@ worked out in the browser.
 
 ## The scanner board
 
-The page opens on it. A holds Blue 02, E is a spare, and neither has a network. Ticket 145 can be dragged to
-a scanner, a scanner can be tapped, and one button always offers what to do next.
+The page opens on it. A holds Blue 02, E is a spare, and neither has a network. What is in the middle can be
+dragged to a scanner, a scanner can be tapped, and one button always suggests what to do next.
 
-| What the scanner answers | When | What the board says |
+| Step | What the visitor does | What it changes |
 |---|---|---|
-| `WRONG_GROUP` | At E, whether 145 has been used or not | E refused it, and cannot tell whether it was used |
-| `ADMITTED` | At A, the first time | 145 is admitted. 1 used, 124 left |
-| `ALREADY_ADMITTED` | At A, every time after that | 145 was already used. The count stays |
+| 1 | Scans 145 at A | A admits it. At E it is refused as another group's, used or not |
+| 2 | Lets E ask for Blue 02 | E shows a request |
+| 3 | Shows the request to A | A has read it, and still admits |
+| 4 | Releases Blue 02, after confirming it | Nobody can admit the lane. A can never take it back |
+| 5 | Shows the handover code to E | E admits the lane, and knows that 145 is used |
+| 6 | Shows the receipt to A | A knows that E has it. Nothing else changes |
+| 7 | Tries copies of 145 and 146 at both | Each of them gets in once |
 
-Nothing is shown or counted before the server has confirmed it. "Inspect" has the records behind the board:
-the tickets of the lane, each scan with the scanner's own code, and whether it is in its journal.
+Nothing is shown or counted before the server has confirmed it. Under what is in the middle, another ticket or
+the code can be taken instead. Ticket 12 belongs to A's other lane, which goes on all the time.
 
-The handover itself cannot be tried here yet. After the repeat, the button leads to the guided story, and
-says that this is another run.
+### What could go wrong
+
+After the first scan, "What could go wrong?" offers a point of the handover and a failure.
+
+- **Points:** before the handover, asked, read, released, taken over, confirmed. They are between two actions.
+  What happens if a scanner is stopped in the middle of writing something down is not part of the page. That is
+  what the process-kill tests are for.
+- **Scanners:** restart, switch off and on, lose for good, connect to the server and disconnect.
+- **Codes:** nobody reads it, it is read two actions later, another spare reads it, the old one is shown again.
+
+At the present point the failure happens in the present run. At another one the page starts again and takes the
+ordinary steps up to there. Each of them is an action of its own, and is in the history.
+
+Afterwards the board says what has changed. "Before" is the last moment at which nothing had gone wrong.
+
+| Question | From |
+|---|---|
+| Safe | Double entries and broken rules, as the server counts them |
+| Who can admit | The `availability` and `cause` of the group |
+| What can be seen | The scanners that can still be observed |
+
+Below that is what can be done about it, by its cause. If a lane has stopped for good, the page says so and does
+not offer anything that would only look like help. A lost spare that had not been given anything can be
+replaced by the other one, F.
+
+### Looking back
+
+Each action is a step on a slider. Looking back reads what was recorded. "Continue from here" makes a copy that
+ends there and goes on in it. "Restart" goes back to the start, also from such a copy.
+
+### Inspect
+
+The observer's records: every event with the scanner's own code, whether it is in a journal, and the size and
+state of each signed code. A, the spare and the server have a page of their own there, which is loaded for them
+alone. A's journal has A's own numbers, and nothing in it tells whether E has read the code.
+
+### What the page works out itself
+
+Which step is suggested, and how an answer is put into words. The rest comes from the server: what is possible,
+what a scanner answered, who holds the lane, whether it has stopped for good, how often it can still be handed
+over. The suggestion can be ignored, and the server judges every action again.
 
 ### Its run
 
 - Looking costs nothing. The board shows the guided run as recorded at the end of its first milestone, when
   A and E are offline and nothing has been scanned. It does so only if the server says that everything in
   that milestone went as expected.
-- The first scan makes a run of the visitor's own, as a copy up to that moment. The guided story stays where
+- The first action makes a run of the visitor's own, as a copy up to that moment. The guided story stays where
   it is, however far it has come.
-- "Restart" goes back to that moment and deletes the visitor's run. A reset of a copy would start with an
-  empty event instead, and would not know what it was a copy of.
-- So a browser has two runs at most. A session may have three. The tabs of a browser share both.
+- So a browser has two runs, and three for a moment while another one takes the place of the last. A session
+  may have three. The tabs of a browser share them.
 - A request for a run has an ID that is stored before it is sent. If the answer is lost, the next attempt gets
   the run that is there already, also after a refresh. So no run is left behind that nobody knows of. If the
   visitor never comes back, the server removes it after 20 minutes without use.
+- If the session is full all the same, the page removes copies that no page shows, and tries once more.
 
 ## The guided demonstration
 
@@ -124,7 +167,7 @@ repeats or moves for more than five seconds.
 | Directory | Contents |
 |---|---|
 | `src/api` | Requests, and the types of the answers. Every answer is checked field by field when it arrives |
-| `src/sandbox` | The visitor's own run on the scanner board, and what has been scanned in it |
+| `src/sandbox` | The visitor's own run on the scanner board, how far its handover has come, and what is suggested |
 | `src/story` | Which run this is, how far it has come, which moment and whose view is shown, and playback |
 | `src/text` | Turns a view into the words and symbols that are shown for it |
 | `src/motion` | When something changes, and how that is painted |
@@ -133,14 +176,15 @@ repeats or moves for more than five seconds.
 
 `#story` in the address opens the story, and everything else the board. Both are one document.
 
-`Story` and `Sandbox` live outside of React. Components can be created twice or thrown away without creating or losing
-a run.
+`Story` and `Sandbox` live outside of React. Components can be created twice or thrown away without creating
+or losing a run.
 
 ## When something goes wrong
 
-The ID of a command follows from its milestone, or from the step and the scan. A second click, a second tab and a second attempt after a
-lost answer all send the same command, and the server carries it out once. An answer that belongs to a run
-that was replaced in the meantime, or to a view that nobody is waiting for any more, is dropped.
+The ID of a command follows from its milestone, or from the step and the action. A second click, a second tab
+and a second attempt after a lost answer all send the same command, and the server carries it out once. An
+answer that belongs to a run that was replaced in the meantime, or to a view that nobody is waiting for any
+more, is dropped.
 
 | What happened | What the page does |
 |---|---|
@@ -152,6 +196,7 @@ that was replaced in the meantime, or to a view that nobody is waiting for any m
 | Another tab has started a new run | Shows that one and says so |
 | Another tab has scanned something | Finds out with the next scan, which is not carried out, and shows where the run is |
 | The run is not at the step that the page expected | Asks the server where it is |
+| The scanner or the code is not there for what was asked | Says why. Nothing has happened, and it is no refusal by a scanner |
 | Too many runs | Says so and offers to try again |
 
 The page and the API share one origin. In development Vite passes `/v1` on to the simulator, at
@@ -179,13 +224,17 @@ pixels at milestones 3 and 4.
 
 | | How it is tested |
 |---|---|
-| Board, story, perspectives, playback, two tabs, refresh, a deleted run, an answer that got lost, a session without a free place | Real simulator |
+| Board, all 30 failures at the six points, codes, looking back, story, perspectives, playback, two tabs, refresh, a deleted run, an answer that got lost, a session without a free place | Real simulator |
 | No server, expired run, limit reached, server error, outdated step, failed milestone | Answers replaced in the browser |
 | Hidden tab, bars of a phone's browser, edges of its screen | Imitated |
 | Phones | Chromium and WebKit at nine sizes, upright and on their side |
 
 ## Limits
 
+- On the board, Blue 02 is handed over once, from A to E or F. That a lane can go on to a second spare and no
+  further is shown by the tests of the engine. Forged tickets and codes are tested there too, and cannot be made
+  on the page.
+- Failures happen between two actions, never at the same moment as one.
 - WebKit is the engine of Safari and not Safari itself. No physical phone and no screen reader was used.
 - Playwright's WebKit 27.2 on macOS 26.5 delivered mouse events to the wrong place on every page, also an
   empty one. There the tests use the keyboard. The mouse, and a finger that carries the ticket, are tested in
