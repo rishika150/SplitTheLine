@@ -49,7 +49,7 @@ export class Demo {
 
   readonly button = (name: string | RegExp) =>
     this.page.getByRole('button', { name, exact: typeof name === 'string' });
-  readonly scanner = (name: 'A' | 'E') =>
+  readonly scanner = (name: 'A' | 'E' | 'F') =>
     this.page.getByRole('region', { name: `Scanner ${name}`, exact: true });
   readonly board: Locator;
   readonly panel: Locator;

@@ -49,10 +49,31 @@
   border-top: 1px solid var(--line-control);
 }
 
-.scans [data-admitted] {
+.scans code {
   font: 12px ui-monospace, monospace;
 }
 
-.scans [data-admitted='true'] {
+.scans [data-admitted='true'] code {
   color: var(--admitted);
+}
+
+.scroll + .scroll {
+  margin-top: 12px;
+}
+
+.parties {
+  display: flex;
+  gap: 4px;
+  margin: 14px 0 4px;
+}
+
+.parties button {
+  flex: 1;
+  padding: 0 8px;
+}
+
+.parties button[aria-pressed='true'] {
+  border-color: var(--iris);
+  background: var(--iris-pale);
+  color: var(--ink);
 }

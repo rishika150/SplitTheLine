@@ -1,6 +1,7 @@
 import { type Decoder, DecodeError } from './decode.ts';
 import {
   type ActionView,
+  type ActionsView,
   type CommandView,
   type LocalEntry,
   type ObserverView,
@@ -8,11 +9,13 @@ import {
   type ScannerView,
   type ServerView,
   type TraceEntry,
+  actionsView,
   apiError,
   commandView,
   localTraceView,
   observerView,
   runView,
+  runsView,
   scannerView,
   serverView,
   stepsView,
@@ -39,6 +42,9 @@ export class NoAnswer extends Error {
   override name = 'NoAnswer';
 }
 
+/** An action with only the fields that it needs. */
+export type Action = Pick<ActionView, 'type'> & Partial<ActionView>;
+
 export interface SimulatorApi {
   /** The same request ID gives the same run, however often it is sent. So do the other two below. */
   create(requestId: string): Promise<RunView>;
@@ -57,13 +63,12 @@ export interface SimulatorApi {
   steps(run: string): Promise<readonly { step: number; action: ActionView }[]>;
   /** A new run in which the same actions as in another one, up to a step, have been carried out. */
   branch(run: string, step: number, requestId: string): Promise<RunView>;
-  /** Shows a ticket to a scanner. A refusal by the scanner is an ordinary answer. */
-  scan(
-    run: string,
-    commandId: string,
-    expectedStep: number,
-    scan: { readonly scanner: string; readonly ticket: number },
-  ): Promise<CommandView>;
+  /** Carries out one action. That a scanner refuses something is an ordinary answer. */
+  act(run: string, commandId: string, expectedStep: number, action: Action): Promise<CommandView>;
+  /** What is possible now, and what stands in the way of the rest. */
+  actions(run: string): Promise<ActionsView>;
+  /** Everything that this browser has. */
+  list(): Promise<readonly RunView[]>;
   remove(run: string): Promise<void>;
 }
 
@@ -130,11 +135,9 @@ export const simulatorApi: SimulatorApi = {
   server: (run, step) => request(serverView, at(run, `/views/server?step=${step}`)),
   branch: (run, step, commandId) =>
     request(runView, '', 'POST', { mode: 'SANDBOX', from: { run, step }, commandId }),
-  scan: (run, commandId, expectedStep, scan) =>
-    request(commandView, at(run, '/commands'), 'POST', {
-      commandId,
-      expectedStep,
-      action: { type: 'SCAN', ...scan },
-    }),
+  act: (run, commandId, expectedStep, action) =>
+    request(commandView, at(run, '/commands'), 'POST', { commandId, expectedStep, action }),
+  actions: (run) => request(actionsView, at(run, '/actions')),
+  list: async () => (await request(runsView, '')).runs,
   remove: (run) => request(nothing, at(run), 'DELETE'),
 };

@@ -1,0 +1,292 @@
+import type { Action } from '../api/client.ts';
+import type { ActionsView, Message } from '../api/types.ts';
+import { STORY_GROUP } from '../text/words.ts';
+import {
+  type Moment,
+  NEXT_TICKET,
+  OTHER_LANE_TICKET,
+  POINTS,
+  type Point,
+  type ScannerName,
+  TICKET,
+  deliver,
+  groupIn,
+  handover,
+  isScan,
+  powerOf,
+  scan,
+} from './handover.ts';
+
+/** What the visitor has in hand: a ticket, or the code that one scanner shows to another one. */
+export type Item =
+  | { readonly kind: 'ticket'; readonly ticket: number }
+  | { readonly kind: 'code'; readonly code: Message };
+
+/** Something to do next. Only the server says whether it works. */
+export interface Move {
+  readonly label: string;
+  readonly does: Action | 'release' | 'restart';
+  readonly item: Item;
+}
+
+const ticket = (number: number): Item => ({ kind: 'ticket', ticket: number });
+const holding = (code: Message): Item => ({ kind: 'code', code });
+
+export const nameOf = ({ type }: Message): string =>
+  ({ REQUEST: 'request', GRANT: 'handover code', RECEIPT: 'receipt' })[type];
+
+/**
+ * One suggestion for what to do next. It follows the ordinary handover, helps after something has gone
+ * wrong if the server says that this is still possible, and otherwise tries the tickets once more.
+ */
+export function nextMove(moment: Moment): Move {
+  const { view, events } = moment;
+  const group = groupIn(view);
+  const { spare, point, request, grant, receipt } = handover(moment);
+  const runs = (name: string) => powerOf(view, name) === 'RUNNING';
+  const since = (...kinds: string[]) =>
+    events.findLast(({ kind }) => kinds.includes(kind))?.sequence ?? 0;
+  const tried = (number: number, scanner: string, after: number) =>
+    events.some(
+      (event) =>
+        isScan(event) &&
+        event.ticket === number &&
+        event.scanner === scanner &&
+        event.sequence > after,
+    );
+  const test = (number: number, scanner: string, label?: string): Move => ({
+    label: label ?? `Try ${number} at ${scanner}`,
+    does: scan(scanner, number),
+    item: ticket(number),
+  });
+  const untried = (after: number, ...pairs: readonly (readonly [number, string])[]) => {
+    const left = pairs.find(([number, scanner]) => runs(scanner) && !tried(number, scanner, after));
+    return left && test(...left);
+  };
+  const restart: Move = { label: 'Start again', does: 'restart', item: ticket(NEXT_TICKET) };
+  const switchOn = (name: string): Move => ({
+    label: `Switch ${name} on again`,
+    does: { type: 'POWER_ON', scanner: name },
+    item: ticket(NEXT_TICKET),
+  });
+  const show = (code: Message, again: boolean): Move => ({
+    label: `Show the ${nameOf(code)} to ${code.to}${again ? ' again' : ''}`,
+    does: deliver(code.id),
+    item: holding(code),
+  });
+  const ask = (from: 'E' | 'F', label: string): Move => ({
+    label,
+    does: { type: 'REQUEST_TRANSFER', scanner: from, group: STORY_GROUP, from: 'A' },
+    item: ticket(TICKET),
+  });
+  /** The lane is still at A, so the other spare can take the place of a lost one. */
+  const otherSpare = () => (spare === 'E' && runs('F') ? ask('F', 'Ask with spare F') : restart);
+  /** While a code is on its way later, there is time to see that nobody can use its lane meanwhile. */
+  const meanwhile = () =>
+    untried(since('MESSAGE_DELAYED'), [NEXT_TICKET, 'A'], [NEXT_TICKET, spare]);
+
+  if (group?.availability === 'STOPPED') {
+    return untried(since('SCANNER_LOST'), [NEXT_TICKET, 'A'], [NEXT_TICKET, spare]) ?? restart;
+  }
+  switch (group?.cause) {
+    case 'HOLDER_OFF':
+      return switchOn(group.holder ?? 'A');
+    case 'SENDER_OFF':
+      return switchOn('A');
+    case 'RECIPIENT_OFF':
+      return switchOn(spare);
+    default:
+      break;
+  }
+  if (POINTS.indexOf(point) < POINTS.indexOf('released')) {
+    if (point === 'before' && !group?.admittedTickets.includes(TICKET)) {
+      return test(TICKET, 'A', `Scan ${TICKET} at A`);
+    }
+    if (powerOf(view, spare) === 'LOST') {
+      return otherSpare();
+    }
+    if (point === 'read' && request !== null) {
+      return { label: `Release ${STORY_GROUP}`, does: 'release', item: holding(request) };
+    }
+    if (powerOf(view, spare) === 'OFF') {
+      return switchOn(spare);
+    }
+    if (request === null) {
+      return ask(spare, `Ask for ${STORY_GROUP} at ${spare}`);
+    }
+    return (
+      (request.state === 'DELAYED' && meanwhile()) || show(request, request.state !== 'WAITING')
+    );
+  }
+  if (point === 'released' && grant !== null) {
+    return (grant.state === 'DELAYED' && meanwhile()) || show(grant, grant.state !== 'WAITING');
+  }
+  const tests = untried(
+    since('GRANT_IMPORTED'),
+    [TICKET, spare],
+    [NEXT_TICKET, spare],
+    [NEXT_TICKET, 'A'],
+  );
+  if (point === 'taken' && receipt !== null && powerOf(view, 'A') !== 'LOST') {
+    if (runs('A') && receipt.state === 'WAITING') {
+      return show(receipt, false);
+    }
+    return tests ?? (runs('A') ? show(receipt, true) : switchOn('A'));
+  }
+  return tests ?? restart;
+}
+
+/** The code that waits to be read at present, if there is one. */
+export function codeIn(moment: Moment): Message | null {
+  const { point, request, grant, receipt } = handover(moment);
+  switch (point) {
+    case 'before':
+    case 'confirmed':
+      return null;
+    case 'asked':
+    case 'read':
+      return request;
+    case 'released':
+      return grant;
+    case 'taken':
+      return receipt;
+  }
+}
+
+/** Everything that can be taken in hand now. */
+export function itemsIn(moment: Moment): readonly Item[] {
+  const code = codeIn(moment);
+  const { point } = handover(moment);
+  const begun = groupIn(moment.view)?.admittedTickets.includes(TICKET) === true;
+  return [
+    ...(code === null ? [] : [holding(code)]),
+    ticket(TICKET),
+    ...(begun ? [ticket(NEXT_TICKET)] : []),
+    ...(POINTS.indexOf(point) >= POINTS.indexOf('released') ? [ticket(OTHER_LANE_TICKET)] : []),
+  ];
+}
+
+export const sameItem = (one: Item, other: Item): boolean =>
+  one.kind === 'ticket'
+    ? other.kind === 'ticket' && one.ticket === other.ticket
+    : other.kind === 'code' && one.code.id === other.code.id;
+
+/** What holding this out to a scanner means. */
+export function handOver(item: Item, scanner: ScannerName, moment: Moment): Action | 'release' {
+  if (item.kind === 'ticket') {
+    return scan(scanner, item.ticket);
+  }
+  const { point, request } = handover(moment);
+  // A has read it already. What is left is the decision, and that is up to a person.
+  if (point === 'read' && scanner === 'A' && item.code.id === request?.id) {
+    return 'release';
+  }
+  return deliver(item.code.id, scanner);
+}
+
+export type About = 'A' | 'spare' | 'code';
+
+/** Something that can go wrong. */
+export interface Failure {
+  readonly id: string;
+  readonly about: About;
+  readonly label: string;
+  /** Made when it is carried out, because only then is it known which code there is. */
+  readonly make: (now: Moment) => Action | null;
+}
+
+/** A code that is delayed is shown by itself after this many further actions. */
+export const DELAY = 2;
+
+const onScanner = (about: 'A' | 'spare', type: string, label: string): Failure => ({
+  id: `${type} ${about}`,
+  about,
+  label,
+  make: (now) => ({ type, scanner: about === 'A' ? 'A' : handover(now).spare }),
+});
+
+const onCode = (id: string, label: string, make: (code: Message) => Action): Failure => ({
+  id,
+  about: 'code',
+  label,
+  make: (now) => {
+    const code = codeIn(now);
+    return code && make(code);
+  },
+});
+
+const DROPPED = onCode('DROP', 'Nobody reads it', ({ id }) => ({ type: 'DROP', message: id }));
+const DELAYED = onCode('DELAY', `It is read ${DELAY} actions later`, ({ id }) => ({
+  type: 'DELAY',
+  message: id,
+  actions: DELAY,
+}));
+const MISREAD = onCode('MISREAD', 'Another spare reads it', ({ id, from, to }) =>
+  deliver(id, [from, to].includes('F') ? 'E' : 'F'),
+);
+const REPEATED: Failure = {
+  id: 'REPEAT',
+  about: 'code',
+  label: 'The old handover code is shown again',
+  make: (now) => {
+    const { grant } = handover(now);
+    return grant && deliver(grant.id);
+  },
+};
+
+const DEVICES = (['A', 'spare'] as const).flatMap((about) => [
+  onScanner(about, 'RESTART', 'Restart'),
+  onScanner(about, 'POWER_OFF', 'Switch off'),
+  onScanner(about, 'LOSE', 'Lose for good'),
+]);
+
+/** What can go wrong at a point of a handover in which nothing has gone wrong before. */
+export function failuresAt(point: Point): readonly Failure[] {
+  switch (point) {
+    case 'asked':
+    case 'released':
+      return [...DEVICES, DROPPED, DELAYED, MISREAD];
+    case 'taken':
+      return [...DEVICES, DROPPED, DELAYED, REPEATED];
+    case 'confirmed':
+      return [...DEVICES, REPEATED];
+    case 'before':
+    case 'read':
+      return DEVICES;
+  }
+}
+
+/** A person can still release the lane to a scanner that is lost. No failure is needed for that. */
+export const RELEASE_ANYWAY = 'RELEASE';
+
+/** What can go wrong now, without what the server says is not possible. */
+export function failuresNow(moment: Moment, options: ActionsView['options']): readonly Failure[] {
+  const { point, spare, request } = handover(moment);
+  const isPossible = ({ make }: Failure): boolean => {
+    const action = make(moment);
+    return options.some(
+      ({ action: one, possible }) =>
+        possible &&
+        one.type === action?.type &&
+        one.scanner === (action.scanner ?? null) &&
+        one.message === (action.message ?? null),
+    );
+  };
+  const devices = (['A', 'spare'] as const).flatMap((about) => [
+    ...DEVICES.filter((one) => one.about === about),
+    onScanner(about, 'POWER_ON', 'Switch on again'),
+    onScanner(about, 'RECONNECT', 'Connect to the server'),
+    onScanner(about, 'DISCONNECT', 'Disconnect from the server'),
+  ]);
+  const anyway: Failure = {
+    id: RELEASE_ANYWAY,
+    about: 'code',
+    label: `Release ${STORY_GROUP} to ${spare} all the same`,
+    make: () => request && { type: 'COMMIT_TRANSFER', scanner: 'A', message: request.id },
+  };
+  return [
+    ...devices,
+    ...failuresAt(point).filter(({ about }) => about === 'code'),
+    ...(point === 'read' && powerOf(moment.view, spare) === 'LOST' ? [anyway] : []),
+  ].filter(isPossible);
+}

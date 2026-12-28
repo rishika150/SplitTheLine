@@ -1,5 +1,5 @@
-import { NoAnswer, Refusal, type SimulatorApi } from '../api/client.ts';
-import type { ObserverView, RunView, TraceEntry } from '../api/types.ts';
+import { type Action, NoAnswer, Refusal, type SimulatorApi } from '../api/client.ts';
+import type { ActionsView, RunView, ScannerView, ServerView } from '../api/types.ts';
 import {
   NoStart,
   type Notice,
@@ -8,45 +8,48 @@ import {
   type Start,
   isGone,
 } from '../story/store.ts';
+import { type Moment, type Point, firstFailure, towards } from './handover.ts';
 
-/** The ticket that the visitor has in hand. */
-export const TICKET = 145;
 /** Another press within this time was meant for what was there before. */
 const MILLIS_TO_SETTLE = 400;
 /** After this long without an answer, the page says what it is waiting for. */
 const MILLIS_UNTIL_SLOW = 400;
 
-export type ScannerName = 'A' | 'E';
-
-export interface Shown {
-  /** Exactly as the server gives it. */
-  readonly view: ObserverView;
-  /** The scans of the visitor's own run, in the order in which the scanners answered them. */
-  readonly scans: readonly TraceEntry[];
-}
-
 export interface SandboxState {
-  /** The visitor's own run. There is none before the first scan. */
+  /** The visitor's own run. There is none before the first action. */
   readonly run: RunView | null;
-  readonly shown: Shown | null;
+  /** The present, exactly as the server gives it. */
+  readonly now: Moment | null;
+  /** What can be done at present, by the server's account. Null as long as there is no run. */
+  readonly options: ActionsView['options'] | null;
+  /** The last moment before anything went wrong in this run, or null if nothing has. */
+  readonly before: Moment | null;
+  /** An earlier moment that the visitor looks at. Nothing can be done in it. */
+  readonly past: Moment | null;
   /** What is shown is about to be replaced, so nothing can be done with it. */
   readonly loading: boolean;
-  /** The scanner that has been shown the ticket and has not answered yet. */
-  readonly asking: ScannerName | null;
+  /** Something that has not been answered yet. */
+  readonly asking: Action | null;
   readonly slow: boolean;
   /** An answer has only just appeared, so a press may still be meant for what was there before. */
   readonly settling: boolean;
+  /** Why the simulated world did not allow the last thing. Nothing has happened then. */
+  readonly obstacle: string | null;
   readonly problem: Problem | null;
   readonly notice: Notice | null;
 }
 
 const NOTHING: SandboxState = {
   run: null,
-  shown: null,
+  now: null,
+  options: null,
+  before: null,
+  past: null,
   loading: false,
   asking: null,
   slow: false,
   settling: false,
+  obstacle: null,
   problem: null,
   notice: null,
 };
@@ -60,11 +63,23 @@ class OtherRun extends Error {
   override name = 'OtherRun';
 }
 
+/** What to do next, from what there is. It is asked again after every answer, until there is nothing. */
+interface Plan {
+  readonly next: (now: Moment) => Action | null;
+  readonly done: () => void;
+}
+
+/** Where an experiment is to happen, and what is to go wrong there. */
+export interface Experiment {
+  readonly point: Point;
+  readonly failure: (now: Moment) => Action | null;
+}
+
 /**
  * What the visitor does with the scanners. It sends one action at a time and shows what the server says
  * afterwards. It never works out what a scanner answers, and counts nothing itself.
  *
- * The first scan makes a run of the visitor's own, as a copy of the guided one before anything was
+ * The first action makes a run of the visitor's own, as a copy of the guided one before anything was
  * scanned in it. Until then that recorded moment is shown. So looking costs no run, and nothing that is
  * done here changes the guided story.
  */
@@ -76,8 +91,11 @@ export class Sandbox {
   private lastAttempt: () => Promise<void> = () => this.open();
   private slowTimer: ReturnType<typeof setTimeout> | undefined;
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly moments = new Map<number, Moment>();
   /** Changes with the run. Answers that belong to an earlier one are ignored. */
   private epoch = 0;
+  /** Changes with every moment that is asked for. Only the last one may appear. */
+  private glance = 0;
 
   constructor(
     private readonly api: SimulatorApi,
@@ -103,18 +121,33 @@ export class Sandbox {
     return this.opening;
   }
 
-  private async load(notice: Notice | null): Promise<void> {
-    const epoch = this.startOver();
-    this.set({ loading: true });
-    try {
+  private load(notice: Notice | null): Promise<void> {
+    return this.replacing(async (epoch) => {
       const instead = await this.resume(epoch, notice);
       if (instead === null || epoch !== this.epoch) {
         return;
       }
       this.beginning = await this.start();
       if (epoch === this.epoch) {
-        this.set({ shown: atStart(this.beginning), notice: instead.notice });
+        this.set({ now: atStart(this.beginning), notice: instead.notice });
       }
+    });
+  }
+
+  /**
+   * For everything after which another run is shown. What was shown stays until there is something else,
+   * so that nothing that has the focus goes away in between. Nothing can be done with it meanwhile.
+   */
+  private async replacing(work: (epoch: number) => Promise<void>): Promise<void> {
+    clearTimeout(this.slowTimer);
+    clearTimeout(this.settleTimer);
+    this.moments.clear();
+    this.glance++;
+    const { run, now, options, before } = this.state;
+    this.set({ ...NOTHING, run, now, options, before, loading: true });
+    const epoch = ++this.epoch;
+    try {
+      await work(epoch);
     } catch (error) {
       if (epoch === this.epoch) {
         throw error;
@@ -133,6 +166,7 @@ export class Sandbox {
   ): Promise<{ notice: Notice | null } | null> {
     const known = this.memory.read();
     if (known === null) {
+      this.set({ run: null, options: null, before: null });
       return { notice };
     }
     try {
@@ -149,40 +183,90 @@ export class Sandbox {
       }
       if (epoch === this.epoch) {
         this.memory.forget();
+        this.set({ run: null, options: null, before: null });
       }
       return { notice: error.code === 'RUN_EXPIRED' ? 'expired' : notice };
     }
   }
 
-  /** Shows the ticket to a scanner. Whatever is pressed meanwhile, this happens once. */
-  scan(scanner: ScannerName): Promise<void> {
-    const { shown, loading, asking, settling, problem } = this.state;
-    if (shown === null || loading || asking !== null || settling || problem !== null) {
+  /** Carries out one action. Whatever is pressed meanwhile, it happens once. */
+  act(action: Action): Promise<void> {
+    if (!this.isFree() || this.state.past !== null) {
       return Promise.resolve();
     }
-    return this.attempt(() => this.carryOut(scanner));
+    let left: Action | null = action;
+    return this.carryOut({
+      next: () => left,
+      done: () => {
+        left = null;
+      },
+    });
   }
 
   /**
-   * The ID of the command follows from the step and the scan. A second attempt after a lost answer is the
+   * Starts again, takes the ordinary steps to a point, and lets something go wrong there. Each of them is
+   * an action of its own, which the server carries out and the history shows.
+   */
+  experiment({ point, failure }: Experiment): Promise<void> {
+    if (!this.isFree()) {
+      return Promise.resolve();
+    }
+    let fresh = false;
+    let arrived = false;
+    let over = false;
+    const plan: Plan = {
+      next: (now) => {
+        const step = arrived ? null : towards(now, point);
+        arrived ||= step === null;
+        return step ?? (over ? null : failure(now));
+      },
+      done: () => {
+        over = arrived;
+      },
+    };
+    return this.attempt(async () => {
+      if (!fresh && this.state.now?.events.length !== 0) {
+        await this.backToStart();
+      }
+      fresh = true;
+      await this.follow(plan);
+    });
+  }
+
+  private isFree(): boolean {
+    const { now, loading, asking, settling, problem } = this.state;
+    return now !== null && !loading && asking === null && !settling && problem === null;
+  }
+
+  private carryOut(plan: Plan): Promise<void> {
+    return this.attempt(() => this.follow(plan));
+  }
+
+  /**
+   * The ID of a command follows from the step and the action. A second attempt after a lost answer is the
    * same command, which the server carries out once. If another tab was quicker, the server refuses it.
    */
-  private async carryOut(scanner: ScannerName): Promise<void> {
+  private async follow(plan: Plan): Promise<void> {
     const { epoch } = this;
-    this.ask(scanner);
+    this.set({ obstacle: null });
     try {
-      const run = this.state.run ?? (await this.makeRun(epoch));
-      if (run === null) {
-        return;
-      }
-      const answer = await this.api.scan(
-        run.id,
-        `scan-at-${run.step}-${scanner}-${TICKET}`,
-        run.step,
-        { scanner, ticket: TICKET },
-      );
-      if (epoch === this.epoch) {
+      for (;;) {
+        const { now } = this.state;
+        const action = now && plan.next(now);
+        if (action === null) {
+          return;
+        }
+        this.ask(action);
+        const run = this.state.run ?? (await this.makeRun(epoch));
+        if (run === null) {
+          return;
+        }
+        const answer = await this.api.act(run.id, idOf(run.step, action), run.step, action);
+        if (epoch !== this.epoch) {
+          return;
+        }
         await this.show(answer.run, epoch, null);
+        plan.done();
       }
     } catch (error) {
       // What became of a run that was given up concerns nobody any more.
@@ -202,7 +286,7 @@ export class Sandbox {
       if (this.memory.read() !== null) {
         throw new OtherRun();
       }
-      const run = await this.copy();
+      const run = await this.withRoom(() => this.copy());
       this.memory.answered();
       if (epoch !== this.epoch) {
         this.discard(run.id);
@@ -233,40 +317,168 @@ export class Sandbox {
     }
   }
 
-  /** The view and the events are both of one step, so they belong together. */
+  /**
+   * A session may have a few runs only. If there is no place left, runs of the visitor that no page shows
+   * any more are cleared away. This happens while no other tab can be making one.
+   */
+  private async withRoom(make: () => Promise<RunView>): Promise<RunView> {
+    try {
+      return await make();
+    } catch (error) {
+      if (!(error instanceof Refusal && error.reason === 'TOO_MANY_RUNS_IN_SESSION')) {
+        throw error;
+      }
+      const shown = this.memory.read();
+      const lost = (await this.api.list()).filter(
+        ({ id, mode }) => mode === 'SANDBOX' && id !== shown,
+      );
+      if (lost.length === 0) {
+        throw error;
+      }
+      await Promise.all(lost.map(({ id }) => this.api.remove(id).catch(ignore)));
+      return make();
+    }
+  }
+
+  /** The view, the events and the options are all of one step, so they belong together. */
   private async show(run: RunView, epoch: number, notice: Notice | null): Promise<void> {
-    const [view, events] = await Promise.all([
-      this.api.observer(run.id, run.step),
-      this.api.trace(run.id, run.step),
+    const [now, { options }] = await Promise.all([
+      this.momentOf(run, run.step),
+      this.api.actions(run.id),
     ]);
+    const failure = firstFailure(now.events);
+    const before = failure === null ? null : await this.momentOf(run, failure.step - 1);
     if (epoch !== this.epoch) {
       return;
     }
-    const scans = events.filter(({ kind }) => kind.startsWith('SCAN_'));
-    this.set({ run, shown: { view, scans }, notice, problem: null, settling: true });
+    this.set({
+      run,
+      now,
+      options,
+      before,
+      past: null,
+      notice,
+      obstacle: null,
+      problem: null,
+      settling: true,
+    });
     clearTimeout(this.settleTimer);
     this.settleTimer = setTimeout(() => {
       this.set({ settling: false });
     }, MILLIS_TO_SETTLE);
   }
 
-  /** Back to the moment before the first scan. The run is given up, and its place becomes free. */
-  restart(): Promise<void> {
-    const old = this.state.run?.id ?? this.memory.read();
-    this.memory.forget();
-    if (old !== null) {
-      this.discard(old);
+  private async momentOf(run: RunView, step: number): Promise<Moment> {
+    const known = this.moments.get(step);
+    if (known !== undefined) {
+      return known;
     }
-    this.set({ shown: this.beginning && atStart(this.beginning) });
-    return this.attempt(() => this.load(null));
+    const { epoch } = this;
+    const [view, events] = await Promise.all([
+      this.api.observer(run.id, step),
+      this.api.trace(run.id, step),
+    ]);
+    const copied = run.origin?.step ?? 0;
+    const moment = { step, view, events: events.filter((event) => event.step > copied) };
+    if (epoch === this.epoch) {
+      this.moments.set(step, moment);
+    }
+    return moment;
+  }
+
+  /** Looks at an earlier step of the run. Nothing is carried out, and the present stays as it is. */
+  look(step: number): Promise<void> {
+    const { run } = this.state;
+    if (run === null || this.state.asking !== null || this.state.loading) {
+      return Promise.resolve();
+    }
+    const glance = ++this.glance;
+    if (step >= run.step) {
+      this.set({ past: null });
+      return Promise.resolve();
+    }
+    return this.attempt(async () => {
+      const past = await this.momentOf(run, Math.max(step, run.origin?.step ?? 0));
+      if (glance === this.glance) {
+        this.set({ past, obstacle: null });
+      }
+    });
+  }
+
+  /** What a scanner or the server has at a step, in its own words and not in the observer's. */
+  readonly records = async (
+    of: string,
+    step: number,
+  ): Promise<ScannerView | ServerView | null> => {
+    const run = this.state.run?.id ?? this.beginning?.run;
+    if (run === undefined) {
+      return null;
+    }
+    try {
+      return await (of === 'server'
+        ? this.api.server(run, step)
+        : this.api.scanner(run, of, step, step));
+    } catch {
+      return null; // The page itself will say so with the next action.
+    }
+  };
+
+  /** Goes on differently from the step that is looked at, in a copy that ends there. */
+  goOnFromHere(): Promise<void> {
+    const { run, past } = this.state;
+    if (run === null || past === null || !this.isFree()) {
+      return Promise.resolve();
+    }
+    return this.attempt(() =>
+      this.replacing((epoch) =>
+        this.memory.exclusively(async () => {
+          const copy = await this.withRoom(() =>
+            this.api.branch(run.id, past.step, this.memory.request()),
+          );
+          this.memory.answered();
+          this.memory.write(copy.id);
+          this.discard(run.id);
+          await this.show(copy, epoch, null);
+        }),
+      ),
+    );
+  }
+
+  /** Back to the moment before the first scan, in a new run that takes the place of the old one. */
+  restart(): Promise<void> {
+    return this.attempt(() => this.backToStart());
+  }
+
+  private async backToStart(): Promise<void> {
+    const old = this.memory.read();
+    if (old === null) {
+      return this.load(null);
+    }
+    try {
+      await this.replacing((epoch) =>
+        this.memory.exclusively(async () => {
+          const run = await this.api.reset(old, this.memory.request());
+          this.memory.answered();
+          this.memory.write(run.id);
+          await this.show(run, epoch, null);
+        }),
+      );
+    } catch (error) {
+      if (!isGone(error)) {
+        throw error;
+      }
+      this.memory.answered();
+      this.memory.forget();
+      await this.load(null);
+    }
   }
 
   /** If this fails, the server removes the run itself after a while. */
   private discard(run: string): void {
-    this.api.remove(run).catch(() => undefined);
+    this.api.remove(run).catch(ignore);
   }
 
-  /** Another tab has begun a run, or has given up the one that both were showing. */
+  /** Another tab has begun a run, or has replaced the one that both were showing. */
   followOtherTab(run: string | null): void {
     const mine = this.state.run?.id ?? null;
     if (run !== mine) {
@@ -283,15 +495,7 @@ export class Sandbox {
     this.set({ notice: null });
   }
 
-  private startOver(): number {
-    clearTimeout(this.slowTimer);
-    clearTimeout(this.settleTimer);
-    // What was shown stays until there is something else to show.
-    this.set({ ...NOTHING, shown: this.state.shown });
-    return ++this.epoch;
-  }
-
-  private ask(asking: ScannerName | null): void {
+  private ask(asking: Action | null): void {
     clearTimeout(this.slowTimer);
     this.set({ asking, slow: false });
     if (asking !== null) {
@@ -311,6 +515,8 @@ export class Sandbox {
       if (error instanceof OtherRun || code === 'STALE_COMMAND' || code === 'COMMAND_ID_CONFLICT') {
         // The run is not where this page thought it was. The server knows, so ask it again.
         await this.attempt(() => this.load('moved-on'));
+      } else if (error instanceof Refusal && code === 'ACTION_NOT_POSSIBLE') {
+        this.set({ obstacle: error.reason });
       } else {
         this.fail(error);
       }
@@ -337,7 +543,14 @@ export class Sandbox {
   }
 }
 
-const atStart = ({ view }: Start): Shown => ({ view, scans: [] });
+const ignore = () => undefined;
+
+const atStart = ({ view, step }: Start): Moment => ({ step, view, events: [] });
+
+/** Different for everything that can be done at one step, and the same for the same thing. */
+function idOf(step: number, { type, ...fields }: Action): string {
+  return [`step-${step}`, type, ...Object.values(fields)].join('-').replace(/[^A-Za-z0-9-]/g, '');
+}
 
 function problemOf(refusal: Refusal): Problem['kind'] {
   const { code, reason } = refusal;

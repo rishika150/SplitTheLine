@@ -2,13 +2,13 @@ import { useRef, useSyncExternalStore } from 'react';
 import styles from './SandboxPage.module.css';
 import { Header } from './components/Header.tsx';
 import { Help } from './components/Help.tsx';
+import { History } from './components/History.tsx';
 import { Icon } from './components/Icon.tsx';
 import { Inspect } from './components/Inspect.tsx';
 import { NoticeMessage, ProblemMessage } from './components/Messages.tsx';
 import { ScanBoard } from './components/ScanBoard.tsx';
 import { STORY } from './routes.ts';
 import type { Sandbox } from './sandbox/store.ts';
-import { boardText } from './text/scanBoard.ts';
 
 export function SandboxPage({ sandbox }: { sandbox: Sandbox }) {
   const state = useSyncExternalStore(sandbox.subscribe, sandbox.getState);
@@ -17,9 +17,8 @@ export function SandboxPage({ sandbox }: { sandbox: Sandbox }) {
   const explain = () => {
     help.current?.showModal();
   };
-  const { shown, problem, notice } = state;
-  const text = shown && boardText(shown);
-  const battery = text?.lanes[0]?.battery ?? null;
+  const { now, past, problem, notice } = state;
+  const battery = now?.view.scanners.find(({ name }) => name === 'A')?.simulatedBattery ?? null;
   return (
     <>
       <Header>
@@ -30,15 +29,15 @@ export function SandboxPage({ sandbox }: { sandbox: Sandbox }) {
       </Header>
       <main className={styles.main}>
         <div className={styles.top}>
-          <h1 tabIndex={-1}>Two offline scanners</h1>
+          <h1 tabIndex={-1}>Scanner handover</h1>
           <button type="button" onClick={() => void sandbox.restart()}>
             <Icon name="restart" size={15} />
             Restart
           </button>
         </div>
         <p className={styles.intro}>
-          Scanner A is {battery === null ? 'running low' : `at ${battery}%`}, and E is the spare. Show them
-          the same ticket and see what each one does.
+          Scanner A is {battery === null ? 'running low' : `at ${battery}%`}. Move its lane to E without
+          letting a ticket through twice.
         </p>
         {problem !== null && (
           <ProblemMessage
@@ -57,16 +56,16 @@ export function SandboxPage({ sandbox }: { sandbox: Sandbox }) {
         )}
         <ScanBoard
           state={state}
-          text={text}
-          onScan={(scanner) => void sandbox.scan(scanner)}
-          onHandover={() => {
-            // The answer has only just come, so this press was meant for the button before.
-            if (!sandbox.getState().settling) {
-              location.hash = STORY;
-            }
-          }}
+          onAct={(action) => void sandbox.act(action)}
+          onExperiment={(point, failure) =>
+            void sandbox.experiment({ point, failure: failure.make })
+          }
+          onRestart={() => void sandbox.restart()}
+          onGoOn={() => void sandbox.goOnFromHere()}
+          onLook={(step) => void sandbox.look(step)}
           onHelp={explain}
         />
+        <History state={state} onLook={(step) => void sandbox.look(step)} />
         <footer className={styles.footer}>
           <span>Interactive preview · Simulated devices</span>
           <a href={`#${STORY}`}>Guided story</a>
@@ -82,7 +81,12 @@ export function SandboxPage({ sandbox }: { sandbox: Sandbox }) {
         </footer>
       </main>
       <Help dialog={help} />
-      <Inspect dialog={inspect} shown={shown} ownRun={state.run !== null} />
+      <Inspect
+        dialog={inspect}
+        moment={past ?? now}
+        ownRun={state.run !== null}
+        records={sandbox.records}
+      />
     </>
   );
 }

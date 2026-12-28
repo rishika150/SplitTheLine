@@ -6,10 +6,13 @@ export function Dialog({
   dialog,
   title,
   children,
+  actions,
 }: {
   dialog: RefObject<HTMLDialogElement | null>;
   title: string;
   children: ReactNode;
+  /** Something to decide. Without it the dialog can only be closed. */
+  actions?: ReactNode;
 }) {
   const id = useId();
   return (
@@ -18,15 +21,17 @@ export function Dialog({
         {title}
       </h2>
       {children}
-      <button
-        type="button"
-        className="primary"
-        onClick={() => {
-          dialog.current?.close();
-        }}
-      >
-        Close
-      </button>
+      {actions ?? (
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            dialog.current?.close();
+          }}
+        >
+          Close
+        </button>
+      )}
     </dialog>
   );
 }

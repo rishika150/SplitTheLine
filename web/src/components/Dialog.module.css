@@ -9,6 +9,11 @@
   color: var(--ink);
 }
 
+.dialog,
+.dialog button {
+  word-spacing: 0.06em;
+}
+
 .dialog::backdrop {
   background: var(--backdrop);
 }
@@ -39,5 +44,30 @@
 
   .title {
     font-size: 25px;
+  }
+}
+
+.dialog .warning {
+  padding: 10px 13px;
+  border: 1px solid var(--berry);
+  border-radius: var(--radius-control);
+  background: var(--berry-wash);
+  color: var(--ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.actions button {
+  min-height: 48px;
+}
+
+@media (max-width: 620px) {
+  .actions button {
+    flex: 1 1 100%;
   }
 }

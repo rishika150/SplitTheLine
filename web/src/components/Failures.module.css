@@ -1,0 +1,139 @@
+.panel {
+  padding: 22px 28px 26px;
+  border-top: 1px solid var(--line);
+}
+
+.points {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.points legend,
+.choices h3 {
+  padding: 0;
+  color: var(--ink-soft);
+  font: 650 13px var(--font);
+}
+
+.points > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin-top: 8px;
+}
+
+.points label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-height: 62px;
+  padding-top: 12px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* The line on which the lane goes from one scanner to the other. */
+.points label + label::before {
+  position: absolute;
+  top: 20px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: var(--line-control);
+  content: '';
+}
+
+.points input {
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 2px solid #7c6caa;
+  border-radius: 50%;
+  appearance: none;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.points input:checked {
+  border-color: var(--iris);
+  background: var(--iris);
+  box-shadow: 0 0 0 4px #c3b1ff33;
+}
+
+.points input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 5px;
+}
+
+.points label:has(:checked) {
+  color: var(--ink);
+}
+
+.points small {
+  color: var(--iris-text);
+  font-size: 12px;
+}
+
+.about {
+  margin: 10px 0 18px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.choices > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choices button {
+  padding: 8px 13px;
+  text-align: left;
+}
+
+@media (max-width: 720px) {
+  .panel {
+    padding: 15px;
+  }
+
+  .points > div {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 6px;
+  }
+
+  .points label:nth-child(4)::before {
+    display: none;
+  }
+
+  .about {
+    min-height: 4.8em;
+    margin: 8px 0 12px;
+  }
+
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .choices > div:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .choices button {
+    padding: 8px 10px;
+  }
+}

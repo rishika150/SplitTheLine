@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Refusal } from '../api/client.ts';
 import { Story } from '../story/store.ts';
 import { FakeServer, sharedMemory } from '../test/fakeApi.ts';
+import { TICKET, scan as scanning } from './handover.ts';
 import { Sandbox } from './store.ts';
 
 describe('the sandbox', () => {
@@ -10,12 +11,14 @@ describe('the sandbox', () => {
   let memory: ReturnType<typeof sharedMemory>;
   let sandbox: Sandbox;
   const tab = () => new Sandbox(server, memory, () => story.start());
-  const outcomes = (of = sandbox) => of.getState().shown?.scans.map(({ outcome }) => outcome);
+  /** What the scanners answered, and what else happened, in their order. */
+  const outcomes = (of = sandbox) =>
+    of.getState().now?.events.map(({ outcome, kind }) => outcome ?? kind);
   /** Later than any press that was meant for the answer before. */
   const wait = () => vi.advanceTimersByTimeAsync(400);
   const scan = async (scanner: 'A' | 'E', of = sandbox) => {
     await wait();
-    await of.scan(scanner);
+    await of.act(scanning(scanner, TICKET));
   };
 
   beforeEach(async () => {
@@ -58,30 +61,30 @@ describe('the sandbox', () => {
     await scan('A');
     expect(outcomes()).toEqual(['WRONG_GROUP', 'ADMITTED', 'ALREADY_ADMITTED']);
     expect(server.count('branch')).toBe(1);
-    expect(server.count('scan')).toBe(3);
+    expect(server.count('act ')).toBe(3);
   });
 
   it('takes no second press while a scan is on its way or has only just been answered', async () => {
-    const release = server.hold('scan');
+    const release = server.hold('act ');
     await wait();
-    const first = sandbox.scan('A');
-    await sandbox.scan('A');
-    await sandbox.scan('E');
-    expect(sandbox.getState().asking).toBe('A');
+    const first = sandbox.act(scanning('A', TICKET));
+    await sandbox.act(scanning('A', TICKET));
+    await sandbox.act(scanning('E', TICKET));
+    expect(sandbox.getState().asking).toMatchObject({ scanner: 'A' });
     expect(outcomes()).toEqual([]);
     release();
     await first;
-    await sandbox.scan('A');
+    await sandbox.act(scanning('A', TICKET));
     await vi.advanceTimersByTimeAsync(399);
-    await sandbox.scan('A');
+    await sandbox.act(scanning('A', TICKET));
     expect(outcomes()).toEqual(['ADMITTED']);
     await vi.advanceTimersByTimeAsync(1);
-    await sandbox.scan('A');
+    await sandbox.act(scanning('A', TICKET));
     expect(outcomes()).toEqual(['ADMITTED', 'ALREADY_ADMITTED']);
   });
 
   it('counts nothing before the server has confirmed it', async () => {
-    server.fail('scan', 'lost-request');
+    server.fail('act ', 'lost-request');
     await scan('A');
     expect(sandbox.getState().problem).toEqual({ kind: 'unreachable' });
     expect(outcomes()).toEqual([]);
@@ -90,11 +93,11 @@ describe('the sandbox', () => {
   });
 
   it('repeats the same command after a lost answer, which is carried out once', async () => {
-    server.fail('scan', 'lost-answer');
+    server.fail('act ', 'lost-answer');
     await scan('A');
     expect(outcomes()).toEqual([]);
     await sandbox.retry();
-    const sent = server.calls.filter((call) => call.startsWith('scan'));
+    const sent = server.calls.filter((call) => call.startsWith('act '));
     expect(sent).toHaveLength(2);
     expect(sent[0]).toBe(sent[1]);
     expect(outcomes()).toEqual(['ADMITTED']);
@@ -140,35 +143,45 @@ describe('the sandbox', () => {
     expect(outcomes()).toEqual(['ADMITTED']);
   });
 
-  it('goes back to the start and gives its run up', async () => {
+  it('goes back to the start in a run that takes the place of the old one', async () => {
     await scan('A');
     const old = memory.stored;
     await sandbox.restart();
     expect(outcomes()).toEqual([]);
-    expect(memory.stored).toBeNull();
-    expect(server.calls).toContain(`remove ${old ?? ''}`);
-    expect(server.sandboxes.size).toBe(0);
+    expect(server.calls).toContain(`reset ${old ?? ''}`);
+    expect([...server.sandboxes.keys()]).toEqual([memory.stored]);
+    expect(memory.stored).not.toBe(old);
+    expect(server.count('branch')).toBe(1);
     await scan('A');
     expect(outcomes()).toEqual(['ADMITTED']);
-    expect(server.sandboxes.size).toBe(1);
+  });
+
+  it('finds the replacement when the answer to a restart is lost', async () => {
+    await scan('A');
+    server.fail('reset', 'lost-answer');
+    await sandbox.restart();
+    expect(sandbox.getState().problem).toEqual({ kind: 'unreachable' });
+    await sandbox.retry();
+    expect(outcomes()).toEqual([]);
+    expect([...server.sandboxes.keys()]).toEqual([memory.stored]);
   });
 
   it('forgets a scan that was on its way when the visitor started again', async () => {
     await scan('E');
-    const release = server.hold('scan');
+    const release = server.hold('act ');
     await wait();
-    const late = sandbox.scan('A');
+    const late = sandbox.act(scanning('A', TICKET));
     await sandbox.restart();
     release();
     await late;
     expect(outcomes()).toEqual([]);
-    expect(sandbox.getState()).toMatchObject({ run: null, problem: null, asking: null });
+    expect(sandbox.getState()).toMatchObject({ problem: null, asking: null });
   });
 
   it('keeps no run that nobody waits for any more', async () => {
     const release = server.hold('branch');
     await wait();
-    const late = sandbox.scan('A');
+    const late = sandbox.act(scanning('A', TICKET));
     await vi.advanceTimersByTimeAsync(0);
     await sandbox.restart();
     release();
@@ -220,7 +233,7 @@ describe('the sandbox', () => {
     [new Refusal('LIMIT_REACHED', null), 'full'],
     [new Refusal('INTERNAL_FAILURE', null), 'broken'],
   ])('tells the visitor what %s means', async (refusal, kind) => {
-    server.fail(kind === 'busy' ? 'branch' : 'scan', refusal);
+    server.fail(kind === 'busy' ? 'branch' : 'act ', refusal);
     await scan('A');
     expect(sandbox.getState().problem).toEqual({ kind });
     expect(outcomes()).toEqual([]);
@@ -231,8 +244,8 @@ describe('the sandbox', () => {
     story = new Story(server, sharedMemory());
     const other = tab();
     await other.open();
-    expect(other.getState()).toMatchObject({ shown: null, problem: { kind: 'broken' } });
-    await other.scan('A');
+    expect(other.getState()).toMatchObject({ now: null, problem: { kind: 'broken' } });
+    await other.act(scanning('A', TICKET));
     expect(server.count('branch')).toBe(0);
     server.unmetAt = null;
     await other.restart();
@@ -244,10 +257,130 @@ describe('the sandbox', () => {
     server.fail('create', 'lost-request');
     const other = tab();
     await other.open();
-    expect(other.getState()).toMatchObject({ shown: null, problem: { kind: 'unreachable' } });
+    expect(other.getState()).toMatchObject({ now: null, problem: { kind: 'unreachable' } });
     await other.retry();
     expect(outcomes(other)).toEqual([]);
     expect(other.getState().problem).toBeNull();
+  });
+
+  it('says why something is not possible, and nothing has happened then', async () => {
+    await scan('A');
+    await wait();
+    await sandbox.act({ type: 'POWER_ON', scanner: 'A' });
+    expect(sandbox.getState()).toMatchObject({ obstacle: 'SCANNER_RUNNING', problem: null });
+    expect(outcomes()).toEqual(['ADMITTED']);
+    await scan('E');
+    expect(sandbox.getState().obstacle).toBeNull();
+  });
+
+  it('keeps the last moment before anything went wrong', async () => {
+    await scan('A');
+    expect(sandbox.getState().before).toBeNull();
+    await wait();
+    await sandbox.act({ type: 'LOSE', scanner: 'A' });
+    const { before, now } = sandbox.getState();
+    expect(before?.view.groups.find(({ label }) => label === 'Blue 02')?.availability).toBe('AVAILABLE');
+    expect(now?.view.groups.find(({ label }) => label === 'Blue 02')?.availability).toBe('STOPPED');
+    await sandbox.restart();
+    expect(sandbox.getState().before).toBeNull();
+  });
+
+  describe('an experiment', () => {
+    const lose = { point: 'before', failure: () => ({ type: 'LOSE', scanner: 'A' }) } as const;
+
+    it('starts again, and takes every step as an action of its own', async () => {
+      await scan('E');
+      await wait();
+      await sandbox.experiment(lose);
+      expect(outcomes()).toEqual(['ADMITTED', 'SCANNER_LOST']);
+      expect(server.count('reset')).toBe(1);
+      expect(server.count('act ')).toBe(3);
+    });
+
+    it('needs no fresh run if nothing has happened yet', async () => {
+      await sandbox.experiment(lose);
+      expect(outcomes()).toEqual(['ADMITTED', 'SCANNER_LOST']);
+      expect(server.count('branch')).toBe(1);
+      expect(server.count('reset')).toBe(0);
+    });
+
+    it.each(['lost-answer', 'lost-request'] as const)(
+      'goes on where it was after a %s, and does nothing twice',
+      async (fault) => {
+        await scan('E');
+        await wait();
+        server.fail(`act own-`, fault);
+        await sandbox.experiment(lose);
+        expect(sandbox.getState().problem).toEqual({ kind: 'unreachable' });
+        server.fail(`trace`, fault);
+        await sandbox.retry();
+        await sandbox.retry();
+        expect(outcomes()).toEqual(['ADMITTED', 'SCANNER_LOST']);
+        expect(server.count('reset')).toBe(1);
+        expect([...server.sandboxes.values()].map(({ events }) => events.length)).toEqual([2]);
+      },
+    );
+  });
+
+  describe('looking back', () => {
+    beforeEach(async () => {
+      await scan('E');
+      await scan('A');
+      await scan('A');
+      await wait();
+    });
+
+    it('shows an earlier moment, and carries nothing out in it', async () => {
+      const acts = server.count('act ');
+      await sandbox.look(4);
+      expect(sandbox.getState().past?.events).toHaveLength(1);
+      await sandbox.act(scanning('A', TICKET));
+      expect(server.count('act ')).toBe(acts);
+      expect(outcomes()).toHaveLength(3);
+      await sandbox.look(6);
+      expect(sandbox.getState().past).toBeNull();
+    });
+
+    it('shows only the last one that was asked for', async () => {
+      const release = server.hold('observer 4');
+      const slow = sandbox.look(4);
+      await sandbox.look(5);
+      release();
+      await slow;
+      expect(sandbox.getState().past?.step).toBe(5);
+    });
+
+    it('goes on differently from there, and starting again still means from the start', async () => {
+      await sandbox.look(4);
+      await sandbox.goOnFromHere();
+      expect(outcomes()).toEqual(['WRONG_GROUP']);
+      expect(sandbox.getState()).toMatchObject({ past: null, run: { origin: { step: 3 } } });
+      expect([...server.sandboxes.keys()]).toEqual([memory.stored]);
+      await scan('E');
+      expect(outcomes()).toEqual(['WRONG_GROUP', 'WRONG_GROUP']);
+      await sandbox.restart();
+      expect(outcomes()).toEqual([]);
+    });
+
+    it('keeps what there was if that fails, and can try again', async () => {
+      await sandbox.look(4);
+      server.fail('branch', 'lost-answer');
+      await sandbox.goOnFromHere();
+      expect(sandbox.getState().problem).toEqual({ kind: 'unreachable' });
+      expect(outcomes()).toHaveLength(3);
+      await sandbox.retry();
+      expect(outcomes()).toEqual(['WRONG_GROUP']);
+      expect(server.sandboxes.size).toBe(1);
+    });
+  });
+
+  it('clears away runs that no page shows any more when there is no place left', async () => {
+    server.sandboxes.set('lost', { origin: null, from: 1, events: [], done: new Set() });
+    server.full = true;
+    await scan('A');
+    expect(outcomes()).toEqual(['ADMITTED']);
+    expect(server.calls).toContain('remove lost');
+    expect(server.runs.size).toBe(1);
   });
 
   describe('in two tabs', () => {
@@ -260,28 +393,28 @@ describe('the sandbox', () => {
     });
 
     it('makes one run, and no scan that was meant for another state', async () => {
-      await Promise.all([sandbox.scan('A'), second.scan('A')]);
+      await Promise.all([sandbox.act(scanning('A', TICKET)), second.act(scanning('A', TICKET))]);
       expect(server.count('branch')).toBe(1);
-      expect(server.count('scan')).toBe(1);
+      expect(server.count('act ')).toBe(1);
       expect(outcomes()).toEqual(['ADMITTED']);
       expect(outcomes(second)).toEqual(['ADMITTED']);
       expect(second.getState().notice).toBe('moved-on');
     });
 
     it('looks again if the other one was quicker', async () => {
-      await sandbox.scan('E');
+      await sandbox.act(scanning('E', TICKET));
       second.followOtherTab(memory.stored);
       await vi.advanceTimersByTimeAsync(400);
       expect(outcomes(second)).toEqual(['WRONG_GROUP']);
       await scan('A');
-      await second.scan('E');
+      await second.act(scanning('E', TICKET));
       expect(outcomes(second)).toEqual(['WRONG_GROUP', 'ADMITTED']);
       expect(second.getState().notice).toBe('moved-on');
       expect(server.count('branch')).toBe(1);
     });
 
     it('follows when the other one starts again', async () => {
-      await sandbox.scan('A');
+      await sandbox.act(scanning('A', TICKET));
       second.followOtherTab(memory.stored);
       await vi.advanceTimersByTimeAsync(0);
       await sandbox.restart();

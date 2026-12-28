@@ -1,0 +1,66 @@
+.outcome {
+  padding: 18px 28px 24px;
+  border-top: 1px solid var(--line);
+}
+
+.outcome table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.45;
+  table-layout: fixed;
+}
+
+.outcome th,
+.outcome td {
+  padding: 8px 12px 8px 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+
+.outcome th {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.outcome tbody tr {
+  border-top: 1px solid var(--line-soft);
+}
+
+.outcome td {
+  color: var(--ink-soft);
+}
+
+/* What is different now is also stronger, and not only in another colour. */
+.outcome [data-changed='true'] td:last-child {
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.outcome p {
+  max-width: 78ch;
+  margin-top: 14px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+@media (max-width: 720px) {
+  .outcome {
+    padding: 10px 15px 16px;
+  }
+
+  .outcome table {
+    font-size: 13px;
+  }
+
+  .outcome th,
+  .outcome td {
+    padding-right: 8px;
+  }
+
+  .outcome p {
+    font-size: 14px;
+  }
+}

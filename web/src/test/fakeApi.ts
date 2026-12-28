@@ -1,4 +1,4 @@
-import { NoAnswer, Refusal, type SimulatorApi } from '../api/client.ts';
+import { type Action, NoAnswer, Refusal, type SimulatorApi } from '../api/client.ts';
 import type { ObserverView, RunView, TraceEntry } from '../api/types.ts';
 import type { SandboxMemory } from '../sandbox/store.ts';
 import type { RunMemory } from '../story/store.ts';
@@ -15,13 +15,18 @@ const LOSS: readonly TraceEntry[] = [
   { ...event, sequence: 2, kind: 'MESSAGE_DROPPED', reason: 'RECEIPT', ticket: null, outcome: null },
 ];
 
-/** What a real run has before the first scan, and after some of 145. */
-function boardAt(scans: readonly TraceEntry[]): Pick<ObserverView, 'scanners' | 'groups' | 'totals'> {
+/** What a real run has before the first scan, and after some of 145 and some failures. */
+function boardAt(events: readonly TraceEntry[]): Partial<ObserverView> {
   const { scanners, groups, totals } = examples.observer;
-  const used = scans.some(({ kind }) => kind === 'SCAN_ADMITTED') ? [145] : [];
+  const used = events.some(({ kind }) => kind === 'SCAN_ADMITTED') ? [145] : [];
+  const scans = events.filter(({ kind }) => kind.startsWith('SCAN_'));
+  const lost = (name: string) =>
+    events.some(({ kind, scanner }) => kind === 'SCANNER_LOST' && scanner === name);
   return {
+    messages: [],
     scanners: scanners.map((scanner) => ({
       ...scanner,
+      power: lost(scanner.name) ? 'LOST' : 'RUNNING',
       groups:
         scanner.name === 'E'
           ? []
@@ -31,24 +36,39 @@ function boardAt(scans: readonly TraceEntry[]): Pick<ObserverView, 'scanners' | 
     })),
     groups: groups.map((group) =>
       group.label === 'Blue 02'
-        ? { ...group, state: 'HELD', holder: 'A', admittedTickets: used }
+        ? {
+            ...group,
+            state: 'HELD',
+            holder: 'A',
+            admittedTickets: used,
+            path: ['A'],
+            movesLeft: 2,
+            ...(lost('A') && { availability: 'STOPPED', cause: 'HOLDER_LOST' }),
+          }
         : group,
     ),
     totals: { ...totals, admitted: used.length, rejected: scans.length - used.length, transfers: 0 },
   };
 }
 
+const KINDS: Readonly<Record<string, string>> = {
+  RESTART: 'SCANNER_RESTARTED',
+  LOSE: 'SCANNER_LOST',
+};
+
 /** As recorded at a real server in e2e/sandbox.spec.ts. Here it only gives the store something to show. */
-function answerTo(scanner: string, step: number, before: readonly TraceEntry[]): TraceEntry {
+function answerTo(action: Action, step: number, before: readonly TraceEntry[]): TraceEntry {
+  const { type, scanner = null, ticket = null } = action;
   const first = !before.some(({ kind }) => kind === 'SCAN_ADMITTED');
-  const outcome = scanner === 'E' ? 'WRONG_GROUP' : first ? 'ADMITTED' : 'ALREADY_ADMITTED';
+  const outcome =
+    type !== 'SCAN' ? null : scanner === 'E' ? 'WRONG_GROUP' : first ? 'ADMITTED' : 'ALREADY_ADMITTED';
   return {
     sequence: 10 + step,
     step,
-    kind: outcome === 'ADMITTED' ? 'SCAN_ADMITTED' : 'SCAN_REJECTED',
+    kind: KINDS[type] ?? (outcome === 'ADMITTED' ? 'SCAN_ADMITTED' : 'SCAN_REJECTED'),
     scanner,
     group: 'Blue 02',
-    ticket: 145,
+    ticket,
     message: null,
     other: null,
     outcome,
@@ -64,7 +84,10 @@ function answerTo(scanner: string, step: number, before: readonly TraceEntry[]):
 export class FakeServer implements SimulatorApi {
   readonly calls: string[] = [];
   readonly runs = new Map<string, { milestone: number; done: Set<string> }>();
-  readonly sandboxes = new Map<string, { scans: TraceEntry[]; done: Map<string, string> }>();
+  readonly sandboxes = new Map<
+    string,
+    { origin: RunView['origin']; from: number; events: TraceEntry[]; done: Set<string> }
+  >();
   /** Makes the next matching call fail, or wait until it is let go. */
   private readonly faults: { match: string; fault: 'lost-request' | 'lost-answer' | Error }[] = [];
   private readonly gates: { match: string; opened: Promise<void> }[] = [];
@@ -118,7 +141,16 @@ export class FakeServer implements SimulatorApi {
   }
 
   private sandboxAt(id: string, step: number): RunView {
-    return { ...examples.created, id, mode: 'SANDBOX', milestone: null, milestones: null, step };
+    const origin = this.sandboxes.get(id)?.origin ?? null;
+    return {
+      ...examples.created,
+      id,
+      mode: 'SANDBOX',
+      milestone: null,
+      milestones: null,
+      origin,
+      step,
+    };
   }
 
   private sandbox(id: string) {
@@ -158,7 +190,7 @@ export class FakeServer implements SimulatorApi {
 
   private lookAt(id: string): RunView {
     const own = this.sandboxes.get(id);
-    return own === undefined ? this.view(id) : this.sandboxAt(id, 3 + own.scans.length);
+    return own === undefined ? this.view(id) : this.sandboxAt(id, own.from + own.events.length);
   }
 
   private make(): RunView {
@@ -173,43 +205,82 @@ export class FakeServer implements SimulatorApi {
   reset = (id: string, requestId: string) =>
     this.answer(`reset ${id}`, () =>
       this.once(requestId, `reset ${id}`, () => {
+        const own = this.sandboxes.get(id);
+        if (own !== undefined) {
+          this.sandboxes.delete(id);
+          return this.makeSandbox(own.origin, own.origin?.step ?? 1, []);
+        }
         this.find(id);
         this.runs.delete(id);
         return this.make();
       }),
     );
 
+  private makeSandbox(origin: RunView['origin'], from: number, events: TraceEntry[]): RunView {
+    const id = `own-${this.calls.length}`;
+    this.sandboxes.set(id, { origin, from, events, done: new Set() });
+    return this.lookAt(id);
+  }
+
   describe = (id: string) =>
     this.answer(`describe ${id}`, () => this.lookAt(id));
+
+  /** Set by a test that wants to see what happens when the session has no place left. */
+  full = false;
 
   branch = (id: string, step: number, requestId: string) =>
     this.answer(`branch ${id} ${step}`, () =>
       this.once(requestId, `branch ${id} ${step}`, () => {
+        if (this.full && this.sandboxes.size > 0) {
+          throw new Refusal('LIMIT_REACHED', 'TOO_MANY_RUNS_IN_SESSION');
+        }
+        const own = this.sandboxes.get(id);
+        if (own !== undefined) {
+          const events = own.events.filter((event) => event.step <= step);
+          return this.makeSandbox(own.origin, own.from, events);
+        }
         this.find(id);
-        const own = `own-${this.calls.length}`;
-        this.sandboxes.set(own, { scans: [], done: new Map() });
-        return this.sandboxAt(own, step);
+        return this.makeSandbox({ run: id, step }, step, []);
       }),
     );
 
-  scan = (
-    id: string,
-    commandId: string,
-    expectedStep: number,
-    { scanner }: { readonly scanner: string },
-  ) =>
-    this.answer(`scan ${id} ${commandId}`, () => {
+  act = (id: string, commandId: string, expectedStep: number, action: Action) =>
+    this.answer(`act ${id} ${commandId}`, () => {
       const run = this.sandbox(id);
-      const known = run.done.get(commandId);
-      if (known === undefined) {
-        if (expectedStep !== 3 + run.scans.length) {
+      if (!run.done.has(commandId)) {
+        if (expectedStep !== run.from + run.events.length) {
           throw new Refusal('STALE_COMMAND', null);
         }
-        run.scans.push(answerTo(scanner, expectedStep + 1, run.scans));
-        run.done.set(commandId, scanner);
+        if (action.type === 'POWER_ON') {
+          throw new Refusal('ACTION_NOT_POSSIBLE', 'SCANNER_RUNNING');
+        }
+        run.events.push(answerTo(action, expectedStep + 1, run.events));
+        run.done.add(commandId);
       }
       return { commandId, fromStep: expectedStep, run: this.sandboxAt(id, expectedStep + 1) };
     });
+
+  actions = (id: string) =>
+    this.answer(`actions ${id}`, () => {
+      const { from, events } = this.sandbox(id);
+      return { step: from + events.length, accepted: true, options: [] };
+    });
+
+  list = () =>
+    this.answer('list', () => [...this.sandboxes.keys(), ...this.runs.keys()].map((id) => this.lookAt(id)));
+
+  steps = (id: string) =>
+    this.answer(`steps ${id}`, () => {
+      const empty = { scanner: null, ticket: null, group: null, from: null, message: null, to: null };
+      return Array.from({ length: 31 }, (_, index) => ({
+        step: index + 1,
+        // The first upload of the real story is its 26th action.
+        action: { ...empty, type: index + 1 >= 26 ? 'UPLOAD' : 'SCAN', actions: null },
+      }));
+    });
+
+  serverEvents = (id: string, step: number, since: number) =>
+    this.answer(`server events ${id} ${step} ${since}`, () => []);
 
   remove = (id: string) =>
     this.answer(`remove ${id}`, () => {
@@ -235,8 +306,8 @@ export class FakeServer implements SimulatorApi {
     this.answer(`observer ${step}`, () => {
       const own = this.sandboxes.get(id);
       if (own !== undefined) {
-        const scans = own.scans.filter((scan) => scan.step <= step);
-        return { ...examples.observer, ...boardAt(scans), step, guide: null };
+        const events = own.events.filter((event) => event.step <= step);
+        return { ...examples.observer, ...boardAt(events), step, guide: null };
       }
       this.find(id);
       const guide = examples.completed.guide;
@@ -265,23 +336,10 @@ export class FakeServer implements SimulatorApi {
     this.answer(`trace observer ${step}`, () => {
       const own = this.sandboxes.get(id);
       if (own !== undefined) {
-        return own.scans.filter((scan) => scan.step <= step);
+        return own.events.filter((event) => event.step <= step);
       }
       return step < 10 ? [] : LOSS;
     });
-
-  steps = (id: string) =>
-    this.answer(`steps ${id}`, () => {
-      const empty = { scanner: null, ticket: null, group: null, from: null, message: null, to: null };
-      return Array.from({ length: 31 }, (_, index) => ({
-        step: index + 1,
-        // The first upload of the real story is its 26th action.
-        action: { ...empty, type: index + 1 >= 26 ? 'UPLOAD' : 'SCAN', actions: null },
-      }));
-    });
-
-  serverEvents = (id: string, step: number, since: number) =>
-    this.answer(`server events ${id} ${step} ${since}`, () => []);
 
 
   scanner = (_: string, name: string, step: number) =>

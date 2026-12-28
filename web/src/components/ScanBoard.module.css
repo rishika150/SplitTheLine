@@ -4,6 +4,12 @@
   background: var(--surface);
 }
 
+/* This font sets words close together, above all after capital letters. */
+.surface,
+.surface button {
+  word-spacing: 0.06em;
+}
+
 .bar {
   display: flex;
   align-items: center;
@@ -70,17 +76,31 @@
   background: #211f30;
 }
 
-.lane[data-lane='A'] {
+.lane[data-side='left'] {
   grid-area: a;
 }
 
-.lane[data-lane='E'] {
+.lane[data-side='right'] {
   grid-area: e;
 }
 
 .lane[data-ready='true'] {
   border-color: #a692e0;
   background: #2b2740;
+}
+
+.lane[data-there='false'] {
+  border-style: dashed;
+  background: #171623;
+}
+
+.lane[data-there='false'] .letter {
+  color: #7f7b95;
+}
+
+/* Another moment than the present, in which nothing can be done. */
+.board[data-past='true'] {
+  background: repeating-linear-gradient(135deg, #ffffff06 0 1px, transparent 1px 9px);
 }
 
 .lane[data-over] {
@@ -159,7 +179,6 @@
   color: #c1becf;
   font-size: 14px;
   line-height: 1.55;
-  word-spacing: 0.06em;
 }
 
 .answer {
@@ -180,9 +199,28 @@
 
 .place {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 20px;
   grid-area: ticket;
+}
+
+.items {
+  display: flex;
+  gap: 6px;
+}
+
+.items button {
+  min-width: 48px;
+  padding: 0 8px;
+  background: #1a1927e6;
+  color: var(--ink-soft);
+}
+
+.items button[aria-pressed='true'] {
+  border-color: var(--iris);
+  color: var(--ink);
 }
 
 .ticket {
@@ -268,11 +306,16 @@
 .message p {
   margin-top: 5px;
   line-height: 1.5;
-  word-spacing: 0.06em;
 }
 
-.main {
+.actions {
+  display: flex;
   flex: none;
+  gap: 10px;
+}
+
+.actions button {
+  min-height: 48px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -285,6 +328,18 @@
   from {
     opacity: 0;
     transform: translateY(4px);
+  }
+}
+
+/* From here on the longest texts take two lines. They have their place from the start, so that the
+   button for the next step stays where it is. */
+@media (max-width: 1100px) {
+  .note {
+    min-height: 3.1em;
+  }
+
+  .lower {
+    min-height: 122px;
   }
 }
 
@@ -315,7 +370,18 @@
   }
 
   .lower {
-    min-height: 126px;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 188px;
+  }
+
+  .message {
+    flex: 1;
+  }
+
+  .actions {
+    justify-content: flex-end;
   }
 }
 
@@ -359,7 +425,7 @@
   }
 
   .lower {
-    min-height: 88px;
+    min-height: 100px;
     padding-block: 14px;
   }
 }
@@ -398,7 +464,15 @@
   }
 
   .place {
+    flex-direction: row;
+    gap: 22px;
+    min-height: 118px;
     padding: 10px 0 14px;
+  }
+
+  .items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 
   .ticket {
@@ -457,15 +531,17 @@
 
   /* High enough for the longest answer, so that the button stays under the finger. */
   .lower {
-    align-items: stretch;
-    flex-direction: column;
     gap: 13px;
-    min-height: 163px;
+    min-height: 0;
     padding: 15px;
   }
 
   .message {
-    flex: 1;
+    min-height: 74px;
+  }
+
+  .actions {
+    flex-direction: column-reverse;
   }
 
   .message h2 {
@@ -493,7 +569,8 @@
   }
 
   .place {
-    padding: 8px 0 12px;
+    min-height: 108px;
+    padding: 6px 0;
   }
 
   .ticket {
@@ -520,7 +597,6 @@
 
   .lower {
     gap: 10px;
-    min-height: 152px;
     padding-block: 11px;
   }
 }
@@ -544,13 +620,7 @@
     font-size: 11px;
   }
 
-  .lower {
-    min-height: 184px;
-  }
-}
-
-@media (max-width: 370px) and (max-height: 740px) {
-  .lower {
-    min-height: 172px;
+  .message {
+    min-height: 95px;
   }
 }
