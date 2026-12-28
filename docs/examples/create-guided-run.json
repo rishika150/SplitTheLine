@@ -1,0 +1,17 @@
+{
+  "request" : "POST /v1/demo/runs",
+  "body" : {
+    "mode" : "GUIDED"
+  },
+  "status" : 201,
+  "response" : {
+    "id" : "RUN",
+    "mode" : "GUIDED",
+    "status" : "ACTIVE",
+    "step" : 0,
+    "stepLimit" : 300,
+    "milestone" : 0,
+    "milestones" : 9,
+    "expiresAt" : "2026-01-01T12:20:00Z"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "request" : "POST /v1/demo/runs/RUN/replay",
+  "body" : null,
+  "status" : 200,
+  "response" : {
+    "equivalent" : true,
+    "steps" : 31,
+    "events" : 52,
+    "differences" : [ ]
+  }
+}

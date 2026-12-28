@@ -1,0 +1,68 @@
+{
+  "request" : "POST /v1/demo/runs/RUN/guide/advance",
+  "body" : {
+    "commandId" : "example-2",
+    "expectedStep" : 3
+  },
+  "status" : 200,
+  "response" : {
+    "commandId" : "example-2",
+    "fromStep" : 3,
+    "run" : {
+      "id" : "RUN",
+      "mode" : "GUIDED",
+      "status" : "ACTIVE",
+      "step" : 6,
+      "stepLimit" : 300,
+      "milestone" : 2,
+      "milestones" : 9,
+      "expiresAt" : "2026-01-01T12:20:00Z"
+    },
+    "events" : [ {
+      "sequence" : 15,
+      "step" : 4,
+      "kind" : "SCAN_ADMITTED",
+      "scanner" : "A",
+      "group" : "Blue 02",
+      "ticket" : 145,
+      "message" : null,
+      "other" : null,
+      "outcome" : "ADMITTED",
+      "reason" : null,
+      "causedBy" : null,
+      "before" : "ACTIVE",
+      "after" : "ACTIVE",
+      "journalSequence" : 3
+    }, {
+      "sequence" : 16,
+      "step" : 5,
+      "kind" : "SCAN_REJECTED",
+      "scanner" : "E",
+      "group" : "Blue 02",
+      "ticket" : 145,
+      "message" : null,
+      "other" : null,
+      "outcome" : "WRONG_GROUP",
+      "reason" : null,
+      "causedBy" : null,
+      "before" : "NOT_HELD",
+      "after" : "NOT_HELD",
+      "journalSequence" : null
+    }, {
+      "sequence" : 17,
+      "step" : 6,
+      "kind" : "TRANSFER_REQUESTED",
+      "scanner" : "E",
+      "group" : "Blue 02",
+      "ticket" : null,
+      "message" : "m1",
+      "other" : "A",
+      "outcome" : "REQUESTED",
+      "reason" : null,
+      "causedBy" : null,
+      "before" : "NOT_HELD",
+      "after" : "REQUESTED",
+      "journalSequence" : 3
+    } ]
+  }
+}

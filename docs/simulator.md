@@ -1,0 +1,184 @@
+# The simulator and its API
+
+Six scanners at a made-up event, North Lawn Fest. Each one is the real engine from `core` on a SQLite file
+of its own, with a key of its own. The simulator hands them tickets, carries their messages, cuts them off
+and restarts them. It never decides about a ticket or a transfer. Every answer in it is one that a
+scanner's engine gave.
+
+Tickets 1 to 1,000 are in eight groups of 125, Blue 01 to Blue 08. Scanners A to D hold two each, so A has
+Blue 01 (1 to 125) and Blue 02 (126 to 250). E and F are spares.
+
+A has a battery at 2% and E one at 86%. Both are part of the story, called `simulatedBattery`, and were
+never measured. The others have none.
+
+"Offline" is about the simulated scanners. A browser stays connected to this server all the time. Whether
+a real phone works without a network is something that only a real phone can show.
+
+## Runs
+
+A **run** is one visitor's own event. It has new keys, new databases and a history. A **guided** run plays
+the missing receipt in nine milestones. A **sandbox** takes single actions. It starts with the event open,
+or as a copy of another run at some step, in which the same actions are carried out again.
+
+Each action is a **step**. After every step the simulator keeps what there was to see. Looking back reads
+that, and touches no scanner.
+
+## Endpoints
+
+All of them are below `/v1/demo/runs`.
+
+| Request | Body | Answer |
+|---|---|---|
+| `POST /` | `mode`, and `from` with `run` and `step` for a copy | The new run |
+| `GET /{run}` | | Its mode, status, step, milestone and time of expiry |
+| `DELETE /{run}` | | Nothing. The run and its files are gone |
+| `POST /{run}/reset` | | A new run of the same kind, which replaces this one |
+| `POST /{run}/guide/advance` | `commandId`, `expectedStep` | What the next milestone did |
+| `POST /{run}/commands` | `commandId`, `expectedStep`, `action` | What the action did |
+| `GET /{run}/actions` | | Every action and whether it is possible now |
+| `GET /{run}/views/{perspective}?step=` | | What `observer`, `server` or a scanner such as `A` has at a step, or now |
+| `GET /{run}/trace?perspective=&step=&after=` | | The events that a perspective noticed. `after` is for the observer only |
+| `GET /{run}/steps` | | Every action with what it changed |
+| `POST /{run}/replay` | | Whether the same actions come to the same result with new scanners |
+
+`docs/examples` has a real request and response for each kind. A test asks the running server for them
+again and compares. `server/src/test/resources/contract.txt` lists every field with its types, and is
+checked in the same way.
+
+## Commands
+
+A command has an ID of its own, 8 to 64 letters, digits or hyphens, and names the step it was made for.
+
+- The same command again gets the same answer again, and nothing happens. This also holds when its step is
+  long past.
+- The same ID with anything else in it is refused.
+- A command for another step than the present one is refused. If two tabs send one each, one wins and the
+  other has to look again.
+
+Commands of one run take effect one after the other, in the order in which they get the run's lock.
+
+| Action | Fields | What it does |
+|---|---|---|
+| `SCAN` | `scanner`, `ticket` | Shows a ticket to a scanner. The same number is always the same ticket, so a second scan is a copy |
+| `REQUEST_TRANSFER` | `scanner`, `group`, `from` | A spare asks for a group. Creates a request |
+| `COMMIT_TRANSFER` | `scanner`, `message` | A scanner gives a group up, for a request that it has read. Creates a grant |
+| `DELIVER` | `message`, optional `to` | One scanner reads another one's screen. Reading a grant creates a receipt |
+| `DROP` | `message` | The code is shown and nobody reads it |
+| `DELAY` | `message`, `actions` | The code is shown by itself after 1 to 20 further actions |
+| `DISCONNECT`, `RECONNECT` | `scanner` | The connection to the venue server. Scanners can read each other's codes without it |
+| `RESTART` | `scanner` | Ends the process and starts it on the same storage |
+| `POWER_OFF`, `POWER_ON` | `scanner` | Away for a while. The storage stays |
+| `LOSE` | `scanner` | Gone for good, with its storage |
+| `CLOSE` | `scanner` | The scanner finishes the event |
+| `UPLOAD` | `scanner` | Sends the server what it does not have of the scanner's journal |
+
+A **refused scan** is an ordinary result with status 200, for example
+[a ticket at the wrong scanner](examples/refused-scan.json). An action that the simulated world does not
+allow, such as switching on a scanner that is running, is not carried out and
+[answered with an error](examples/impossible-action.json).
+
+## When messages and scanners are lost
+
+A message keeps its bytes. What happens to it follows these assumptions:
+
+| Situation | The message |
+|---|---|
+| Dropped | One attempt is wasted. The sender still has it and can show it again |
+| Its sender is restarted, or off for a while | It is in the sender's storage, and can be shown once the sender runs |
+| Its sender is lost before anybody read it | It is gone. A grant that is gone stops its group for good |
+| Somebody has read it | The simulation assumes that they may have kept a picture. It can be shown again even if its sender is gone. This also holds if the reader was the wrong scanner, because the message is still genuine and still for the same recipient |
+
+A lost scanner cannot be started again. A group that was imported does not need its sender any more. No
+loss of a message or a scanner ever gives a group back to someone who gave it up.
+
+## Perspectives
+
+| Perspective | Made from |
+|---|---|
+| `observer` | Everything: all scanners, messages and attempts, refused scans, the server's evidence, the monitor and the guide |
+| A scanner | Its own snapshot, its own journal, and what it has answered since it was started |
+| `server` | The manifest, and the journals that were uploaded |
+
+A scanner's view and the server's view are not the observer's view with parts left out. They are built
+from what that party has, have types of their own, and number their events by themselves. What a scanner
+cannot know is named under `unknown`. What it has in writing about others is under `known`, with the signed
+message that shows it.
+
+At the lost receipt, compare [the observer](examples/lost-receipt-observer.json),
+[A](examples/lost-receipt-scanner-A.json), [E](examples/lost-receipt-scanner-E.json) and
+[the server](examples/lost-receipt-server.json). E holds Blue 02. A knows that it has given it up and
+that no receipt has come. The server knows the manifest.
+
+A refused scan is in the observer's trace, and in the scanner's view until that scanner is restarted. It is
+in no journal. `journalSequence` is null for everything that a scanner did not write down.
+
+Changing the perspective is a way of looking. It does not protect one person's data from another's. The
+same visitor can open all of them.
+
+## The server's evidence
+
+The server has only what was uploaded. It checks that each entry follows the last one and that signed
+messages in it verify. A journal is `PARTIAL` until the scanner has closed and signed its end, and coverage
+is complete once it has six signed ends. It lists what the journals say, and tickets that appear in more
+than one. It does not reconcile them, and `reconciliation` says so.
+
+## The monitor
+
+An observer outside of the simulated world checks seven rules after every operation, with a ledger of its
+own: one holder at most, one admission per ticket, used tickets stay used, former holders stay locked,
+other groups are unaffected, transfers stay within their bounds, and repeats change nothing.
+
+`VERIFIED` is about what was observed so far. A group that nobody holds is fine. `INSUFFICIENT_EVIDENCE`
+means that a scanner which last held a group cannot be observed. It still counts as the holder.
+`VIOLATED` stays, whatever happens afterwards. Scanners and the server never see any of this.
+
+## The guided story
+
+Each milestone gives commands and then compares what can be observed with what was expected. Both are in
+the observer's view. If one does not match, the milestone fails, the run stops there, and the difference
+stays on show.
+
+## Errors
+
+An error has a stable `code`, sometimes a more precise `reason`, and a `message` for developers.
+
+| Status | Codes |
+|---|---|
+| 400 | `INVALID_REQUEST`, `UNSUPPORTED_OPERATION` |
+| 403 | `RUN_ACCESS_DENIED`, `CROSS_SITE_REQUEST` |
+| 404 | `UNKNOWN_RUN`, `NOT_FOUND` |
+| 405, 411, 413, 415 | `UNSUPPORTED_OPERATION`, `INVALID_REQUEST`, `REQUEST_TOO_LARGE`, `INVALID_REQUEST` |
+| 409 | `STALE_COMMAND`, `COMMAND_ID_CONFLICT`, `ACTION_NOT_POSSIBLE`, `WRONG_RUN_STATE` |
+| 410 | `RUN_EXPIRED` |
+| 429 | `LIMIT_REACHED` |
+| 500 | `INTERNAL_FAILURE` |
+
+## Limits and storage
+
+| Limit | Default | Counts for | Setting |
+|---|---|---|---|
+| Runs at a time | 40 | The whole server process | `demo.runs` |
+| Runs at a time | 3 | One browser session | `demo.runs-per-session` |
+| New simulations in any 60 seconds | 60 | The whole server process | `demo.creations-per-minute` |
+| Steps | 300 | One run | `demo.steps` |
+| Time without a request | 20 minutes | One run | `demo.idle` |
+| Request body | 4 KB | One request | `demo.largest-request` |
+
+These are cautious choices for a demonstration. They say nothing about what a server could carry.
+
+A new run, a reset, a branch and a replay each count as a new simulation. A reset and a replay use the place
+of the run they are about, so for a moment there can be one more than the limit. A branch needs a place of
+its own, and brings the steps that it has copied. If two resets of one run arrive together, one succeeds.
+
+A session is a cookie, and leaving it out makes a new one. That is why the limits for the whole process are
+there. They are counted in memory, so several processes would each count for themselves.
+
+A browser is recognised by a random cookie that scripts cannot read and that other sites cannot use. The
+server keeps only its digest. There is no login.
+
+Databases are in one directory that the server chooses names in, and that one server uses at a time. A run
+that ends takes its files with it, and what a killed server left is deleted at the next start. Keys exist
+only in memory. The log has shortened run IDs and the causes of failures, and no tickets or messages.
+
+The simulator is only there with the `demo` profile. `./gradlew :server:bootRun` switches it on, and
+nothing else does. The server listens on this machine only, unless `server.address` says otherwise.

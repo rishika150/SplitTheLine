@@ -1,0 +1,157 @@
+{
+  "request" : "GET /v1/demo/runs/RUN/steps",
+  "body" : null,
+  "status" : 200,
+  "response" : {
+    "steps" : [ {
+      "step" : 1,
+      "action" : {
+        "type" : "OPEN_EVENT",
+        "scanner" : null,
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "milestone" : 1,
+      "firstEvent" : 7,
+      "lastEvent" : 12,
+      "changes" : [ ]
+    }, {
+      "step" : 2,
+      "action" : {
+        "type" : "DISCONNECT",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "milestone" : 1,
+      "firstEvent" : 13,
+      "lastEvent" : 13,
+      "changes" : [ ]
+    }, {
+      "step" : 3,
+      "action" : {
+        "type" : "DISCONNECT",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "milestone" : 1,
+      "firstEvent" : 14,
+      "lastEvent" : 14,
+      "changes" : [ ]
+    }, {
+      "step" : 4,
+      "action" : {
+        "type" : "SCAN",
+        "scanner" : "A",
+        "ticket" : 145,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "milestone" : 2,
+      "firstEvent" : 15,
+      "lastEvent" : 15,
+      "changes" : [ {
+        "scanner" : "A",
+        "group" : "Blue 02",
+        "before" : "ACTIVE",
+        "after" : "ACTIVE",
+        "usedBefore" : 0,
+        "usedAfter" : 1
+      } ]
+    }, {
+      "step" : 5,
+      "action" : {
+        "type" : "SCAN",
+        "scanner" : "E",
+        "ticket" : 145,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "milestone" : 2,
+      "firstEvent" : 16,
+      "lastEvent" : 16,
+      "changes" : [ ]
+    }, {
+      "step" : 6,
+      "action" : {
+        "type" : "REQUEST_TRANSFER",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : "Blue 02",
+        "from" : "A",
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "milestone" : 2,
+      "firstEvent" : 17,
+      "lastEvent" : 17,
+      "changes" : [ {
+        "scanner" : "E",
+        "group" : "Blue 02",
+        "before" : "NOT_HELD",
+        "after" : "REQUESTED",
+        "usedBefore" : 0,
+        "usedAfter" : 0
+      } ]
+    }, {
+      "step" : 7,
+      "action" : {
+        "type" : "DELIVER",
+        "scanner" : null,
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : "m1",
+        "to" : null,
+        "actions" : null
+      },
+      "milestone" : 3,
+      "firstEvent" : 18,
+      "lastEvent" : 20,
+      "changes" : [ ]
+    }, {
+      "step" : 8,
+      "action" : {
+        "type" : "COMMIT_TRANSFER",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : "m1",
+        "to" : null,
+        "actions" : null
+      },
+      "milestone" : 3,
+      "firstEvent" : 21,
+      "lastEvent" : 21,
+      "changes" : [ {
+        "scanner" : "A",
+        "group" : "Blue 02",
+        "before" : "ACTIVE",
+        "after" : "SENT_UNCONFIRMED",
+        "usedBefore" : 1,
+        "usedAfter" : 1
+      } ]
+    } ]
+  }
+}

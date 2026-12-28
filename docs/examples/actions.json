@@ -1,0 +1,745 @@
+{
+  "request" : "GET /v1/demo/runs/RUN/actions",
+  "body" : null,
+  "status" : 200,
+  "response" : {
+    "step" : 2,
+    "accepted" : true,
+    "choices" : {
+      "firstTicket" : 1,
+      "lastTicket" : 1000,
+      "groups" : [ "Blue 01", "Blue 02", "Blue 03", "Blue 04", "Blue 05", "Blue 06", "Blue 07", "Blue 08" ],
+      "scanners" : [ "A", "B", "C", "D", "E", "F" ],
+      "longestDelay" : 20
+    },
+    "options" : [ {
+      "action" : {
+        "type" : "SCAN",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "DISCONNECT",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "RECONNECT",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "ALREADY_CONNECTED"
+    }, {
+      "action" : {
+        "type" : "RESTART",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_OFF",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_ON",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "SCANNER_RUNNING"
+    }, {
+      "action" : {
+        "type" : "LOSE",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "CLOSE",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "UPLOAD",
+        "scanner" : "A",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "SCAN",
+        "scanner" : "B",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "DISCONNECT",
+        "scanner" : "B",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "RECONNECT",
+        "scanner" : "B",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "ALREADY_CONNECTED"
+    }, {
+      "action" : {
+        "type" : "RESTART",
+        "scanner" : "B",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_OFF",
+        "scanner" : "B",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_ON",
+        "scanner" : "B",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "SCANNER_RUNNING"
+    }, {
+      "action" : {
+        "type" : "LOSE",
+        "scanner" : "B",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "CLOSE",
+        "scanner" : "B",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "UPLOAD",
+        "scanner" : "B",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "SCAN",
+        "scanner" : "C",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "DISCONNECT",
+        "scanner" : "C",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "RECONNECT",
+        "scanner" : "C",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "ALREADY_CONNECTED"
+    }, {
+      "action" : {
+        "type" : "RESTART",
+        "scanner" : "C",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_OFF",
+        "scanner" : "C",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_ON",
+        "scanner" : "C",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "SCANNER_RUNNING"
+    }, {
+      "action" : {
+        "type" : "LOSE",
+        "scanner" : "C",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "CLOSE",
+        "scanner" : "C",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "UPLOAD",
+        "scanner" : "C",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "SCAN",
+        "scanner" : "D",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "DISCONNECT",
+        "scanner" : "D",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "RECONNECT",
+        "scanner" : "D",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "ALREADY_CONNECTED"
+    }, {
+      "action" : {
+        "type" : "RESTART",
+        "scanner" : "D",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_OFF",
+        "scanner" : "D",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_ON",
+        "scanner" : "D",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "SCANNER_RUNNING"
+    }, {
+      "action" : {
+        "type" : "LOSE",
+        "scanner" : "D",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "CLOSE",
+        "scanner" : "D",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "UPLOAD",
+        "scanner" : "D",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "SCAN",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "REQUEST_TRANSFER",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "DISCONNECT",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "RECONNECT",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "ALREADY_CONNECTED"
+    }, {
+      "action" : {
+        "type" : "RESTART",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_OFF",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_ON",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "SCANNER_RUNNING"
+    }, {
+      "action" : {
+        "type" : "LOSE",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "CLOSE",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "UPLOAD",
+        "scanner" : "E",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "SCAN",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "REQUEST_TRANSFER",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "DISCONNECT",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "RECONNECT",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "ALREADY_CONNECTED"
+    }, {
+      "action" : {
+        "type" : "RESTART",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_OFF",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "POWER_ON",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : false,
+      "obstacle" : "SCANNER_RUNNING"
+    }, {
+      "action" : {
+        "type" : "LOSE",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "CLOSE",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    }, {
+      "action" : {
+        "type" : "UPLOAD",
+        "scanner" : "F",
+        "ticket" : null,
+        "group" : null,
+        "from" : null,
+        "message" : null,
+        "to" : null,
+        "actions" : null
+      },
+      "possible" : true,
+      "obstacle" : null
+    } ]
+  }
+}

@@ -3,16 +3,15 @@
 Can a volunteer hand over a ticket queue to another phone, with no network, without a copied ticket
 being admitted twice?
 
-This repository has the engine that decides it: signed tickets and handovers, one device's rules and
-records, and a SQLite store for them. It runs on the JVM. There is no scanner app, server or simulator
-yet.
+This repository has the engine that decides it, and a simulator in which six scanners run that engine,
+lose messages and are restarted. It runs on the JVM. There is no scanner app and no web page yet.
 
 ## Run the checks
 
 You need JDK 21. No Android SDK, Docker or Node is required.
 
 ```sh
-./gradlew clean :core:test :sqlite-store:test :verification:test
+./gradlew clean test
 ```
 
 The first run downloads Gradle, checked against a pinned SHA-256, and the libraries from Maven Central.
@@ -29,12 +28,35 @@ The larger generated workload takes a few minutes and writes its counts to
 `-Psequences=` and `-Pseed=` choose how many sequences to run and where to start. A seed always gives
 the same commands. A failing one is shortened and printed.
 
+## Run the simulator
+
+```sh
+./gradlew :server:bootRun
+```
+
+This task switches on the `demo` profile. The built jar does not, and serves nothing until it is given
+`--spring.profiles.active=demo`. The simulator listens on `http://127.0.0.1:8080` and has no page of its
+own. This creates a guided run and plays its
+first milestone:
+
+```sh
+curl -c cookies -H 'Content-Type: application/json' -d '{"mode":"GUIDED"}' \
+  http://127.0.0.1:8080/v1/demo/runs
+curl -b cookies -H 'Content-Type: application/json' -d '{"commandId":"milestone-1","expectedStep":0}' \
+  http://127.0.0.1:8080/v1/demo/runs/RUN/guide/advance
+```
+
+[The simulator and its API](docs/simulator.md) describes the rest, with example responses that are
+checked against the running server.
+
 ## What is here
 
 | Module | Contents |
 |---|---|
 | `core` | Records, signatures, the rules of a handover, and `Scanner`, which carries out commands for one device. No dependencies. Compiled for Java 17 so that Android can use it |
 | `sqlite-store` | Keeps one device's records in one SQLite file |
+| `simulator` | Six virtual scanners, each with the real engine and a database of its own, the messages between them, failures, perspectives and the guided story |
+| `server` | The simulator over HTTP, with Spring Boot |
 | `verification` | Scenario, fault, concurrency, process-kill and generated tests on real database files, and the QR checks |
 
 Inside `core`, `splittheline.core` holds the records and their encodings, and
@@ -51,6 +73,7 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
 - [How a group changes hands](docs/handover.md): the rules, what cannot be undone, what happens when a
   step fails, and the limits.
 - [Record formats](docs/protocol.md): every field of every record.
+- [The simulator and its API](docs/simulator.md): runs, perspectives, commands and limits.
 
 ## What the checks show
 
@@ -66,6 +89,10 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
 - **Storage.** Every command was killed on either side of its commit, in a separate process, and
   recovered. Refused writes, a full disk and commits with an unknown outcome never look like success.
   Several connections compete for the same tickets and groups, with no lock in Java between them.
+- **Simulator.** The guided story is played by real scanners, and is compared with what was expected of
+  them after every milestone. Runs with different keys come to the same result. No perspective contains
+  anything that its owner has no evidence for, in the response itself. Repeated, conflicting, outdated
+  and simultaneous commands are told apart over real HTTP.
 - **QR transport.** Chains of up to 361 bytes come back byte for byte from a PNG at error correction
   Q. The largest needs QR version 17, which is 85 modules wide. ZXing's detector cannot read about 1%
   of random payloads of this size as first drawn (112 of 12,000 sampled), and never returned wrong
@@ -89,5 +116,10 @@ first gets in, and a device cannot tell that its storage was replaced by an olde
 |---|---|---|
 | Gradle wrapper | Build | Apache-2.0 |
 | SQLite JDBC, including SQLite | `sqlite-store` | Apache-2.0, public domain |
+| Spring Boot, Spring Framework | `server` | Apache-2.0 |
+| Tomcat, Jackson, SnakeYAML, Micrometer, Log4j API, JSpecify, Commons Logging | `server`, through Spring Boot | Apache-2.0 |
+| SLF4J | `server`, through Spring Boot | MIT |
+| Logback | `server`, through Spring Boot | EPL-2.0 or LGPL-2.1 |
+| Jakarta Annotations | `server`, through Spring Boot | EPL-2.0 or GPL-2.0 with the Classpath Exception |
 | JUnit | Tests | EPL-2.0 |
 | ZXing core | Tests | Apache-2.0 |

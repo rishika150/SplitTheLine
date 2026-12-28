@@ -1,0 +1,43 @@
+{
+  "request" : "POST /v1/demo/runs/RUN/commands",
+  "body" : {
+    "commandId" : "example-1",
+    "expectedStep" : 1,
+    "action" : {
+      "type" : "SCAN",
+      "scanner" : "E",
+      "ticket" : 145
+    }
+  },
+  "status" : 200,
+  "response" : {
+    "commandId" : "example-1",
+    "fromStep" : 1,
+    "run" : {
+      "id" : "RUN",
+      "mode" : "SANDBOX",
+      "status" : "ACTIVE",
+      "step" : 2,
+      "stepLimit" : 300,
+      "milestone" : null,
+      "milestones" : null,
+      "expiresAt" : "2026-01-01T12:20:00Z"
+    },
+    "events" : [ {
+      "sequence" : 13,
+      "step" : 2,
+      "kind" : "SCAN_REJECTED",
+      "scanner" : "E",
+      "group" : "Blue 02",
+      "ticket" : 145,
+      "message" : null,
+      "other" : null,
+      "outcome" : "WRONG_GROUP",
+      "reason" : null,
+      "causedBy" : null,
+      "before" : "NOT_HELD",
+      "after" : "NOT_HELD",
+      "journalSequence" : null
+    } ]
+  }
+}

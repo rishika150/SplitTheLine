@@ -1,0 +1,1141 @@
+{
+  "request" : "GET /v1/demo/runs/RUN/views/observer",
+  "body" : null,
+  "status" : 200,
+  "response" : {
+    "perspective" : "OBSERVER",
+    "step" : 31,
+    "latestStep" : 31,
+    "event" : {
+      "name" : "North Lawn Fest",
+      "tickets" : 1000,
+      "maxTransfers" : 2,
+      "groups" : [ {
+        "label" : "Blue 01",
+        "firstTicket" : 1,
+        "lastTicket" : 125,
+        "firstOwner" : "A"
+      }, {
+        "label" : "Blue 02",
+        "firstTicket" : 126,
+        "lastTicket" : 250,
+        "firstOwner" : "A"
+      }, {
+        "label" : "Blue 03",
+        "firstTicket" : 251,
+        "lastTicket" : 375,
+        "firstOwner" : "B"
+      }, {
+        "label" : "Blue 04",
+        "firstTicket" : 376,
+        "lastTicket" : 500,
+        "firstOwner" : "B"
+      }, {
+        "label" : "Blue 05",
+        "firstTicket" : 501,
+        "lastTicket" : 625,
+        "firstOwner" : "C"
+      }, {
+        "label" : "Blue 06",
+        "firstTicket" : 626,
+        "lastTicket" : 750,
+        "firstOwner" : "C"
+      }, {
+        "label" : "Blue 07",
+        "firstTicket" : 751,
+        "lastTicket" : 875,
+        "firstOwner" : "D"
+      }, {
+        "label" : "Blue 08",
+        "firstTicket" : 876,
+        "lastTicket" : 1000,
+        "firstOwner" : "D"
+      } ],
+      "scanners" : [ {
+        "name" : "A",
+        "role" : "SCANNER"
+      }, {
+        "name" : "B",
+        "role" : "SCANNER"
+      }, {
+        "name" : "C",
+        "role" : "SCANNER"
+      }, {
+        "name" : "D",
+        "role" : "SCANNER"
+      }, {
+        "name" : "E",
+        "role" : "SPARE"
+      }, {
+        "name" : "F",
+        "role" : "SPARE"
+      } ]
+    },
+    "scanners" : [ {
+      "name" : "A",
+      "role" : "SCANNER",
+      "simulatedBattery" : 2,
+      "power" : "RUNNING",
+      "connected" : true,
+      "phase" : "CLOSED",
+      "groups" : [ {
+        "label" : "Blue 01",
+        "firstTicket" : 1,
+        "lastTicket" : 125,
+        "status" : "ACTIVE",
+        "usedTickets" : [ ],
+        "unknown" : [ ]
+      }, {
+        "label" : "Blue 02",
+        "firstTicket" : 126,
+        "lastTicket" : 250,
+        "status" : "SENT_CONFIRMED",
+        "usedTickets" : [ 145 ],
+        "unknown" : [ "CURRENT_HOLDER", "LATER_ADMISSIONS" ]
+      } ],
+      "journalLength" : 6,
+      "lastAdmission" : 145
+    }, {
+      "name" : "B",
+      "role" : "SCANNER",
+      "simulatedBattery" : null,
+      "power" : "RUNNING",
+      "connected" : true,
+      "phase" : "CLOSED",
+      "groups" : [ {
+        "label" : "Blue 03",
+        "firstTicket" : 251,
+        "lastTicket" : 375,
+        "status" : "ACTIVE",
+        "usedTickets" : [ ],
+        "unknown" : [ ]
+      }, {
+        "label" : "Blue 04",
+        "firstTicket" : 376,
+        "lastTicket" : 500,
+        "status" : "ACTIVE",
+        "usedTickets" : [ ],
+        "unknown" : [ ]
+      } ],
+      "journalLength" : 3,
+      "lastAdmission" : null
+    }, {
+      "name" : "C",
+      "role" : "SCANNER",
+      "simulatedBattery" : null,
+      "power" : "RUNNING",
+      "connected" : true,
+      "phase" : "CLOSED",
+      "groups" : [ {
+        "label" : "Blue 05",
+        "firstTicket" : 501,
+        "lastTicket" : 625,
+        "status" : "ACTIVE",
+        "usedTickets" : [ ],
+        "unknown" : [ ]
+      }, {
+        "label" : "Blue 06",
+        "firstTicket" : 626,
+        "lastTicket" : 750,
+        "status" : "ACTIVE",
+        "usedTickets" : [ ],
+        "unknown" : [ ]
+      } ],
+      "journalLength" : 3,
+      "lastAdmission" : null
+    }, {
+      "name" : "D",
+      "role" : "SCANNER",
+      "simulatedBattery" : null,
+      "power" : "RUNNING",
+      "connected" : true,
+      "phase" : "CLOSED",
+      "groups" : [ {
+        "label" : "Blue 07",
+        "firstTicket" : 751,
+        "lastTicket" : 875,
+        "status" : "ACTIVE",
+        "usedTickets" : [ ],
+        "unknown" : [ ]
+      }, {
+        "label" : "Blue 08",
+        "firstTicket" : 876,
+        "lastTicket" : 1000,
+        "status" : "ACTIVE",
+        "usedTickets" : [ ],
+        "unknown" : [ ]
+      } ],
+      "journalLength" : 3,
+      "lastAdmission" : null
+    }, {
+      "name" : "E",
+      "role" : "SPARE",
+      "simulatedBattery" : 86,
+      "power" : "RUNNING",
+      "connected" : true,
+      "phase" : "CLOSED",
+      "groups" : [ {
+        "label" : "Blue 02",
+        "firstTicket" : 126,
+        "lastTicket" : 250,
+        "status" : "ACTIVE",
+        "usedTickets" : [ 145, 146 ],
+        "unknown" : [ ]
+      } ],
+      "journalLength" : 6,
+      "lastAdmission" : 146
+    }, {
+      "name" : "F",
+      "role" : "SPARE",
+      "simulatedBattery" : null,
+      "power" : "RUNNING",
+      "connected" : true,
+      "phase" : "CLOSED",
+      "groups" : [ ],
+      "journalLength" : 3,
+      "lastAdmission" : null
+    } ],
+    "groups" : [ {
+      "label" : "Blue 01",
+      "firstTicket" : 1,
+      "lastTicket" : 125,
+      "state" : "CLOSED",
+      "holder" : "A",
+      "admittedTickets" : [ ],
+      "path" : [ "A" ]
+    }, {
+      "label" : "Blue 02",
+      "firstTicket" : 126,
+      "lastTicket" : 250,
+      "state" : "CLOSED",
+      "holder" : "E",
+      "admittedTickets" : [ 145, 146 ],
+      "path" : [ "A", "E" ]
+    }, {
+      "label" : "Blue 03",
+      "firstTicket" : 251,
+      "lastTicket" : 375,
+      "state" : "CLOSED",
+      "holder" : "B",
+      "admittedTickets" : [ ],
+      "path" : [ "B" ]
+    }, {
+      "label" : "Blue 04",
+      "firstTicket" : 376,
+      "lastTicket" : 500,
+      "state" : "CLOSED",
+      "holder" : "B",
+      "admittedTickets" : [ ],
+      "path" : [ "B" ]
+    }, {
+      "label" : "Blue 05",
+      "firstTicket" : 501,
+      "lastTicket" : 625,
+      "state" : "CLOSED",
+      "holder" : "C",
+      "admittedTickets" : [ ],
+      "path" : [ "C" ]
+    }, {
+      "label" : "Blue 06",
+      "firstTicket" : 626,
+      "lastTicket" : 750,
+      "state" : "CLOSED",
+      "holder" : "C",
+      "admittedTickets" : [ ],
+      "path" : [ "C" ]
+    }, {
+      "label" : "Blue 07",
+      "firstTicket" : 751,
+      "lastTicket" : 875,
+      "state" : "CLOSED",
+      "holder" : "D",
+      "admittedTickets" : [ ],
+      "path" : [ "D" ]
+    }, {
+      "label" : "Blue 08",
+      "firstTicket" : 876,
+      "lastTicket" : 1000,
+      "state" : "CLOSED",
+      "holder" : "D",
+      "admittedTickets" : [ ],
+      "path" : [ "D" ]
+    } ],
+    "messages" : [ {
+      "id" : "m1",
+      "type" : "REQUEST",
+      "group" : "Blue 02",
+      "from" : "E",
+      "to" : "A",
+      "state" : "DELIVERED",
+      "size" : 180,
+      "createdAtStep" : 6,
+      "createdBy" : 17,
+      "dueAtStep" : null,
+      "attempts" : [ {
+        "step" : 7,
+        "shownTo" : "A",
+        "result" : "READ",
+        "fromCopy" : false
+      } ]
+    }, {
+      "id" : "m2",
+      "type" : "GRANT",
+      "group" : "Blue 02",
+      "from" : "A",
+      "to" : "E",
+      "state" : "DELIVERED",
+      "size" : 180,
+      "createdAtStep" : 8,
+      "createdBy" : 21,
+      "dueAtStep" : null,
+      "attempts" : [ {
+        "step" : 9,
+        "shownTo" : "E",
+        "result" : "READ",
+        "fromCopy" : false
+      }, {
+        "step" : 15,
+        "shownTo" : "E",
+        "result" : "READ",
+        "fromCopy" : false
+      } ]
+    }, {
+      "id" : "m3",
+      "type" : "RECEIPT",
+      "group" : "Blue 02",
+      "from" : "E",
+      "to" : "A",
+      "state" : "DELIVERED",
+      "size" : 180,
+      "createdAtStep" : 9,
+      "createdBy" : 25,
+      "dueAtStep" : null,
+      "attempts" : [ {
+        "step" : 10,
+        "shownTo" : "A",
+        "result" : "DROPPED",
+        "fromCopy" : false
+      }, {
+        "step" : 17,
+        "shownTo" : "A",
+        "result" : "READ",
+        "fromCopy" : false
+      } ]
+    } ],
+    "totals" : {
+      "admitted" : 2,
+      "duplicateAdmissions" : 0,
+      "rejected" : 4,
+      "failed" : 0,
+      "transfers" : 1
+    },
+    "rejected" : [ {
+      "event" : 16,
+      "step" : 5,
+      "scanner" : "E",
+      "ticket" : 145,
+      "group" : "Blue 02",
+      "outcome" : "WRONG_GROUP"
+    }, {
+      "event" : 28,
+      "step" : 11,
+      "scanner" : "E",
+      "ticket" : 145,
+      "group" : "Blue 02",
+      "outcome" : "ALREADY_ADMITTED"
+    }, {
+      "event" : 29,
+      "step" : 12,
+      "scanner" : "A",
+      "ticket" : 146,
+      "group" : "Blue 02",
+      "outcome" : "TRANSFER_PENDING"
+    }, {
+      "event" : 35,
+      "step" : 16,
+      "scanner" : "E",
+      "ticket" : 146,
+      "group" : "Blue 02",
+      "outcome" : "ALREADY_ADMITTED"
+    } ],
+    "server" : {
+      "perspective" : "SERVER",
+      "step" : 31,
+      "event" : {
+        "name" : "North Lawn Fest",
+        "tickets" : 1000,
+        "maxTransfers" : 2,
+        "groups" : [ {
+          "label" : "Blue 01",
+          "firstTicket" : 1,
+          "lastTicket" : 125,
+          "firstOwner" : "A"
+        }, {
+          "label" : "Blue 02",
+          "firstTicket" : 126,
+          "lastTicket" : 250,
+          "firstOwner" : "A"
+        }, {
+          "label" : "Blue 03",
+          "firstTicket" : 251,
+          "lastTicket" : 375,
+          "firstOwner" : "B"
+        }, {
+          "label" : "Blue 04",
+          "firstTicket" : 376,
+          "lastTicket" : 500,
+          "firstOwner" : "B"
+        }, {
+          "label" : "Blue 05",
+          "firstTicket" : 501,
+          "lastTicket" : 625,
+          "firstOwner" : "C"
+        }, {
+          "label" : "Blue 06",
+          "firstTicket" : 626,
+          "lastTicket" : 750,
+          "firstOwner" : "C"
+        }, {
+          "label" : "Blue 07",
+          "firstTicket" : 751,
+          "lastTicket" : 875,
+          "firstOwner" : "D"
+        }, {
+          "label" : "Blue 08",
+          "firstTicket" : 876,
+          "lastTicket" : 1000,
+          "firstOwner" : "D"
+        } ],
+        "scanners" : [ {
+          "name" : "A",
+          "role" : "SCANNER"
+        }, {
+          "name" : "B",
+          "role" : "SCANNER"
+        }, {
+          "name" : "C",
+          "role" : "SCANNER"
+        }, {
+          "name" : "D",
+          "role" : "SCANNER"
+        }, {
+          "name" : "E",
+          "role" : "SPARE"
+        }, {
+          "name" : "F",
+          "role" : "SPARE"
+        } ]
+      },
+      "evidence" : [ {
+        "scanner" : "A",
+        "state" : "FINAL",
+        "entries" : 6,
+        "reachable" : true
+      }, {
+        "scanner" : "B",
+        "state" : "FINAL",
+        "entries" : 3,
+        "reachable" : true
+      }, {
+        "scanner" : "C",
+        "state" : "FINAL",
+        "entries" : 3,
+        "reachable" : true
+      }, {
+        "scanner" : "D",
+        "state" : "FINAL",
+        "entries" : 3,
+        "reachable" : true
+      }, {
+        "scanner" : "E",
+        "state" : "FINAL",
+        "entries" : 6,
+        "reachable" : true
+      }, {
+        "scanner" : "F",
+        "state" : "FINAL",
+        "entries" : 3,
+        "reachable" : true
+      } ],
+      "coverage" : {
+        "complete" : true,
+        "missing" : [ ]
+      },
+      "admissions" : [ {
+        "ticket" : 145,
+        "group" : "Blue 02",
+        "scanner" : "A"
+      }, {
+        "ticket" : 146,
+        "group" : "Blue 02",
+        "scanner" : "E"
+      } ],
+      "transfers" : [ {
+        "group" : "Blue 02",
+        "from" : "A",
+        "to" : "E",
+        "reportedBy" : [ "A", "E" ]
+      } ],
+      "conflictingTickets" : [ ],
+      "reconciliation" : "NOT_PERFORMED",
+      "events" : [ {
+        "sequence" : 1,
+        "step" : 0,
+        "kind" : "SCANNER_ENROLLED",
+        "scanner" : "A",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "ENROLLED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 2,
+        "step" : 0,
+        "kind" : "SCANNER_ENROLLED",
+        "scanner" : "B",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "ENROLLED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 3,
+        "step" : 0,
+        "kind" : "SCANNER_ENROLLED",
+        "scanner" : "C",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "ENROLLED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 4,
+        "step" : 0,
+        "kind" : "SCANNER_ENROLLED",
+        "scanner" : "D",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "ENROLLED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 5,
+        "step" : 0,
+        "kind" : "SCANNER_ENROLLED",
+        "scanner" : "E",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "ENROLLED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 6,
+        "step" : 0,
+        "kind" : "SCANNER_ENROLLED",
+        "scanner" : "F",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "ENROLLED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 7,
+        "step" : 1,
+        "kind" : "EVENT_OPENED",
+        "scanner" : "A",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "OPENED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 8,
+        "step" : 1,
+        "kind" : "EVENT_OPENED",
+        "scanner" : "B",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "OPENED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 9,
+        "step" : 1,
+        "kind" : "EVENT_OPENED",
+        "scanner" : "C",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "OPENED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 10,
+        "step" : 1,
+        "kind" : "EVENT_OPENED",
+        "scanner" : "D",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "OPENED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 11,
+        "step" : 1,
+        "kind" : "EVENT_OPENED",
+        "scanner" : "E",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "OPENED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 12,
+        "step" : 1,
+        "kind" : "EVENT_OPENED",
+        "scanner" : "F",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : "OPENED",
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 13,
+        "step" : 2,
+        "kind" : "CONNECTION_LOST",
+        "scanner" : "A",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 14,
+        "step" : 3,
+        "kind" : "CONNECTION_LOST",
+        "scanner" : "E",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 15,
+        "step" : 18,
+        "kind" : "CONNECTION_RESTORED",
+        "scanner" : "A",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 16,
+        "step" : 19,
+        "kind" : "CONNECTION_RESTORED",
+        "scanner" : "E",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : null,
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 17,
+        "step" : 26,
+        "kind" : "EVIDENCE_UPLOADED",
+        "scanner" : "E",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : "6 entries and the final head",
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 18,
+        "step" : 27,
+        "kind" : "EVIDENCE_UPLOADED",
+        "scanner" : "A",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : "6 entries and the final head",
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 19,
+        "step" : 28,
+        "kind" : "EVIDENCE_UPLOADED",
+        "scanner" : "B",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : "3 entries and the final head",
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 20,
+        "step" : 29,
+        "kind" : "EVIDENCE_UPLOADED",
+        "scanner" : "C",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : "3 entries and the final head",
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 21,
+        "step" : 30,
+        "kind" : "EVIDENCE_UPLOADED",
+        "scanner" : "D",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : "3 entries and the final head",
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      }, {
+        "sequence" : 22,
+        "step" : 31,
+        "kind" : "EVIDENCE_UPLOADED",
+        "scanner" : "F",
+        "group" : null,
+        "ticket" : null,
+        "message" : null,
+        "other" : null,
+        "outcome" : null,
+        "reason" : "3 entries and the final head",
+        "causedBy" : null,
+        "before" : null,
+        "after" : null,
+        "journalSequence" : null
+      } ]
+    },
+    "monitor" : {
+      "status" : "VERIFIED",
+      "checks" : [ {
+        "rule" : "AT_MOST_ONE_HOLDER",
+        "status" : "VERIFIED",
+        "detail" : null,
+        "step" : null
+      }, {
+        "rule" : "ONE_ADMISSION_PER_TICKET",
+        "status" : "VERIFIED",
+        "detail" : null,
+        "step" : null
+      }, {
+        "rule" : "USED_TICKETS_STAY_USED",
+        "status" : "VERIFIED",
+        "detail" : null,
+        "step" : null
+      }, {
+        "rule" : "FORMER_HOLDERS_STAY_LOCKED",
+        "status" : "VERIFIED",
+        "detail" : null,
+        "step" : null
+      }, {
+        "rule" : "OTHER_GROUPS_UNAFFECTED",
+        "status" : "VERIFIED",
+        "detail" : null,
+        "step" : null
+      }, {
+        "rule" : "TRANSFERS_STAY_BOUNDED",
+        "status" : "VERIFIED",
+        "detail" : null,
+        "step" : null
+      }, {
+        "rule" : "REPEATS_CHANGE_NOTHING",
+        "status" : "VERIFIED",
+        "detail" : null,
+        "step" : null
+      } ]
+    },
+    "guide" : {
+      "status" : "COMPLETED",
+      "completed" : 9,
+      "milestones" : [ {
+        "number" : 1,
+        "id" : "offline",
+        "name" : "Offline",
+        "decision" : false,
+        "step" : 3,
+        "results" : [ {
+          "what" : "Blue 01 at A",
+          "expected" : "ACTIVE",
+          "actual" : "ACTIVE",
+          "met" : true
+        }, {
+          "what" : "Blue 02 at A",
+          "expected" : "ACTIVE",
+          "actual" : "ACTIVE",
+          "met" : true
+        }, {
+          "what" : "Blue 02 at E",
+          "expected" : "NOT_HELD",
+          "actual" : "NOT_HELD",
+          "met" : true
+        }, {
+          "what" : "scanners that the server can reach",
+          "expected" : "B C D F",
+          "actual" : "B C D F",
+          "met" : true
+        } ]
+      }, {
+        "number" : 2,
+        "id" : "first-scan",
+        "name" : "First scan",
+        "decision" : false,
+        "step" : 6,
+        "results" : [ {
+          "what" : "answer of A to ticket 145",
+          "expected" : "ADMITTED",
+          "actual" : "ADMITTED",
+          "met" : true
+        }, {
+          "what" : "answer of E to ticket 145",
+          "expected" : "WRONG_GROUP",
+          "actual" : "WRONG_GROUP",
+          "met" : true
+        }, {
+          "what" : "Blue 02 at E",
+          "expected" : "REQUESTED",
+          "actual" : "REQUESTED",
+          "met" : true
+        } ]
+      }, {
+        "number" : 3,
+        "id" : "in-transit",
+        "name" : "In transit",
+        "decision" : false,
+        "step" : 8,
+        "results" : [ {
+          "what" : "Blue 02 at A",
+          "expected" : "SENT_UNCONFIRMED",
+          "actual" : "SENT_UNCONFIRMED",
+          "met" : true
+        }, {
+          "what" : "Blue 02 at E",
+          "expected" : "REQUESTED",
+          "actual" : "REQUESTED",
+          "met" : true
+        }, {
+          "what" : "holder of Blue 02",
+          "expected" : "nobody",
+          "actual" : "nobody",
+          "met" : true
+        }, {
+          "what" : "Blue 01 at A",
+          "expected" : "ACTIVE",
+          "actual" : "ACTIVE",
+          "met" : true
+        } ]
+      }, {
+        "number" : 4,
+        "id" : "delivered",
+        "name" : "Delivered",
+        "decision" : false,
+        "step" : 9,
+        "results" : [ {
+          "what" : "answer of E to the grant",
+          "expected" : "IMPORTED",
+          "actual" : "IMPORTED",
+          "met" : true
+        }, {
+          "what" : "holder of Blue 02",
+          "expected" : "E",
+          "actual" : "E",
+          "met" : true
+        }, {
+          "what" : "tickets that E knows to be used",
+          "expected" : "[145]",
+          "actual" : "[145]",
+          "met" : true
+        }, {
+          "what" : "receipts that E can show",
+          "expected" : "1",
+          "actual" : "1",
+          "met" : true
+        } ]
+      }, {
+        "number" : 5,
+        "id" : "receipt-lost",
+        "name" : "Receipt lost",
+        "decision" : true,
+        "step" : 10,
+        "results" : [ {
+          "what" : "Blue 02 at A",
+          "expected" : "SENT_UNCONFIRMED",
+          "actual" : "SENT_UNCONFIRMED",
+          "met" : true
+        }, {
+          "what" : "holder of Blue 02",
+          "expected" : "E",
+          "actual" : "E",
+          "met" : true
+        }, {
+          "what" : "journal entries that the server has",
+          "expected" : "0",
+          "actual" : "0",
+          "met" : true
+        } ]
+      }, {
+        "number" : 6,
+        "id" : "copy-refused",
+        "name" : "Copy refused",
+        "decision" : false,
+        "step" : 11,
+        "results" : [ {
+          "what" : "answer of E to ticket 145",
+          "expected" : "ALREADY_ADMITTED",
+          "actual" : "ALREADY_ADMITTED",
+          "met" : true
+        } ]
+      }, {
+        "number" : 7,
+        "id" : "retry",
+        "name" : "Retry",
+        "decision" : false,
+        "step" : 16,
+        "results" : [ {
+          "what" : "answer of A to ticket 146",
+          "expected" : "TRANSFER_PENDING",
+          "actual" : "TRANSFER_PENDING",
+          "met" : true
+        }, {
+          "what" : "answer of E to ticket 146",
+          "expected" : "ADMITTED",
+          "actual" : "ADMITTED",
+          "met" : true
+        }, {
+          "what" : "Blue 02 at A",
+          "expected" : "SENT_UNCONFIRMED",
+          "actual" : "SENT_UNCONFIRMED",
+          "met" : true
+        }, {
+          "what" : "answer of E to the same grant",
+          "expected" : "ALREADY_IMPORTED",
+          "actual" : "ALREADY_IMPORTED",
+          "met" : true
+        }, {
+          "what" : "receipts that E has ever made",
+          "expected" : "1",
+          "actual" : "1",
+          "met" : true
+        }, {
+          "what" : "answer of E to ticket 146",
+          "expected" : "ALREADY_ADMITTED",
+          "actual" : "ALREADY_ADMITTED",
+          "met" : true
+        } ]
+      }, {
+        "number" : 8,
+        "id" : "confirmed",
+        "name" : "Confirmed",
+        "decision" : false,
+        "step" : 17,
+        "results" : [ {
+          "what" : "answer of A to the receipt",
+          "expected" : "ACKNOWLEDGED",
+          "actual" : "ACKNOWLEDGED",
+          "met" : true
+        }, {
+          "what" : "Blue 02 at A",
+          "expected" : "SENT_CONFIRMED",
+          "actual" : "SENT_CONFIRMED",
+          "met" : true
+        }, {
+          "what" : "holder of Blue 02",
+          "expected" : "E",
+          "actual" : "E",
+          "met" : true
+        } ]
+      }, {
+        "number" : 9,
+        "id" : "synced",
+        "name" : "Synced",
+        "decision" : false,
+        "step" : 31,
+        "results" : [ {
+          "what" : "answer of A to closing",
+          "expected" : "CLOSED",
+          "actual" : "CLOSED",
+          "met" : true
+        }, {
+          "what" : "answer of B to closing",
+          "expected" : "CLOSED",
+          "actual" : "CLOSED",
+          "met" : true
+        }, {
+          "what" : "answer of C to closing",
+          "expected" : "CLOSED",
+          "actual" : "CLOSED",
+          "met" : true
+        }, {
+          "what" : "answer of D to closing",
+          "expected" : "CLOSED",
+          "actual" : "CLOSED",
+          "met" : true
+        }, {
+          "what" : "answer of E to closing",
+          "expected" : "CLOSED",
+          "actual" : "CLOSED",
+          "met" : true
+        }, {
+          "what" : "answer of F to closing",
+          "expected" : "CLOSED",
+          "actual" : "CLOSED",
+          "met" : true
+        }, {
+          "what" : "evidence is complete after E",
+          "expected" : "false",
+          "actual" : "false",
+          "met" : true
+        }, {
+          "what" : "admissions that the server knows of",
+          "expected" : "[146 at E]",
+          "actual" : "[146 at E]",
+          "met" : true
+        }, {
+          "what" : "evidence is complete",
+          "expected" : "true",
+          "actual" : "true",
+          "met" : true
+        }, {
+          "what" : "admissions that the server knows of",
+          "expected" : "[145 at A, 146 at E]",
+          "actual" : "[145 at A, 146 at E]",
+          "met" : true
+        }, {
+          "what" : "transfers that the server knows of",
+          "expected" : "[Blue 02 from A to E]",
+          "actual" : "[Blue 02 from A to E]",
+          "met" : true
+        }, {
+          "what" : "tickets let in",
+          "expected" : "2",
+          "actual" : "2",
+          "met" : true
+        }, {
+          "what" : "tickets let in twice",
+          "expected" : "0",
+          "actual" : "0",
+          "met" : true
+        }, {
+          "what" : "transfers",
+          "expected" : "1",
+          "actual" : "1",
+          "met" : true
+        }, {
+          "what" : "scans that were refused",
+          "expected" : "[145 at E: WRONG_GROUP, 145 at E: ALREADY_ADMITTED, 146 at A: TRANSFER_PENDING, 146 at E: ALREADY_ADMITTED]",
+          "actual" : "[145 at E: WRONG_GROUP, 145 at E: ALREADY_ADMITTED, 146 at A: TRANSFER_PENDING, 146 at E: ALREADY_ADMITTED]",
+          "met" : true
+        }, {
+          "what" : "correctness monitor",
+          "expected" : "VERIFIED",
+          "actual" : "VERIFIED",
+          "met" : true
+        } ]
+      } ]
+    }
+  }
+}

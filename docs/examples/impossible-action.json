@@ -1,0 +1,17 @@
+{
+  "request" : "POST /v1/demo/runs/RUN/commands",
+  "body" : {
+    "commandId" : "example-3",
+    "expectedStep" : 2,
+    "action" : {
+      "type" : "POWER_ON",
+      "scanner" : "A"
+    }
+  },
+  "status" : 409,
+  "response" : {
+    "code" : "ACTION_NOT_POSSIBLE",
+    "reason" : "SCANNER_RUNNING",
+    "message" : "the scanner is already running"
+  }
+}

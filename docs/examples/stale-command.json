@@ -1,0 +1,18 @@
+{
+  "request" : "POST /v1/demo/runs/RUN/commands",
+  "body" : {
+    "commandId" : "example-2",
+    "expectedStep" : 1,
+    "action" : {
+      "type" : "SCAN",
+      "scanner" : "A",
+      "ticket" : 145
+    }
+  },
+  "status" : 409,
+  "response" : {
+    "code" : "STALE_COMMAND",
+    "reason" : null,
+    "message" : "the run is at step 2 and not at 1"
+  }
+}
