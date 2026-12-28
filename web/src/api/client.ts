@@ -36,8 +36,9 @@ export class NoAnswer extends Error {
 }
 
 export interface SimulatorApi {
-  create(): Promise<RunView>;
-  reset(run: string): Promise<RunView>;
+  /** The same request ID gives the same run, however often it is sent. So do the other two below. */
+  create(requestId: string): Promise<RunView>;
+  reset(run: string, requestId: string): Promise<RunView>;
   describe(run: string): Promise<RunView>;
   /** The same command ID with the same step is carried out once, however often it is sent. */
   advance(run: string, commandId: string, expectedStep: number): Promise<CommandView>;
@@ -49,12 +50,22 @@ export interface SimulatorApi {
   ): Promise<readonly TraceEntry[]>;
   scanner(run: string, name: string, step: number): Promise<ScannerView>;
   server(run: string, step: number): Promise<ServerView>;
+  /** A new run in which the same actions as in another one, up to a step, have been carried out. */
+  branch(run: string, step: number, requestId: string): Promise<RunView>;
+  /** Shows a ticket to a scanner. A refusal by the scanner is an ordinary answer. */
+  scan(
+    run: string,
+    commandId: string,
+    expectedStep: number,
+    scan: { readonly scanner: string; readonly ticket: number },
+  ): Promise<CommandView>;
+  remove(run: string): Promise<void>;
 }
 
 async function request<T>(
   decoder: Decoder<T>,
   path: string,
-  method: 'GET' | 'POST' = 'GET',
+  method: 'GET' | 'POST' | 'DELETE' = 'GET',
   body?: object,
 ): Promise<T> {
   let response: Response;
@@ -69,7 +80,7 @@ async function request<T>(
         body: JSON.stringify(body),
       }),
     });
-    content = await response.json();
+    content = response.status === 204 ? null : await response.json();
   } catch (cause) {
     throw new NoAnswer('the simulator did not answer', { cause });
   }
@@ -88,11 +99,13 @@ async function request<T>(
   }
 }
 
+const nothing: Decoder<void> = () => undefined;
+
 const at = (run: string, path = '') => `/${encodeURIComponent(run)}${path}`;
 
 export const simulatorApi: SimulatorApi = {
-  create: () => request(runView, '', 'POST', { mode: 'GUIDED' }),
-  reset: (run) => request(runView, at(run, '/reset'), 'POST'),
+  create: (commandId) => request(runView, '', 'POST', { mode: 'GUIDED', commandId }),
+  reset: (run, commandId) => request(runView, at(run, '/reset'), 'POST', { commandId }),
   describe: (run) => request(runView, at(run)),
   advance: (run, commandId, expectedStep) =>
     request(commandView, at(run, '/guide/advance'), 'POST', { commandId, expectedStep }),
@@ -102,4 +115,13 @@ export const simulatorApi: SimulatorApi = {
   scanner: (run, name, step) =>
     request(scannerView, at(run, `/views/${encodeURIComponent(name)}?step=${step}`)),
   server: (run, step) => request(serverView, at(run, `/views/server?step=${step}`)),
+  branch: (run, step, commandId) =>
+    request(runView, '', 'POST', { mode: 'SANDBOX', from: { run, step }, commandId }),
+  scan: (run, commandId, expectedStep, scan) =>
+    request(commandView, at(run, '/commands'), 'POST', {
+      commandId,
+      expectedStep,
+      action: { type: 'SCAN', ...scan },
+    }),
+  remove: (run) => request(nothing, at(run), 'DELETE'),
 };

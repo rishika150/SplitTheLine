@@ -13,6 +13,11 @@ const PROBLEMS: Readonly<Record<Problem['kind'], { text: string; action: string;
       action: 'Try again',
       again: true,
     },
+    full: {
+      text: 'This simulation has used all of its steps. What is shown here is where it ended.',
+      action: 'Start a new one',
+      again: false,
+    },
     ended: {
       text: 'This simulation is not there any more. They are removed after 20 minutes without use.',
       action: 'Start a new one',

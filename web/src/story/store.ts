@@ -1,5 +1,5 @@
 import { NoAnswer, Refusal, type SimulatorApi } from '../api/client.ts';
-import type { Expectation, Guide, RunView } from '../api/types.ts';
+import type { Expectation, Guide, ObserverView, RunView } from '../api/types.ts';
 import { type Motion, motionTo } from '../motion/plan.ts';
 import { type Perspective, type Scene, loadScene } from './scenes.ts';
 
@@ -42,6 +42,8 @@ export type Problem =
   /** No answer. The simulation may well still be there. */
   | { kind: 'unreachable' }
   | { kind: 'busy' }
+  /** This run has carried out as many actions as a run can. */
+  | { kind: 'full' }
   | { kind: 'ended' }
   | { kind: 'broken' };
 
@@ -89,11 +91,38 @@ const NOTHING: StoryState = {
 export interface RunMemory {
   read(): string | null;
   write(run: string): void;
+  /**
+   * The ID for the next request for a run. It stays the same until there is an answer, also after a
+   * refresh, so that a request that got lost never leaves a run behind that nobody knows of.
+   */
+  request(): string;
+  /** The next request is another one. */
+  answered(): void;
   /** Lets one tab at a time decide whether a new run is needed. */
   exclusively<T>(work: () => Promise<T>): Promise<T>;
 }
 
 const GONE = new Set(['UNKNOWN_RUN', 'RUN_EXPIRED', 'RUN_ACCESS_DENIED']);
+
+/** Whether the server says that there is no such run, or not any more. */
+export const isGone = (error: unknown): error is Refusal =>
+  error instanceof Refusal && GONE.has(error.code);
+
+/** The recorded moment before the first scan, from which a run of the visitor's own can start. */
+export interface Start {
+  readonly run: string;
+  readonly step: number;
+  readonly view: ObserverView;
+}
+
+/** There is no such moment, for a reason that the visitor can be told. */
+export class NoStart extends Error {
+  override name = 'NoStart';
+
+  constructor(readonly problem: Problem) {
+    super(problem.kind);
+  }
+}
 
 /**
  * One visitor's story. It asks the server to go on, and chooses which recorded moment and whose
@@ -152,17 +181,59 @@ export class Story {
           return await this.api.describe(known);
         } catch (error) {
           // Without an answer the run may still be there, so it must not be given up.
-          if (!(error instanceof Refusal && GONE.has(error.code))) {
+          if (!isGone(error)) {
             throw error;
           }
           notice = error.code === 'RUN_EXPIRED' ? 'expired' : notice;
         }
       }
-      const created = await this.api.create();
+      // It may have been replaced by a request whose answer never came. Then this finds the new one.
+      const created = await (known === null ? this.make() : this.replacementFor(known));
       this.memory.write(created.id);
+      this.memory.answered();
       return created;
     });
     await this.enter(run, epoch, notice);
+  }
+
+  /**
+   * The end of the first milestone, if the server says that everything in it went as expected. Asking
+   * for it leaves the story where it is, however far it has come. Only a run that has gone is replaced.
+   */
+  async start(): Promise<Start> {
+    await (this.restarting ?? this.opening);
+    const { run, unmet, ends } = this.state;
+    if (run === null) {
+      await this.open();
+    } else if (run.status === 'BROKEN' || (unmet.length > 0 && ends.length === 1)) {
+      await this.restart();
+    }
+    try {
+      return await this.readStart();
+    } catch (error) {
+      if (!isGone(error)) {
+        throw error;
+      }
+      await this.open();
+      return this.readStart();
+    }
+  }
+
+  private async readStart(): Promise<Start> {
+    const {
+      run,
+      ends: [step],
+      problem,
+    } = this.state;
+    if (run === null || step === undefined) {
+      throw new NoStart(problem ?? { kind: 'unreachable' });
+    }
+    const view = await this.api.observer(run.id, step);
+    const first = view.guide?.milestones[0];
+    if (first?.step !== step || first.results.length === 0 || first.results.some(({ met }) => !met)) {
+      throw new NoStart({ kind: 'broken' });
+    }
+    return { run: run.id, step, view };
   }
 
   /** Shows a run where it is. A run that has not begun is brought to its first milestone. */
@@ -388,8 +459,9 @@ export class Story {
     this.work(true);
     try {
       const run = await this.memory.exclusively(async () => {
-        const fresh = old === null ? await this.api.create() : await this.replacementFor(old);
+        const fresh = old === null ? await this.make() : await this.replacementFor(old);
         this.memory.write(fresh.id);
+        this.memory.answered();
         return fresh;
       });
       if (epoch === this.epoch) {
@@ -405,12 +477,16 @@ export class Story {
     }
   }
 
+  private make(): Promise<RunView> {
+    return this.api.create(this.memory.request());
+  }
+
   private async replacementFor(old: string): Promise<RunView> {
     try {
-      return await this.api.reset(old);
+      return await this.api.reset(old, this.memory.request());
     } catch (error) {
-      if (error instanceof Refusal && GONE.has(error.code)) {
-        return this.api.create();
+      if (isGone(error)) {
+        return this.make();
       }
       throw error;
     }

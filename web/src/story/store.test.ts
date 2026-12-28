@@ -132,10 +132,31 @@ describe('a story', () => {
 
   it('starts a new run if the old one had expired, and says so', async () => {
     server.fail('describe', new Refusal('RUN_EXPIRED', null));
+    server.runs.clear();
     const again = new Story(server, memory);
     await again.open();
     expect(again.getState()).toMatchObject({ notice: 'expired', shown: { milestone: 1 } });
     expect(server.count('create')).toBe(2);
+  });
+
+  it.each(['create', 'reset'])('leaves no run behind when the answer to %s is lost', async (request) => {
+    if (request === 'create') {
+      memory = sharedMemory();
+      server.runs.clear();
+      story = new Story(server, memory);
+      server.fail(request, 'lost-answer');
+      await story.open();
+    } else {
+      server.fail(request, 'lost-answer');
+      await story.restart();
+    }
+    expect(server.runs.size).toBe(1);
+    // A refresh, and not another try, so nothing is left but what the browser remembers.
+    const again = new Story(server, memory);
+    await again.open();
+    expect(again.getState()).toMatchObject({ problem: null, shown: { milestone: 1 } });
+    expect(server.runs.size).toBe(1);
+    expect([...server.runs.keys()]).toEqual([memory.stored]);
   });
 
   it('says when its run has gone, and starts a new one only when told to', async () => {
