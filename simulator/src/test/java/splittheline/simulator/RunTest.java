@@ -373,7 +373,7 @@ class RunTest {
         int lost = guided.observer(null).guide().milestones().get(4).step();
         List<String> before = guided.semanticRecord();
 
-        RunView branch = runs.branch(ME, guided.describe().id(), lost);
+        RunView branch = runs.branch(ME, guided.describe().id(), lost, null);
 
         Run own = runs.find(ME, branch.id());
         assertEquals("SANDBOX", branch.mode());
@@ -384,7 +384,7 @@ class RunTest {
         act(own, scan("A", 146));
         assertEquals("TRANSFER_PENDING", own.observer(null).rejected().getLast().outcome());
         assertEquals(before, guided.semanticRecord());
-        assertEquals(1, runs.find(ME, runs.branch(ME, guided.describe().id(), 0).id())
+        assertEquals(1, runs.find(ME, runs.branch(ME, guided.describe().id(), 0, null).id())
                 .describe().step(), "a branch from the start opens the event");
     }
 
@@ -426,7 +426,7 @@ class RunTest {
                     || view.type().equals("LOSE")) {
                 continue;
             }
-            Run copy = runs.find(ME, runs.branch(ME, run.describe().id(), 3).id());
+            Run copy = runs.find(ME, runs.branch(ME, run.describe().id(), 3, null).id());
             if (option.possible()) {
                 act(copy, view);
             } else {
@@ -480,7 +480,7 @@ class RunTest {
     }
 
     private Run start(Mode mode) {
-        return runs.find(ME, runs.create(ME, mode).id());
+        return runs.find(ME, runs.create(ME, mode, null).id());
     }
 
     private Run finished() {

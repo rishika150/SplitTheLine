@@ -29,10 +29,10 @@ All of them are below `/v1/demo/runs`.
 
 | Request | Body | Answer |
 |---|---|---|
-| `POST /` | `mode`, and `from` with `run` and `step` for a copy | The new run |
+| `POST /` | `mode`, `from` with `run` and `step` for a copy, and optionally `commandId` | The new run |
 | `GET /{run}` | | Its mode, status, step, milestone and time of expiry |
 | `DELETE /{run}` | | Nothing. The run and its files are gone |
-| `POST /{run}/reset` | | A new run of the same kind, which replaces this one |
+| `POST /{run}/reset` | Optionally `commandId` | A new run of the same kind, which replaces this one |
 | `POST /{run}/guide/advance` | `commandId`, `expectedStep` | What the next milestone did |
 | `POST /{run}/commands` | `commandId`, `expectedStep`, `action` | What the action did |
 | `GET /{run}/actions` | | Every action and whether it is possible now |
@@ -54,6 +54,11 @@ A command has an ID of its own, 8 to 64 letters, digits or hyphens, and names th
 - The same ID with anything else in it is refused.
 - A command for another step than the present one is refused. If two tabs send one each, one wins and the
   other has to look again.
+
+The three requests that make a run can have an ID as well. If the answer gets lost, the same request with the
+same ID gets the same run, also while it is still being made, and also if the run it replaced or was copied
+from is gone. It counts as one new simulation. The ID belongs to a session, and is free again once the run is
+gone. Without an ID, every request makes another run.
 
 Commands of one run take effect one after the other, in the order in which they get the run's lock.
 

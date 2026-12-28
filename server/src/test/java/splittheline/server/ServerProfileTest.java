@@ -41,7 +41,7 @@ class ServerProfileTest {
     void stoppingTheServerLeavesNoDatabases() throws Exception {
         try (ConfigurableApplicationContext server =
                 start("--spring.profiles.active=demo", "--demo.storage=" + storage)) {
-            server.getBean(Runs.class).create("me", Mode.SANDBOX);
+            server.getBean(Runs.class).create("me", Mode.SANDBOX, null);
             assertEquals(1, runs());
         }
         assertEquals(0, runs());

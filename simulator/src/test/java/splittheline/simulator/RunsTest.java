@@ -77,8 +77,8 @@ class RunsTest {
         String id = create("me").describe().id();
 
         for (Executable intrusion : List.<Executable>of(() -> runs.find("you", id),
-                () -> runs.dispose("you", id), () -> runs.reset("you", id),
-                () -> runs.branch("you", id, 0), () -> runs.replay("you", id))) {
+                () -> runs.dispose("you", id), () -> runs.reset("you", id, null),
+                () -> runs.branch("you", id, 0, null), () -> runs.replay("you", id))) {
             refused(Code.RUN_ACCESS_DENIED, intrusion);
         }
         assertEquals(1, runs.count());
@@ -136,13 +136,91 @@ class RunsTest {
         run.close();
     }
 
+    /** The answer was lost, so the browser asks again. It must not end up with a run nobody knows of. */
+    @Test
+    void theSameRequestAgainGivesTheSameRun() {
+        String story = runs.create("me", Mode.GUIDED, "request-1").id();
+        assertEquals(story, runs.create("me", Mode.GUIDED, "request-1").id());
+        runs.find("me", story).advance("command-1", 0);
+
+        String copy = runs.branch("me", story, 3, "request-2").id();
+        scan(runs.find("me", copy), 145);
+
+        assertEquals(copy, runs.branch("me", story, 3, "request-2").id());
+        assertEquals(4, runs.branch("me", story, 3, "request-2").step(), "it is where it is");
+        assertEquals(2, runs.count());
+        runs.dispose("me", story);
+        assertEquals(copy, runs.branch("me", story, 3, "request-2").id(),
+                "also if what it was copied from is gone");
+    }
+
+    @Test
+    void aRepeatedResetGivesTheSameReplacement() {
+        String old = create("me").describe().id();
+        String fresh = runs.reset("me", old, "request-1").id();
+
+        assertEquals(fresh, runs.reset("me", old, "request-1").id());
+
+        assertEquals(1, runs.count());
+        refused(Code.UNKNOWN_RUN, () -> runs.reset("me", old, "request-2"));
+        assertEquals(1, runs.count());
+    }
+
+    @Test
+    void anIdForARequestMeansOneRequestOfOneSession() {
+        String mine = runs.create("me", Mode.GUIDED, "request-1").id();
+
+        refused(Code.COMMAND_ID_CONFLICT, () -> runs.create("me", Mode.SANDBOX, "request-1"));
+        refused(Code.COMMAND_ID_CONFLICT, () -> runs.branch("me", mine, 0, "request-1"));
+        refused(Code.COMMAND_ID_CONFLICT, () -> runs.reset("me", mine, "request-1"));
+        assertNotEquals(mine, runs.create("you", Mode.GUIDED, "request-1").id());
+        assertEquals(2, runs.count());
+    }
+
+    @Test
+    void aRunThatIsGoneIsMadeAgain() {
+        String first = runs.create("me", Mode.SANDBOX, "request-1").id();
+        runs.dispose("me", first);
+        String second = runs.create("me", Mode.SANDBOX, "request-1").id();
+        assertNotEquals(first, second);
+        clock.advance(IDLE);
+        assertNotEquals(second, runs.create("me", Mode.SANDBOX, "request-1").id());
+        assertEquals(1, runs.count());
+    }
+
+    /** Neither a second click nor an impatient client that asks again may use up another place. */
+    @Test
+    void theSameRequestManyTimesAtOnceMakesOneRun() throws Exception {
+        String story = runs.create("me", Mode.GUIDED, null).id();
+        runs.find("me", story).advance("command-1", 0);
+        ExecutorService threads = Executors.newFixedThreadPool(8);
+        try {
+            CyclicBarrier together = new CyclicBarrier(8);
+            List<Future<String>> answers = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                answers.add(threads.submit(() -> {
+                    together.await();
+                    return runs.branch("me", story, 3, "request-1").id();
+                }));
+            }
+            List<String> ids = new ArrayList<>();
+            for (Future<String> answer : answers) {
+                ids.add(answer.get());
+            }
+            assertEquals(1, ids.stream().distinct().count());
+            assertEquals(2, runs.count());
+        } finally {
+            threads.shutdownNow();
+        }
+    }
+
     @Test
     void aResetGivesANewRunOfTheSameKind() throws Exception {
         create("me");
         Run old = create("me");
         scan(old, 145);
 
-        RunView fresh = runs.reset("me", old.describe().id());
+        RunView fresh = runs.reset("me", old.describe().id(), null);
 
         assertNotEquals(old.describe().id(), fresh.id());
         assertEquals("SANDBOX", fresh.mode());
@@ -190,13 +268,13 @@ class RunsTest {
         runs.close();
         runs = open(new RunLimits(4, 3, 4, 300, IDLE));
         String first = create("me").describe().id();
-        String branch = runs.branch("me", first, 1).id();
+        String branch = runs.branch("me", first, 1, null).id();
         runs.replay("me", first);
-        String fresh = runs.reset("me", first).id();
+        String fresh = runs.reset("me", first, null).id();
 
         for (Executable another : List.<Executable>of(() -> create("you"),
-                () -> runs.branch("me", fresh, 1), () -> runs.replay("me", fresh),
-                () -> runs.reset("me", fresh))) {
+                () -> runs.branch("me", fresh, 1, null), () -> runs.replay("me", fresh),
+                () -> runs.reset("me", fresh, null))) {
             assertEquals("TOO_MANY_RUNS", refused(Code.LIMIT_REACHED, another).reason());
         }
         assertEquals(2, runs.count());
@@ -210,9 +288,9 @@ class RunsTest {
         Run second = create("me");
 
         assertEquals("TOO_MANY_RUNS_IN_SESSION", refused(Code.LIMIT_REACHED,
-                () -> runs.branch("me", second.describe().id(), 1)).reason());
+                () -> runs.branch("me", second.describe().id(), 1, null)).reason());
 
-        runs.reset("me", second.describe().id());
+        runs.reset("me", second.describe().id(), null);
         assertEquals(2, runs.count(), "a reset only replaces");
     }
 
@@ -225,7 +303,7 @@ class RunsTest {
         scan(run, 1);
         scan(run, 2);
 
-        Run branch = runs.find("me", runs.branch("me", run.describe().id(), 3).id());
+        Run branch = runs.find("me", runs.branch("me", run.describe().id(), 3, null).id());
 
         assertEquals(3, branch.describe().step());
         refused(Code.LIMIT_REACHED, () -> scan(branch, 3));
@@ -244,7 +322,7 @@ class RunsTest {
                 Callable<String> reset = () -> {
                     barrier.await();
                     try {
-                        return runs.reset("me", old).id();
+                        return runs.reset("me", old, null).id();
                     } catch (SimulatorException e) {
                         return e.code().name();
                     }
@@ -359,7 +437,7 @@ class RunsTest {
     }
 
     private Run create(String owner) {
-        return runs.find(owner, runs.create(owner, Mode.SANDBOX).id());
+        return runs.find(owner, runs.create(owner, Mode.SANDBOX, null).id());
     }
 
     private static String scan(Run run, long ticket) {

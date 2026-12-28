@@ -234,6 +234,35 @@ class DemoApiTest extends DemoServerTest {
     }
 
     @Test
+    void aRequestForARunCanBeRepeated() throws Exception {
+        String create = "{\"mode\":\"GUIDED\",\"commandId\":\"request-1\"}";
+        Answer first = browser.post("", create);
+        assertEquals(201, first.status(), first.body());
+        String story = first.json().path("id").asString();
+        assertEquals(story, browser.post("", create).json().path("id").asString());
+        browser.advance("/" + story);
+
+        String branch = "{\"mode\":\"SANDBOX\",\"commandId\":\"request-2\",\"from\":{\"run\":\""
+                + story + "\",\"step\":3}}";
+        String copy = browser.post("", branch).json().path("id").asString();
+        assertEquals(copy, browser.post("", branch).json().path("id").asString());
+
+        String reset = "{\"commandId\":\"request-3\"}";
+        String fresh = browser.post("/" + copy + "/reset", reset).json().path("id").asString();
+        assertEquals(fresh,
+                browser.post("/" + copy + "/reset", reset).json().path("id").asString());
+
+        expect(409, "COMMAND_ID_CONFLICT",
+                browser.post("", create.replace("GUIDED", "SANDBOX")));
+        expect(400, "INVALID_REQUEST", browser.post("", create.replace("request-1", "a b")));
+        expect(400, "INVALID_REQUEST",
+                browser.post("/" + fresh + "/reset", reset.replace("request-3", "short")));
+        // Six requests for runs, and two runs. There is still a place for a third one.
+        browser.create("SANDBOX");
+        expect(429, "LIMIT_REACHED", browser.post("", "{\"mode\":\"SANDBOX\"}"));
+    }
+
+    @Test
     void aSessionHasOnlySoManyRuns() throws Exception {
         for (int i = 0; i < 3; i++) {
             browser.create("SANDBOX");

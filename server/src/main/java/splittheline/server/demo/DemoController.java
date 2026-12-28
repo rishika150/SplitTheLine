@@ -45,8 +45,14 @@ class DemoController {
         this.runs = runs;
     }
 
-    /** @param from null, or what a new sandbox starts from */
-    record CreateRequest(String mode, Origin from) {}
+    /**
+     * @param from null, or what a new sandbox starts from
+     * @param commandId null, or an ID with which the request can be repeated if its answer was lost
+     */
+    record CreateRequest(String mode, Origin from, String commandId) {}
+
+    /** The body is optional. */
+    record ResetRequest(String commandId) {}
 
     record Origin(String run, Integer step) {}
 
@@ -61,14 +67,16 @@ class DemoController {
     RunView create(@RequestBody CreateRequest body, HttpServletRequest request,
             HttpServletResponse response) {
         Mode mode = mode(body.mode());
+        requireIdIfAny(body.commandId());
         Origin from = body.from();
         if (from == null) {
-            return runs.create(DemoSession.ownerOrNew(request, response), mode);
+            return runs.create(DemoSession.ownerOrNew(request, response), mode, body.commandId());
         }
         if (mode != Mode.SANDBOX || from.run() == null || from.step() == null) {
             throw invalid("only a sandbox can start from a step of another run");
         }
-        return runs.branch(DemoSession.owner(request), from.run(), from.step());
+        return runs.branch(
+                DemoSession.owner(request), from.run(), from.step(), body.commandId());
     }
 
     @GetMapping("/{run}")
@@ -84,8 +92,11 @@ class DemoController {
 
     @PostMapping("/{run}/reset")
     @ResponseStatus(HttpStatus.CREATED)
-    RunView reset(@PathVariable String run, HttpServletRequest request) {
-        return runs.reset(DemoSession.owner(request), run);
+    RunView reset(@PathVariable String run, @RequestBody(required = false) ResetRequest body,
+            HttpServletRequest request) {
+        String commandId = body == null ? null : body.commandId();
+        requireIdIfAny(commandId);
+        return runs.reset(DemoSession.owner(request), run, commandId);
     }
 
     @PostMapping("/{run}/commands")
@@ -159,11 +170,18 @@ class DemoController {
     }
 
     private static void requireCommand(String commandId, Integer expectedStep) {
-        if (commandId == null || !COMMAND_ID.matcher(commandId).matches()) {
-            throw invalid("a command ID has 8 to 64 letters, digits or hyphens");
+        if (commandId == null) {
+            throw invalid("a command has an ID");
         }
+        requireIdIfAny(commandId);
         if (expectedStep == null) {
             throw invalid("a command names the step it expects");
+        }
+    }
+
+    private static void requireIdIfAny(String commandId) {
+        if (commandId != null && !COMMAND_ID.matcher(commandId).matches()) {
+            throw invalid("a command ID has 8 to 64 letters, digits or hyphens");
         }
     }
 

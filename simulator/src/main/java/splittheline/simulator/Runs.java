@@ -12,6 +12,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import splittheline.simulator.Run.Mode;
 import splittheline.simulator.SimulatorException.Code;
 import splittheline.simulator.view.ReplayView;
@@ -28,8 +32,20 @@ public final class Runs implements AutoCloseable {
     private static final int EXPIRED_REMEMBERED = 1_000;
     private static final Duration MINUTE = Duration.ofMinutes(1);
 
-    /** @param run null while it is still being created */
-    private record Slot(String owner, Run run) {}
+    /** What somebody has asked for. The same request with the same ID gets the same run. */
+    private record Request(Mode mode, String from, Integer step, String replaced) {}
+
+    /**
+     * @param requestId null if the caller did not give one
+     * @param made completed once the run is there, or cannot be made
+     */
+    private record Slot(String owner, String requestId, Request request,
+            CompletableFuture<Run> made) {
+        /** Null while it is still being created. */
+        Run run() {
+            return made.isDone() && !made.isCompletedExceptionally() ? made.join() : null;
+        }
+    }
 
     private final RunLimits limits;
     private final Clock clock;
@@ -57,19 +73,30 @@ public final class Runs implements AutoCloseable {
         this.workspace = new Workspace(storage);
     }
 
-    /** A guided run waits for its first milestone. A sandbox starts with the event open. */
-    public RunView create(String owner, Mode mode) {
-        return create(owner, mode, List.of(), null);
+    /**
+     * A guided run waits for its first milestone. A sandbox starts with the event open.
+     *
+     * @param requestId names this request, so that it can be sent again if its answer was lost. As long
+     *     as the run is there, its owner gets the same one. Null for a request that is never repeated
+     */
+    public RunView create(String owner, Mode mode, String requestId) {
+        return create(owner, requestId, new Request(mode, null, null, null), List::of);
     }
 
     /** A new sandbox in which everything has happened that had happened in a run by some step. */
-    public RunView branch(String owner, String runId, int step) {
-        return create(owner, Mode.SANDBOX, find(owner, runId).actionsUpTo(step), null);
+    public RunView branch(String owner, String runId, int step, String requestId) {
+        return create(owner, requestId, new Request(Mode.SANDBOX, runId, step, null),
+                () -> find(owner, runId).actionsUpTo(step));
     }
 
     /** Replaces a run with a new one of the same kind. If that fails, the old one is still there. */
-    public RunView reset(String owner, String runId) {
-        RunView fresh = create(owner, find(owner, runId).mode(), List.of(), runId);
+    public RunView reset(String owner, String runId, String requestId) {
+        Run repeated = earlier(owner, requestId, request -> runId.equals(request.replaced()));
+        if (repeated != null) {
+            return repeated.describe();
+        }
+        Mode mode = find(owner, runId).mode();
+        RunView fresh = create(owner, requestId, new Request(mode, null, null, runId), List::of);
         Slot old = release(runId);
         if (old == null) {
             // Somebody else has replaced it in the meantime. One replacement is enough.
@@ -80,13 +107,25 @@ public final class Runs implements AutoCloseable {
         return fresh;
     }
 
-    private RunView create(String owner, Mode mode, List<Action> before, String replaced) {
-        String id = reserve(owner, replaced);
+    /** @param before what is carried out first. Only asked for if the run has to be made */
+    private RunView create(String owner, String requestId, Request request,
+            Supplier<List<Action>> before) {
+        Run repeated = earlier(owner, requestId, request::equals);
+        if (repeated != null) {
+            return repeated.describe();
+        }
+        List<Action> actions = before.get();
+        Slot slot = new Slot(owner, requestId, request, new CompletableFuture<>());
+        String id = reserve(slot, request.replaced());
+        if (id == null) {
+            // The same request has arrived twice at once, and the other one was a little quicker.
+            return create(owner, requestId, request, before);
+        }
         Run run = null;
         try {
-            run = new Run(id, mode, limits, clock, diagnostics, newSimulation(id));
-            if (mode == Mode.SANDBOX) {
-                run.repeat(before.isEmpty() ? List.of(new Action.OpenEvent()) : before);
+            run = new Run(id, request.mode(), limits, clock, diagnostics, newSimulation(id));
+            if (request.mode() == Mode.SANDBOX) {
+                run.repeat(actions.isEmpty() ? List.of(new Action.OpenEvent()) : actions);
             }
         } catch (IOException | RuntimeException e) {
             release(id);
@@ -94,10 +133,45 @@ public final class Runs implements AutoCloseable {
                 run.close();
             }
             diagnostics.failed(id, null, "CREATE", e);
-            throw new SimulatorException(Code.INTERNAL_FAILURE, "the run cannot be created");
+            SimulatorException failure = new SimulatorException(
+                    Code.INTERNAL_FAILURE, "the run cannot be created");
+            slot.made().completeExceptionally(failure);
+            throw failure;
         }
-        occupy(id, owner, run);
+        occupy(slot, run);
         return run.describe();
+    }
+
+    /** The run that this request has made already, or null. Waits for one that is being made. */
+    private Run earlier(String owner, String requestId, Predicate<Request> same) {
+        if (requestId == null) {
+            return null;
+        }
+        Map.Entry<String, Slot> found;
+        synchronized (this) {
+            found = slots.entrySet().stream().filter(entry -> isFrom(entry.getValue(), owner, requestId))
+                    .findAny().map(Map.Entry::copyOf).orElse(null);
+        }
+        if (found == null) {
+            return null;
+        }
+        if (!same.test(found.getValue().request())) {
+            throw new SimulatorException(
+                    Code.COMMAND_ID_CONFLICT, "this ID was used to ask for something else");
+        }
+        try {
+            found.getValue().made().join();
+            return find(owner, found.getKey());
+        } catch (CompletionException e) {
+            throw new SimulatorException(Code.INTERNAL_FAILURE, "the run cannot be created");
+        } catch (SimulatorException e) {
+            // It has just expired or been removed, so the request is a new one.
+            return null;
+        }
+    }
+
+    private static boolean isFrom(Slot slot, String owner, String requestId) {
+        return slot.owner().equals(owner) && requestId.equals(slot.requestId());
     }
 
     /** Does a run's actions again from the beginning with new scanners, and compares. */
@@ -106,7 +180,7 @@ public final class Runs implements AutoCloseable {
         List<Action> actions = run.actionsUpTo(null);
         List<String> original = run.semanticRecord();
         // It takes the run's own place for a moment, so that it works for a session with no room left.
-        String id = reserve(owner, runId);
+        String id = reserve(new Slot(owner, null, null, new CompletableFuture<>()), runId);
         try (Simulation again = newSimulation(id)) {
             actions.forEach(again::perform);
             return SemanticRecord.compare(original, SemanticRecord.of(again));
@@ -122,10 +196,17 @@ public final class Runs implements AutoCloseable {
         return new Simulation(id, workspace.newDirectory(), diagnostics, Map.of());
     }
 
-    /** @param replaced a run that will make room for the new one, or null */
-    private synchronized String reserve(String owner, String replaced) {
+    /**
+     * @param replaced a run that will make room for the new one, or null
+     * @return null if there is a place for the same request already
+     */
+    private synchronized String reserve(Slot slot, String replaced) {
         if (closed) {
             throw new SimulatorException(Code.WRONG_RUN_STATE, "the simulator is shutting down");
+        }
+        if (slot.requestId() != null && slots.values().stream()
+                .anyMatch(other -> isFrom(other, slot.owner(), slot.requestId()))) {
+            return null;
         }
         Instant now = clock.instant();
         while (!creations.isEmpty() && !creations.peek().plus(MINUTE).isAfter(now)) {
@@ -136,13 +217,14 @@ public final class Runs implements AutoCloseable {
             throw new SimulatorException(
                     Code.LIMIT_REACHED, "TOO_MANY_RUNS", "the demonstration is busy");
         }
-        long own = slots.values().stream().filter(slot -> slot.owner().equals(owner)).count();
+        long own = slots.values().stream()
+                .filter(other -> other.owner().equals(slot.owner())).count();
         if (own - freed >= limits.runsPerSession()) {
             throw new SimulatorException(Code.LIMIT_REACHED, "TOO_MANY_RUNS_IN_SESSION",
                     "a session can have " + limits.runsPerSession() + " runs");
         }
         String id = UUID.randomUUID().toString();
-        slots.put(id, new Slot(owner, null));
+        slots.put(id, slot);
         creations.add(now);
         return id;
     }
@@ -152,15 +234,19 @@ public final class Runs implements AutoCloseable {
         return slots.remove(id);
     }
 
-    private void occupy(String id, String owner, Run run) {
+    /** Only now can anybody find the run. */
+    private void occupy(Slot slot, Run run) {
+        SimulatorException refused;
         synchronized (this) {
             if (!closed) {
-                slots.put(id, new Slot(owner, run));
+                slot.made().complete(run);
                 return;
             }
+            refused = new SimulatorException(Code.WRONG_RUN_STATE, "the simulator is shutting down");
         }
         run.close();
-        throw new SimulatorException(Code.WRONG_RUN_STATE, "the simulator is shutting down");
+        slot.made().completeExceptionally(refused);
+        throw refused;
     }
 
     /** The run, if it is this owner's. Finding it counts as using it. */
