@@ -104,6 +104,15 @@
   margin-left: auto;
 }
 
+.summary span {
+  white-space: nowrap;
+}
+
+/* Its end stays where it is, whatever it says. */
+.connection [aria-hidden] {
+  inset: 0 0 auto auto;
+}
+
 @media (max-width: 1100px) {
   .tabs button {
     padding: 6px 9px;

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Changing, type Until } from '../motion/layers.tsx';
 import type { Perspective } from '../story/scenes.ts';
 import { STORY_GROUP } from '../text/words.ts';
 import type { Summary } from '../text/summary.ts';
@@ -15,11 +16,15 @@ interface Props {
   readonly perspective: Perspective | null;
   readonly pending: Perspective | null;
   readonly summary: Summary | null;
+  readonly before: {
+    readonly used: readonly Until<Summary>[];
+    readonly connection: readonly Until<Summary>[];
+  };
   readonly onLook: (perspective: Perspective) => void;
   readonly children: ReactNode;
 }
 
-export function Board({ perspective, pending, summary, onLook, children }: Props) {
+export function Board({ perspective, pending, summary, before, onLook, children }: Props) {
   return (
     <section className={styles.board} aria-label="Handover view" aria-busy={pending !== null}>
       <div className={styles.bar}>
@@ -46,8 +51,15 @@ export function Board({ perspective, pending, summary, onLook, children }: Props
         {summary !== null && (
           <>
             <span>{summary.tickets}</span>
-            <span>{summary.used}</span>
-            <span className={styles.connection}>{summary.connection}</span>
+            <Changing as="span" now={summary} before={before.used} text={({ used }) => used} />
+            <span className={styles.connection}>
+              <Changing
+                as="span"
+                now={summary}
+                before={before.connection}
+                text={({ connection }) => connection}
+              />
+            </span>
           </>
         )}
       </p>

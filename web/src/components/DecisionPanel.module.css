@@ -24,6 +24,11 @@
   line-height: 1.26;
 }
 
+/* The text before stands in the place of the present one, whose margin is outside of that. */
+.before .title {
+  margin-top: 0;
+}
+
 .feedback {
   margin-top: 8px;
 }

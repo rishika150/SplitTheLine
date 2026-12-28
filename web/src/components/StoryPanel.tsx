@@ -1,5 +1,9 @@
+import { type Until, earlier } from '../motion/layers.tsx';
+import { type Motion, lastTurn, turnOf } from '../motion/plan.ts';
+import type { Scene } from '../story/scenes.ts';
 import type { Story, StoryState } from '../story/store.ts';
-import { panelText } from '../text/panel.ts';
+import { serverHas } from '../text/narration.ts';
+import { panelText, panelTextBefore } from '../text/panel.ts';
 import { DecisionPanel, type PanelAction, Results, Unmet } from './DecisionPanel.tsx';
 
 interface Props {
@@ -12,7 +16,18 @@ interface Props {
 export function StoryPanel({ state, story, onAsk }: Props) {
   const text = panelText(state);
   const { kind, next } = text;
-  const scene = state.shown?.scene;
+  const { shown } = state;
+  const scene = shown?.scene;
+  const motion = shown?.motion ?? null;
+  const before =
+    shown && motion
+      ? earlier(
+          shown.scene,
+          motion,
+          (was) => panelTextBefore(state, was),
+          turnOf(motion, ...text.turns) ?? lastTurn(motion),
+        )
+      : [];
   const ask: PanelAction = { label: 'What if I reopen A?', onClick: onAsk };
   const goOn: PanelAction | null =
     next === null ? null : { label: next, forward: true, onClick: () => void story.next() };
@@ -53,7 +68,10 @@ export function StoryPanel({ state, story, onAsk }: Props) {
   return (
     <DecisionPanel
       text={text}
+      before={before}
+      motion={motion}
       primary={primary}
+      evidence={kind === 'end' && scene?.kind === 'observer' ? evidenceBefore(scene, motion) : null}
       secondary={secondary}
       working={state.working}
       results={
@@ -76,4 +94,17 @@ export function StoryPanel({ state, story, onAsk }: Props) {
       }
     />
   );
+}
+
+/** What the server had, one after the other, until it had everything. */
+function evidenceBefore(scene: Scene, motion: Motion | null): readonly Until<{ text: string }>[] {
+  const first = turnOf(motion, 'first upload');
+  const last = turnOf(motion, 'last upload');
+  if (motion?.before.kind !== 'observer' || scene.kind !== 'observer' || first === null || last === null) {
+    return [];
+  }
+  return [
+    { text: serverHas(motion.before.view), until: first },
+    ...(scene.partial === null ? [] : [{ text: serverHas(scene.partial), until: last }]),
+  ];
 }

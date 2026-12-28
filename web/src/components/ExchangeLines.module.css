@@ -7,11 +7,23 @@
   text-align: center;
 }
 
+/* What stood there while there was no line. */
+.lines .before {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+
 /* Two rows of the same height, so that a code does not change its place while it waits. */
 .lines {
+  position: relative;
   display: grid;
   grid-template-rows: 1fr 1fr;
   row-gap: 21px;
+}
+
+.lines li {
+  position: relative;
 }
 
 .lines [data-row='upper'] {
@@ -31,7 +43,8 @@
   color: var(--iris);
 }
 
-.lines [data-state='lost'] {
+.lines [data-state='lost'],
+.lost {
   color: var(--berry);
 }
 
@@ -39,6 +52,12 @@
   display: block;
   width: 100%;
   margin: 3px 0;
+}
+
+.lines .over {
+  position: absolute;
+  bottom: 0;
+  color: var(--iris);
 }
 
 .mark {

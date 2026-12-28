@@ -9,9 +9,12 @@ import { NoticeMessage, ProblemMessage } from './components/Messages.tsx';
 import { ScannerPanel } from './components/ScannerPanel.tsx';
 import { StoryPanel } from './components/StoryPanel.tsx';
 import { Timeline } from './components/Timeline.tsx';
+import { earlier } from './motion/layers.tsx';
+import { turnOf } from './motion/plan.ts';
+import type { Scene } from './story/scenes.ts';
 import type { Shown, Story } from './story/store.ts';
 import { type ScannerCard, scannerCard } from './text/cards.ts';
-import { exchanges, nothingBetween } from './text/exchange.ts';
+import { type Exchange, exchanges, nothingBetween } from './text/exchange.ts';
 import { panelText } from './text/panel.ts';
 import { summary } from './text/summary.ts';
 
@@ -54,6 +57,7 @@ export function App({ story }: { story: Story }) {
             perspective={shown?.perspective ?? null}
             pending={wanted?.perspective ?? null}
             summary={shown && summary(shown.scene)}
+            before={summaryBefore(shown)}
             onLook={(perspective) => void story.look(perspective)}
           >
             <Scanners shown={shown} />
@@ -100,19 +104,72 @@ export function App({ story }: { story: Story }) {
   );
 }
 
+/** What the summary said until the event that changes it. */
+function summaryBefore(shown: Shown | null) {
+  const until = (...events: string[]) =>
+    shown?.motion
+      ? earlier(shown.scene, shown.motion, summary, turnOf(shown.motion, ...events))
+      : [];
+  return {
+    used: until('SCAN_ADMITTED A', 'SCAN_ADMITTED E', 'GRANT_IMPORTED E'),
+    connection: until('CONNECTION_RESTORED A', 'CONNECTION_RESTORED E'),
+  };
+}
+
 function Scanners({ shown }: { shown: Shown | null }) {
-  const card = (name: string) => (shown ? scannerCard(shown.scene, name) : gettingReady(name));
+  if (shown === null) {
+    const waiting = { before: { status: [], note: [] }, answers: [], moment: 'none' };
+    return (
+      <>
+        <ScannerPanel card={gettingReady('A')} {...waiting} tint="lavender" />
+        <span />
+        <ScannerPanel card={gettingReady('E')} {...waiting} tint="apricot" />
+      </>
+    );
+  }
+  const { scene, motion } = shown;
+  const moment = `${shown.milestone} ${shown.perspective}`;
+  const before = <T,>(make: (was: Scene) => T, at: number | null) =>
+    earlier(scene, motion, make, at);
+  const panel = (name: string) => {
+    const card = (of: Scene) => scannerCard(of, name);
+    const status = turnOf(motion, `scanner ${name}`);
+    const answers = motion?.answers.filter(({ scanner }) => scanner === name) ?? [];
+    return {
+      moment,
+      card: card(scene),
+      answers,
+      before: {
+        status: before(card, status),
+        note: before(card, turnOf(motion, `note ${name}`) ?? status ?? answers[0]?.at ?? null),
+      },
+    };
+  };
+  const lines = exchanges(scene);
+  const [nothing = null] =
+    motion !== null && lines.length > 0 && exchanges(motion.before).length === 0
+      ? before((was) => ({ text: nothingBetween(was) }), turnOf(motion, 'row upper', 'row lower'))
+      : [];
   return (
     <>
-      <ScannerPanel card={card('A')} tint="lavender" />
+      <ScannerPanel {...panel('A')} tint="lavender" />
       <ExchangeLines
-        lines={shown ? exchanges(shown.scene) : []}
-        otherwise={shown ? nothingBetween(shown.scene) : ''}
+        key={moment}
+        lines={lines}
+        otherwise={nothingBetween(scene)}
+        before={(row) =>
+          before((was) => exchanges(was).find((line) => line.row === row) ?? blank(row), turnOf(motion, `row ${row}`))
+        }
+        nothing={nothing}
+        travels={motion?.travels ?? []}
       />
-      <ScannerPanel card={card('E')} tint="apricot" />
+      <ScannerPanel {...panel('E')} tint="apricot" />
     </>
   );
 }
+
+/** A row in which nothing was painted. */
+const blank = (row: Exchange['row']): Exchange => ({ row, text: '', towards: null, state: 'open' });
 
 const gettingReady = (name: string): ScannerCard => ({
   name,

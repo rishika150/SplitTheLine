@@ -48,6 +48,17 @@ export function panelText(state: StoryState): PanelText {
     : describe(state.shown.scene, state.shown.milestone, state);
 }
 
+/** What the panel said about the milestone before, at the time when that was the latest one. */
+export function panelTextBefore(state: StoryState, scene: Scene): PanelText {
+  const milestone = (state.shown?.milestone ?? 1) - 1;
+  const live = state.shown?.milestone === state.ends.length;
+  return describe(scene, milestone, {
+    ...state,
+    unmet: [],
+    ends: live ? state.ends.slice(0, milestone) : state.ends,
+  });
+}
+
 /** What makes a scanner say something else about itself. */
 const NEWS = [
   'TRANSFER_REQUESTED',

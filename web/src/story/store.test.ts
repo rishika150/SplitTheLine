@@ -190,6 +190,70 @@ describe('a story', () => {
     expect(story.getState().shown).toMatchObject({ perspective: 'E', scene: { kind: 'scanner' } });
   });
 
+  describe('motion', () => {
+    const moving = () => story.getState().shown?.motion ?? null;
+
+    it('explains what has just happened, and is then forgotten', async () => {
+      await goTo(4);
+      expect(moving()).toBeNull();
+      await story.next();
+      expect(moving()?.travels).toEqual([{ row: 'lower', way: 'lost', at: 0, end: 420 }]);
+      const { scene } = story.getState().shown ?? {};
+      await pass(819);
+      expect(moving()).not.toBeNull();
+      await pass(1);
+      expect(moving()).toBeNull();
+      expect(story.getState().shown).toMatchObject({ milestone: 5, scene });
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('does not come back with a perspective, the past or a refresh', async () => {
+      await goTo(5);
+      for (let i = 0; i < 20; i++) {
+        await story.look(i % 2 === 0 ? 'A' : 'observer');
+        expect(moving()).toBeNull();
+      }
+      await story.back();
+      expect(moving()).toBeNull();
+      await story.select(1);
+      await story.select(5);
+      expect(moving()).toBeNull();
+      const again = new Story(server, memory);
+      await again.open();
+      expect(again.getState().shown).toMatchObject({ milestone: 5, motion: null });
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('is the same object for as long as it lasts, whatever else changes', async () => {
+      await goTo(5);
+      const motion = moving();
+      expect(motion).not.toBeNull();
+      story.decide();
+      story.setSpeed(2);
+      expect(moving()).toBe(motion);
+    });
+
+    it('ends with the run, and leaves no timer', async () => {
+      for (let i = 0; i < 50; i++) {
+        await goTo(5);
+        expect(moving()).not.toBeNull();
+        await story.restart();
+        expect(moving()).toBeNull();
+        expect(vi.getTimerCount()).toBe(0);
+      }
+    });
+
+    it('does not start with an answer that was lost, and starts once with the second one', async () => {
+      await goTo(4);
+      server.fail('advance', 'lost-answer');
+      await story.next();
+      expect(moving()).toBeNull();
+      await story.retry();
+      expect(moving()).not.toBeNull();
+      expect(at()).toBe(5);
+    });
+  });
+
   describe('a new start', () => {
     it('ignores the answer to a command of the old run', async () => {
       await goTo(3);

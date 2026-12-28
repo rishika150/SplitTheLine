@@ -1,5 +1,6 @@
 import { NoAnswer, Refusal, type SimulatorApi } from '../api/client.ts';
 import type { Expectation, Guide, RunView } from '../api/types.ts';
+import { type Motion, motionTo } from '../motion/plan.ts';
 import { type Perspective, type Scene, loadScene } from './scenes.ts';
 
 export const SPEEDS = [0.5, 1, 2] as const;
@@ -19,6 +20,11 @@ export interface Shown {
   readonly milestone: number;
   readonly perspective: Perspective;
   readonly scene: Scene;
+  /**
+   * What moves because this has just happened. Null for everything that is only looked at: the past,
+   * another perspective, a run that was there already.
+   */
+  readonly motion: Motion | null;
 }
 
 export type Problem =
@@ -87,6 +93,7 @@ export class Story {
   private readonly scenes = new Map<string, Scene>();
   private opening: Promise<void> | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private motionTimer: ReturnType<typeof setTimeout> | undefined;
   private lastAttempt: () => Promise<void> = () => this.open();
   /** Changes with the run. Answers that belong to an earlier one are ignored. */
   private epoch = 0;
@@ -355,6 +362,7 @@ export class Story {
 
   private startOver(): number {
     clearTimeout(this.timer);
+    clearTimeout(this.motionTimer);
     this.scenes.clear();
     this.course++;
     this.request++;
@@ -391,17 +399,35 @@ export class Story {
       if (byPlayback && course !== this.course) {
         return;
       }
-      const moved = this.state.shown?.milestone !== milestone;
+      const earlier = this.state.shown;
       this.set({
-        shown: { milestone, perspective, scene },
+        shown: { milestone, perspective, scene, motion: motionFrom(earlier, milestone, scene) },
         problem: null,
-        notice: moved && this.state.shown !== null ? null : this.state.notice,
+        notice: earlier !== null && earlier.milestone !== milestone ? null : this.state.notice,
       });
+      this.forgetMotion();
       this.afterShowing(milestone);
     } finally {
       if (request === this.request) {
         this.set({ wanted: null });
       }
+    }
+  }
+
+  /**
+   * Motion explains a moment and then goes, so that nothing can bring it back later. The page says the
+   * same with it, without it and in the middle of it, so nothing depends on when this happens.
+   */
+  private forgetMotion(): void {
+    clearTimeout(this.motionTimer);
+    const motion = this.state.shown?.motion;
+    if (motion) {
+      this.motionTimer = setTimeout(() => {
+        const { shown } = this.state;
+        if (shown?.motion === motion) {
+          this.set({ shown: { ...shown, motion: null } });
+        }
+      }, motion.end + 100);
     }
   }
 
@@ -474,6 +500,17 @@ export class Story {
     });
   }
 }
+
+/** Something has just happened only if the same perspective goes on by one milestone. */
+function motionFrom(earlier: Shown | null, milestone: number, scene: Scene): Motion | null {
+  return earlier !== null &&
+    earlier.milestone === milestone - 1 &&
+    sameViewer(earlier.scene, scene)
+    ? motionTo(scene, earlier.scene)
+    : null;
+}
+
+const sameViewer = (one: Scene, other: Scene) => one.view.perspective === other.view.perspective;
 
 function unmetIn(guide: Guide): readonly Expectation[] {
   return guide.milestones.flatMap(({ results }) => results.filter(({ met }) => !met));
