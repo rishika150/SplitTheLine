@@ -30,3 +30,16 @@ tasks.test {
         showStandardStreams = true
     }
 }
+
+tasks.register<Test>("workload") {
+    description = "Runs 10,000 generated sequences of 50 commands. See WorkloadTest."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching("*WorkloadTest") }
+    systemProperty("workload.sequences", providers.gradleProperty("sequences").getOrElse("10000"))
+    systemProperty("workload.seed", providers.gradleProperty("seed").getOrElse("0"))
+    testLogging { showStandardStreams = true }
+    outputs.upToDateWhen { false }
+}
