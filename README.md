@@ -45,6 +45,10 @@ npm ci
 npm run dev
 ```
 
+The page plays an offline handover in nine milestones and asks what a scanner should do when the receipt for
+it never comes. The same story can be seen as the observer, as either scanner and as the server, each with
+only what it can know. [The web page](docs/web.md) describes the story, the perspectives and playback.
+
 The simulator can also be used without the page. This creates a guided run and plays its first milestone:
 
 ```sh
@@ -83,7 +87,7 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
   step fails, and the limits.
 - [Record formats](docs/protocol.md): every field of every record.
 - [The simulator and its API](docs/simulator.md): runs, perspectives, commands and limits.
-- [The web page](docs/web.md): where its text and state come from, how it recovers, and its tests.
+- [The web page](docs/web.md): the guided story, perspectives, playback, accessibility and its tests.
 
 ## What the checks show
 
@@ -104,7 +108,9 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
   anything that its owner has no evidence for, in the response itself. Repeated, conflicting, outdated
   and simultaneous commands are told apart over real HTTP.
 - **Web page.** In Chromium and WebKit, against the real simulator: the whole story, the four
-  perspectives, playback, lost answers, expired runs, two tabs, use by keyboard and six page widths.
+  perspectives, playback at three speeds, interruptions, lost answers, two tabs, use by keyboard, and pages
+  from 320 to 1440 pixels. What is painted is checked every 40 ms of every transition for
+  contradictions.
 - **QR transport.** Chains of up to 361 bytes come back byte for byte from a PNG at error correction
   Q. The largest needs QR version 17, which is 85 modules wide. ZXing's detector cannot read about 1%
   of random payloads of this size as first drawn (112 of 12,000 sampled), and never returned wrong
