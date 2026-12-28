@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // Ports and storage of their own, so that a simulator that is in use is left alone.
-const BACKEND = 8085;
-const PAGE = 4175;
+const BACKEND = Number(process.env['E2E_BACKEND_PORT'] ?? 8085);
+const PAGE = Number(process.env['E2E_PAGE_PORT'] ?? 4175);
 const backend = [
   `--server.port=${BACKEND}`,
-  `--demo.storage=${join(tmpdir(), 'split-the-line-e2e')}`,
+  `--demo.storage=${join(tmpdir(), `split-the-line-e2e-${BACKEND}`)}`,
   '--demo.creations-per-minute=1000',
   '--demo.runs=500',
 ].join(' ');
