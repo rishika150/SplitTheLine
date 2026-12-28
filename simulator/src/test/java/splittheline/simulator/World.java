@@ -9,6 +9,9 @@ import java.util.Objects;
 import java.util.function.UnaryOperator;
 import splittheline.core.TicketGroup;
 import splittheline.core.scanner.ScannerStore;
+import splittheline.simulator.view.ObserverView;
+import splittheline.simulator.view.ScannerView;
+import splittheline.simulator.view.ServerView;
 
 /** A simulation with the event open, and short names for what tests do with it. */
 final class World implements AutoCloseable {
@@ -94,6 +97,27 @@ final class World implements AutoCloseable {
 
     String status(String scanner, String group) {
         return Simulation.statusIn(simulation.latest().scanners().get(id(scanner)), group(group));
+    }
+
+    String holder(String group) {
+        Integer holder = projection().holderOf(group(group));
+        return holder == null ? null : SyntheticEvent.nameOf(holder);
+    }
+
+    ObserverView observer() {
+        return projection().observer(null);
+    }
+
+    ScannerView scanner(String name) {
+        return projection().scanner(id(name));
+    }
+
+    ServerView server() {
+        return projection().server();
+    }
+
+    Projection projection() {
+        return new Projection(simulation, simulation.latest());
     }
 
     String monitor() {
