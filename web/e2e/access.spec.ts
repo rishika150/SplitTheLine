@@ -7,6 +7,8 @@ test('the whole demonstration works with the keyboard alone', async ({ demo, pag
   // Safari only goes to buttons with Tab if a system setting says so, and with Alt+Tab always.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   const reach = async (name: string, key = 'Enter') => {
+    await expect(demo.button(name)).toBeVisible();
+    await expect(demo.button(name)).not.toHaveAttribute('data-fresh', 'true');
     for (let i = 0; i < 40; i++) {
       if (await demo.button(name).evaluate((button) => button === document.activeElement)) {
         await page.keyboard.press(key);
@@ -21,14 +23,15 @@ test('the whole demonstration works with the keyboard alone', async ({ demo, pag
   await demo.at(2);
   // The button for the next milestone is where the last one was, so focus stays on it.
   await expect(demo.button('Hand over Blue 02')).toBeFocused();
+  await expect(demo.button('Show the result')).toHaveCount(0);
   for (const [name, milestone] of [
     ['Hand over Blue 02', 3],
     ['Show the code to E', 4],
     ['Lose the receipt', 5],
   ] as const) {
+    await expect(await demo.steady(name)).toBeFocused();
     await page.keyboard.press('Enter');
     await demo.at(milestone);
-    expect(name).toBeTruthy();
   }
   await reach('Keep A locked for Blue 02');
   await reach('Try the copied 145');

@@ -92,6 +92,20 @@ describe('a story', () => {
     expect(server.count('advance')).toBe(2);
   });
 
+  it('says what it waits for if that takes a while', async () => {
+    const release = server.hold('advance');
+    const going = story.next();
+    await pass(399);
+    expect(story.getState()).toMatchObject({ working: true, slow: false });
+    await pass(1);
+    expect(story.getState().slow).toBe(true);
+    release();
+    await going;
+    expect(story.getState()).toMatchObject({ working: false, slow: false });
+    await story.next();
+    expect(story.getState().slow).toBe(false);
+  });
+
   it('repeats a command that got no answer with the same ID', async () => {
     const id = server.calls.find((call) => call.startsWith('advance'))?.split(' ')[1] ?? '';
     server.fail('advance', 'lost-answer');
@@ -231,6 +245,37 @@ describe('a story', () => {
       story.decide();
       story.setSpeed(2);
       expect(moving()).toBe(motion);
+      // It runs twice as fast now, and is forgotten that much sooner.
+      await pass(459);
+      expect(moving()).toBe(motion);
+      await pass(1);
+      expect(moving()).toBeNull();
+    });
+
+    it('is not there for somebody who wants less of it', async () => {
+      const still = new Story(server, memory, () => true);
+      await still.open();
+      for (let i = 1; i < 5; i++) {
+        await still.next();
+      }
+      expect(still.getState().shown).toMatchObject({ milestone: 5, motion: null });
+    });
+
+    it('can be completed at once, which does nothing else', async () => {
+      await goTo(5);
+      const calls = server.calls.length;
+      const { milestone, scene } = story.getState().shown ?? {};
+      story.settle();
+      story.settle();
+      expect(story.getState().shown).toEqual({
+        milestone,
+        scene,
+        perspective: 'observer',
+        motion: null,
+        played: false,
+      });
+      expect(server.calls).toHaveLength(calls);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it('ends with the run, and leaves no timer', async () => {
@@ -255,6 +300,17 @@ describe('a story', () => {
   });
 
   describe('a new start', () => {
+    it('is one, however often it is asked for', async () => {
+      await goTo(3);
+      await Promise.all([story.restart(), story.restart(), story.restart()]);
+      expect(server.count('reset')).toBe(1);
+      expect(server.count('create')).toBe(1);
+      expect(server.runs.size).toBe(1);
+      await story.restart();
+      expect(server.count('reset')).toBe(2);
+      expect(server.runs.size).toBe(1);
+    });
+
     it('ignores the answer to a command of the old run', async () => {
       await goTo(3);
       const release = server.hold('advance');
@@ -293,27 +349,91 @@ describe('a story', () => {
   });
 
   describe('playback', () => {
-    it('goes on every four seconds and waits at the decision', async () => {
+    it('goes on every eight seconds and waits at the decision', async () => {
       story.play();
-      await pass(3_999);
+      await pass(7_999);
       expect(at()).toBe(1);
       await pass(1);
       expect(at()).toBe(2);
-      await pass(12_000);
+      await pass(24_000);
       expect(story.getState()).toMatchObject({ shown: { milestone: 5 }, playing: false });
       await pass(60_000);
       expect(at()).toBe(5);
     });
 
+    it('does not wait for a scanner that is asked nothing', async () => {
+      await story.look('E');
+      story.play();
+      await pass(40_000);
+      expect(story.getState()).toMatchObject({
+        shown: { milestone: 6, perspective: 'E' },
+        playing: true,
+        decided: false,
+      });
+    });
+
+    it('stops with another perspective, and is not started by one', async () => {
+      await story.look('E');
+      story.play();
+      await pass(16_000);
+      await story.look('observer');
+      await pass(60_000);
+      expect(story.getState()).toMatchObject({ shown: { milestone: 3 }, playing: false });
+      await goTo(5);
+      await story.look('A');
+      await story.look('observer');
+      await pass(60_000);
+      expect(story.getState()).toMatchObject({
+        shown: { milestone: 5 },
+        playing: false,
+        decided: false,
+      });
+    });
+
     it('keeps to the chosen speed, also in the middle', async () => {
       story.setSpeed(2);
       story.play();
-      await pass(2_000);
+      await pass(4_000);
       expect(at()).toBe(2);
       story.setSpeed(0.5);
-      await pass(7_999);
+      await pass(15_999);
       expect(at()).toBe(2);
       await pass(1);
+      expect(at()).toBe(3);
+    });
+
+    it('counts a part of the time as the same part at another speed', async () => {
+      story.play();
+      await pass(6_000); // Three quarters. The last quarter takes one second at double speed.
+      story.setSpeed(2);
+      await pass(999);
+      expect(at()).toBe(1);
+      await pass(1);
+      expect(at()).toBe(2);
+      await pass(1_000); // One quarter. The other three take twelve seconds at half speed.
+      story.setSpeed(0.5);
+      await pass(11_999);
+      expect(at()).toBe(2);
+      await pass(1);
+      expect(at()).toBe(3);
+    });
+
+    it('does not wait again for what has been there for long enough', async () => {
+      await pass(3_000);
+      story.play();
+      await pass(4_999);
+      expect(at()).toBe(1);
+      await pass(1);
+      expect(at()).toBe(2);
+      await pass(1_000);
+      story.pause();
+      await pass(60_000);
+      expect(at()).toBe(2);
+      story.play();
+      await settle();
+      await pass(0);
+      expect(at()).toBe(3);
+      await pass(7_999);
       expect(at()).toBe(3);
     });
 
@@ -321,7 +441,7 @@ describe('a story', () => {
       story.play();
       story.play();
       story.play();
-      await pass(4_000);
+      await pass(8_000);
       expect(at()).toBe(2);
       expect(server.count('advance')).toBe(2);
     });
@@ -329,7 +449,7 @@ describe('a story', () => {
     it('stands still after a pause, even if an answer is on its way', async () => {
       const release = server.hold('advance');
       story.play();
-      await pass(4_000);
+      await pass(8_000);
       story.pause();
       release();
       await pass(60_000);
@@ -341,8 +461,39 @@ describe('a story', () => {
       expect(at()).toBe(2);
       expect(server.count('advance')).toBe(advances);
       story.play();
-      await pass(4_000);
+      await pass(8_000);
       expect(at()).toBe(3);
+    });
+
+    it('shows how the receipt is lost before it waits, and a pause shows the result', async () => {
+      await goTo(4);
+      story.play();
+      await pass(8_000);
+      expect(story.getState()).toMatchObject({ playing: false, shown: { milestone: 5 } });
+      expect(story.getState().shown?.motion).not.toBeNull();
+      await pass(820);
+      expect(story.getState().shown?.motion).toBeNull();
+
+      await story.back();
+      story.play();
+      await pass(8_000);
+      story.play();
+      expect(story.getState().playing).toBe(true);
+      story.pause();
+      expect(story.getState()).toMatchObject({
+        playing: false,
+        shown: { milestone: 5, motion: null },
+      });
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('rests when nobody sees the page, and does not go on by itself', async () => {
+      story.play();
+      await pass(8_000);
+      story.rest();
+      await pass(600_000);
+      expect(story.getState()).toMatchObject({ shown: { milestone: 2 }, playing: false });
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it('stops when the server does not answer', async () => {
@@ -363,7 +514,7 @@ describe('a story', () => {
       story.play();
       await settle();
       expect(at()).toBe(1);
-      await pass(16_000);
+      await pass(32_000);
       expect(story.getState()).toMatchObject({ shown: { milestone: 5 }, playing: false });
       story.play();
       await pass(60_000);

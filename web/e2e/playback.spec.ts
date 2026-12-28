@@ -6,10 +6,10 @@ test('plays to the lost receipt and waits there', async ({ demo, page }) => {
   const started = Date.now();
   await demo.press('Play');
   await expect(demo.button('Pause')).toBeVisible();
-  await expect(demo.panel).toContainText('Should A reopen Blue 02?', { timeout: 20_000 });
-  // Four milestones of two seconds each. At normal speed they would take sixteen.
-  expect(Date.now() - started).toBeGreaterThan(7_500);
-  expect(Date.now() - started).toBeLessThan(14_000);
+  await expect(demo.panel).toContainText('Should A reopen Blue 02?', { timeout: 25_000 });
+  // Four milestones of four seconds each. At normal speed they would take thirty-two.
+  expect(Date.now() - started).toBeGreaterThan(15_000);
+  expect(Date.now() - started).toBeLessThan(21_000);
   await expect(demo.button('Play')).toBeVisible();
   await page.waitForTimeout(3_000);
   await demo.at(5);

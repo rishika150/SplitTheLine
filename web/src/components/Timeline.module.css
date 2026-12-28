@@ -26,6 +26,16 @@
   font-size: 12px;
 }
 
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count {
+  display: none;
+}
+
 .row button,
 .row select {
   padding: 8px 12px;
@@ -137,6 +147,13 @@
   color: white;
 }
 
+/* A ring while its events are being shown. It is filled when all of them have been. */
+.track [data-presenting='true'] .number,
+.track [data-presenting='true']:hover .number {
+  background: var(--surface);
+  color: var(--iris);
+}
+
 .track [data-state='ahead'] {
   cursor: default;
 }
@@ -158,8 +175,13 @@
     padding: 15px 12px;
   }
 
-  .row {
+  .row,
+  .controls {
     flex-wrap: wrap;
+  }
+
+  .controls {
+    width: 100%;
   }
 
   .stage {

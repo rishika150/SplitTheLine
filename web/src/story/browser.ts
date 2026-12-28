@@ -26,7 +26,17 @@ const memory: RunMemory = {
 
 /** The one story of this page. */
 export function openStory(): Story {
-  const story = new Story(simulatorApi, memory);
+  const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const story = new Story(simulatorApi, memory, () => lessMotion.matches);
+  lessMotion.addEventListener('change', () => {
+    story.settle();
+  });
+  // Nobody should miss a milestone because another tab was in front.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      story.rest();
+    }
+  });
   window.addEventListener('storage', (event) => {
     if (event.key === KEY) {
       story.followOtherTab(event.newValue);

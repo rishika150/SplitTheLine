@@ -6,7 +6,16 @@ import { type Perspective, type Scene, loadScene } from './scenes.ts';
 export const SPEEDS = [0.5, 1, 2] as const;
 export type Speed = (typeof SPEEDS)[number];
 
-const MILLIS_PER_MILESTONE = 4_000;
+/** How long playback stays with a milestone. It is long enough to read what is said about it. */
+export const MILLIS_PER_MILESTONE = 8_000;
+/** After this long without an answer, the page says what it is waiting for. */
+const MILLIS_UNTIL_SLOW = 400;
+
+/**
+ * How fast things move at a speed. At half speed they do not take twice as long, because nothing should
+ * move for more than five seconds. Movements are always over long before playback goes on.
+ */
+export const motionRate = (speed: Speed): number => Math.max(speed, 2 / 3);
 
 export interface MilestoneInfo {
   readonly number: number;
@@ -25,6 +34,8 @@ export interface Shown {
    * another perspective, a run that was there already.
    */
   readonly motion: Motion | null;
+  /** Whether playback has brought it here, and not the visitor. */
+  readonly played: boolean;
 }
 
 export type Problem =
@@ -48,6 +59,8 @@ export interface StoryState {
   readonly wanted: { readonly milestone: number; readonly perspective: Perspective } | null;
   /** Whether the server is carrying something out. */
   readonly working: boolean;
+  /** Whether that takes long enough to say so. */
+  readonly slow: boolean;
   readonly playing: boolean;
   readonly speed: Speed;
   /** Whether the visitor has decided at the milestone that asks for it. */
@@ -64,6 +77,7 @@ const NOTHING: StoryState = {
   shown: null,
   wanted: null,
   working: false,
+  slow: false,
   playing: false,
   speed: 1,
   decided: false,
@@ -92,8 +106,12 @@ export class Story {
   private readonly listeners = new Set<() => void>();
   private readonly scenes = new Map<string, Scene>();
   private opening: Promise<void> | null = null;
+  private restarting: Promise<void> | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private motionTimer: ReturnType<typeof setTimeout> | undefined;
+  private slowTimer: ReturnType<typeof setTimeout> | undefined;
+  /** How much of the time for the present milestone had passed, from 0 to 1, and when that was. */
+  private read = { share: 0, at: 0 };
   private lastAttempt: () => Promise<void> = () => this.open();
   /** Changes with the run. Answers that belong to an earlier one are ignored. */
   private epoch = 0;
@@ -105,6 +123,8 @@ export class Story {
   constructor(
     private readonly api: SimulatorApi,
     private readonly memory: RunMemory,
+    /** Whether the visitor wants less motion. Then things are shown as they are at once. */
+    private readonly still: () => boolean = () => false,
   ) {}
 
   readonly getState = (): StoryState => this.state;
@@ -183,7 +203,7 @@ export class Story {
 
   /** Goes on by one milestone: a recorded one if there is one, and a new one otherwise. */
   next(): Promise<void> {
-    this.pause();
+    this.rest();
     return this.forward(false);
   }
 
@@ -211,7 +231,7 @@ export class Story {
     }
     const epoch = this.epoch;
     const course = this.course;
-    this.set({ working: true });
+    this.work(true);
     try {
       const answer = await this.api.advance(
         run.id,
@@ -230,7 +250,7 @@ export class Story {
       }
     } finally {
       if (epoch === this.epoch) {
-        this.set({ working: false });
+        this.work(false);
       }
     }
     if (epoch === this.epoch && course === this.course) {
@@ -245,7 +265,7 @@ export class Story {
 
   /** Looks at a milestone that has been recorded. Nothing is carried out. */
   select(milestone: number): Promise<void> {
-    this.pause();
+    this.rest();
     if (milestone < 1 || milestone > this.state.ends.length) {
       return Promise.resolve();
     }
@@ -254,7 +274,7 @@ export class Story {
   }
 
   look(perspective: Perspective): Promise<void> {
-    this.pause();
+    this.rest();
     const milestone = this.state.wanted?.milestone ?? this.state.shown?.milestone;
     return milestone === undefined
       ? Promise.resolve()
@@ -266,7 +286,10 @@ export class Story {
     this.set({ decided: true });
   }
 
-  /** Plays on from here. At the end it shows the recording again from the beginning. */
+  /**
+   * Plays on from here. A milestone that has been there for long enough is not waited for again. At the
+   * end it shows the recording again from the beginning.
+   */
   play(): void {
     const { shown, milestones, unmet } = this.state;
     if (shown === null || unmet.length > 0) {
@@ -281,7 +304,16 @@ export class Story {
     }
   }
 
+  /** Stops playback where it is. A code that stood still on its way would be nowhere, so it arrives. */
   pause(): void {
+    if (this.state.playing) {
+      this.stop();
+      this.settle();
+    }
+  }
+
+  /** Playback goes no further. What has just begun to move goes on to its end. */
+  private stop(): void {
     clearTimeout(this.timer);
     if (this.state.playing) {
       this.course++;
@@ -289,32 +321,71 @@ export class Story {
     }
   }
 
+  /** Shows the present milestone as it is in the end, without the way to it. */
+  settle(): void {
+    clearTimeout(this.motionTimer);
+    const { shown } = this.state;
+    if (shown?.motion) {
+      this.set({ shown: { ...shown, motion: null } });
+    }
+  }
+
+  /** Nothing goes on by itself, and nothing is on its way. Also for a page that nobody sees. */
+  rest(): void {
+    this.pause();
+    this.settle();
+  }
+
+  /** The part of a milestone that has been shown already stays the same part of it. */
   setSpeed(speed: Speed): void {
+    this.read = { share: this.shareRead(), at: performance.now() };
     this.set({ speed });
+    this.forgetMotion();
     if (this.state.playing && this.state.wanted === null && !this.state.working) {
       this.schedule();
     }
+  }
+
+  private shareRead(): number {
+    const { share, at } = this.read;
+    const passed = ((performance.now() - at) * this.state.speed) / MILLIS_PER_MILESTONE;
+    return Math.min(1, share + passed);
   }
 
   private schedule(): void {
     clearTimeout(this.timer);
     this.timer = setTimeout(
       () => void this.forward(true),
-      MILLIS_PER_MILESTONE / this.state.speed,
+      ((1 - this.shareRead()) * MILLIS_PER_MILESTONE) / this.state.speed,
     );
+  }
+
+  private work(working: boolean): void {
+    clearTimeout(this.slowTimer);
+    this.set({ working, slow: false });
+    if (working) {
+      this.slowTimer = setTimeout(() => {
+        this.set({ slow: true });
+      }, MILLIS_UNTIL_SLOW);
+    }
   }
 
   /** Replaces the run with a new one, which plays the story again from the start. */
   restart(): Promise<void> {
-    return this.attempt(() => this.replaceRun());
+    // A second click must not make a second run, which nobody would look at.
+    this.restarting ??= this.attempt(() => this.replaceRun()).finally(() => {
+      this.restarting = null;
+    });
+    return this.restarting;
   }
 
   private async replaceRun(): Promise<void> {
     const old = this.state.run?.id ?? this.memory.read();
-    const before = this.state;
     const epoch = ++this.epoch;
-    this.pause();
-    this.set({ working: true, wanted: null });
+    this.rest();
+    const before = this.state;
+    this.set({ wanted: null });
+    this.work(true);
     try {
       const run = await this.memory.exclusively(async () => {
         const fresh = old === null ? await this.api.create() : await this.replacementFor(old);
@@ -327,7 +398,8 @@ export class Story {
     } catch (error) {
       if (epoch === this.epoch) {
         // The old run is still there unless the server has said otherwise.
-        this.set({ ...before, working: false, playing: false, wanted: null });
+        this.work(false);
+        this.set({ ...before, working: false, slow: false, playing: false, wanted: null });
       }
       throw error;
     }
@@ -363,6 +435,7 @@ export class Story {
   private startOver(): number {
     clearTimeout(this.timer);
     clearTimeout(this.motionTimer);
+    clearTimeout(this.slowTimer);
     this.scenes.clear();
     this.course++;
     this.request++;
@@ -401,12 +474,19 @@ export class Story {
       }
       const earlier = this.state.shown;
       this.set({
-        shown: { milestone, perspective, scene, motion: motionFrom(earlier, milestone, scene) },
+        shown: {
+          milestone,
+          perspective,
+          scene,
+          motion: this.still() ? null : motionFrom(earlier, milestone, scene),
+          played: byPlayback,
+        },
         problem: null,
         notice: earlier !== null && earlier.milestone !== milestone ? null : this.state.notice,
       });
+      this.read = { share: 0, at: performance.now() };
       this.forgetMotion();
-      this.afterShowing(milestone);
+      this.afterShowing(milestone, perspective);
     } finally {
       if (request === this.request) {
         this.set({ wanted: null });
@@ -422,27 +502,30 @@ export class Story {
     clearTimeout(this.motionTimer);
     const motion = this.state.shown?.motion;
     if (motion) {
-      this.motionTimer = setTimeout(() => {
-        const { shown } = this.state;
-        if (shown?.motion === motion) {
-          this.set({ shown: { ...shown, motion: null } });
-        }
-      }, motion.end + 100);
+      this.motionTimer = setTimeout(
+        () => {
+          this.settle();
+        },
+        motion.end / motionRate(this.state.speed) + 100,
+      );
     }
   }
 
-  /** Playback waits where the visitor is asked something, and ends with the story. */
-  private afterShowing(milestone: number): void {
+  /**
+   * Playback waits where the visitor is asked something, and ends with the story. Only the observer is
+   * asked. To stop for a scanner as well would tell it that something has happened somewhere else.
+   */
+  private afterShowing(milestone: number, perspective: Perspective): void {
     if (!this.state.playing) {
       return;
     }
     const { milestones, unmet } = this.state;
     if (
-      milestones[milestone - 1]?.decision === true ||
+      (perspective === 'observer' && milestones[milestone - 1]?.decision === true) ||
       milestone === milestones.length ||
       unmet.length > 0
     ) {
-      this.pause();
+      this.stop();
     } else {
       this.schedule();
     }

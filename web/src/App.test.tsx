@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -12,6 +12,14 @@ describe('the page', () => {
   let story: Story;
   const user = userEvent.setup();
   const button = (name: string | RegExp) => screen.getByRole('button', { name });
+  /** Once it takes a press. Until then it could be meant for the button that was there before. */
+  const steady = async (name: string | RegExp) => {
+    const found = await screen.findByRole('button', { name }, { timeout: 3_000 });
+    await waitFor(() => {
+      expect(found.dataset['fresh']).toBe('false');
+    });
+    return found;
+  };
   const open = async () => {
     void story.open();
     render(
@@ -46,12 +54,14 @@ describe('the page', () => {
       await user.click(button('Next'));
     }
     await screen.findByText('Should A reopen Blue 02?');
-    const keep = button(/Keep A locked/);
+    // Not before the loss is there to be seen.
+    expect(screen.queryByRole('button', { name: /Keep A locked/ })).toBeNull();
+    const keep = await steady(/Keep A locked/);
     await user.click(keep);
     expect(await screen.findByText(/^Right\./)).toBeTruthy();
     expect(document.activeElement).toBe(button('Try the copied 145'));
     expect(server.count('advance')).toBe(5);
-    await user.click(button('Try the copied 145'));
+    await user.click(await steady('Try the copied 145'));
     await screen.findByText('Ticket 145 is refused');
   });
 
@@ -70,6 +80,24 @@ describe('the page', () => {
     expect(text).not.toMatch(/lost|delivered/i);
   });
 
+  it('offers nothing that belongs to a result which is not there yet', async () => {
+    await open();
+    for (let i = 1; i < 5; i++) {
+      await user.click(button('Next'));
+    }
+    expect(screen.queryByRole('button', { name: /Keep A locked|What if/ })).toBeNull();
+    const main = button('Show the result');
+    main.focus();
+    // The second press means the button that was there, and not the one that is there now.
+    await user.keyboard('{Enter}{Enter}');
+    expect(button(/Keep A locked/)).toBe(main);
+    expect(document.activeElement).toBe(main);
+    expect(button('What if I reopen A?')).toBeTruthy();
+    expect(screen.queryByText(/^Right\./)).toBeNull();
+    expect(server.count('advance')).toBe(5);
+    expect(screen.getByText('Step 5 of 9')).toBeTruthy();
+  });
+
   it('leaves the question open until it is answered, also when it is passed over', async () => {
     await open();
     for (let i = 1; i < 6; i++) {
@@ -78,7 +106,7 @@ describe('the page', () => {
     await user.click(button('Back'));
     await screen.findByText('Should A reopen Blue 02?');
     expect(screen.queryByText(/^Right\./)).toBeNull();
-    await user.click(button(/Keep A locked/));
+    await user.click(await steady(/Keep A locked/));
     expect(await screen.findByText(/^Right\./)).toBeTruthy();
     expect(server.count('advance')).toBe(6);
   });
@@ -104,7 +132,7 @@ describe('the page', () => {
     await screen.findByText('Playing 1 of 9 · recorded');
     expect(server.count('advance')).toBe(9);
     await user.click(button(/^Step 9: ?Synced$/));
-    await user.click(await screen.findByRole('button', { name: 'Start a new run' }));
+    await user.click(await steady('Start a new run'));
     await screen.findByText('Step 1 of 9');
     expect(server.count('reset')).toBe(1);
   });

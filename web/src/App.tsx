@@ -11,8 +11,9 @@ import { StoryPanel } from './components/StoryPanel.tsx';
 import { Timeline } from './components/Timeline.tsx';
 import { earlier } from './motion/layers.tsx';
 import { turnOf } from './motion/plan.ts';
+import { useRate } from './motion/useRate.ts';
 import type { Scene } from './story/scenes.ts';
-import type { Shown, Story } from './story/store.ts';
+import { type Shown, type Story, motionRate } from './story/store.ts';
 import { type ScannerCard, scannerCard } from './text/cards.ts';
 import { type Exchange, exchanges, nothingBetween } from './text/exchange.ts';
 import { panelText } from './text/panel.ts';
@@ -21,7 +22,9 @@ import { summary } from './text/summary.ts';
 export function App({ story }: { story: Story }) {
   const state = useSyncExternalStore(story.subscribe, story.getState);
   const dialog = useRef<HTMLDialogElement>(null);
+  const picture = useRef<HTMLDivElement>(null);
   const { shown, wanted, milestones, ends, problem, notice } = state;
+  useRate(picture, shown?.motion ?? null, motionRate(state.speed));
 
   return (
     <>
@@ -52,7 +55,7 @@ export function App({ story }: { story: Story }) {
             }}
           />
         )}
-        <div className={styles.grid}>
+        <div className={styles.grid} ref={picture}>
           <Board
             perspective={shown?.perspective ?? null}
             pending={wanted?.perspective ?? null}
@@ -76,6 +79,7 @@ export function App({ story }: { story: Story }) {
           )}
           current={shown?.milestone ?? 0}
           recorded={ends.length}
+          presenting={(shown?.motion ?? null) !== null}
           playing={state.playing}
           speed={state.speed}
           onPlay={() => {

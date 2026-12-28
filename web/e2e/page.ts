@@ -52,9 +52,37 @@ export class Demo {
   readonly panel: Locator;
   readonly replay: Locator;
 
+  /** Whether the test moves the clock of the page. */
+  private frozen = false;
+
+  /** Stops the page's own timers. From here on the test says when time passes. */
+  async stopClock(): Promise<void> {
+    this.frozen = true;
+    await this.page.clock.pauseAt(new Date(Date.now() + 3_600_000));
+  }
+
+  /** Waits until the main button takes a press, for tests that use the keyboard themselves. */
+  async steady(name: string): Promise<Locator> {
+    const target = this.button(name);
+    await expect(target).toBeVisible();
+    if (this.frozen) {
+      await this.page.clock.runFor(400);
+    }
+    await expect(target).toHaveAttribute('data-fresh', 'false');
+    return target;
+  }
+
   /** Uses a button, with the mouse where that can be tested. */
-  async press(button: string | Locator): Promise<void> {
-    const target = typeof button === 'string' ? this.button(button) : button;
+  async press(button: string | RegExp | Locator): Promise<void> {
+    const target =
+      typeof button === 'string' || button instanceof RegExp ? this.button(button) : button;
+    // A button that has just become another one waits for a moment. People are never that quick.
+    if ((await target.getAttribute('data-fresh')) === 'true') {
+      if (this.frozen) {
+        await this.page.clock.runFor(400);
+      }
+      await expect(target).toHaveAttribute('data-fresh', 'false');
+    }
     await (this.mouse ? target.click() : target.press('Enter'));
   }
 
@@ -86,6 +114,16 @@ export class Demo {
     await expect(this.button(perspective)).toHaveAttribute('aria-pressed', 'true');
   }
 
+  /** Removes the run of this test, so that no simulator fills up with them. */
+  async leave(): Promise<void> {
+    const run = await this.run().catch(() => '');
+    if (run !== '') {
+      const response = await this.page.context().request.delete(`/v1/demo/runs/${run}`);
+      // It may be gone already, if that was the test.
+      expect([204, 404, 410]).toContain(response.status());
+    }
+  }
+
   /** Asks the server itself, with this browser's session. */
   async ask(path: string): Promise<unknown> {
     const run = await this.run();
@@ -105,6 +143,7 @@ export const test = base.extend<{ demo: Demo }>({
   demo: async ({ page, browserName }, use) => {
     const demo = new Demo(page, browserName !== 'webkit');
     await use(demo);
+    await demo.leave();
     expect(demo.complaints, 'what the browser complained about').toEqual([]);
   },
 });

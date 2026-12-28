@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TraceEntry } from '../api/types.ts';
 import type { Scene } from '../story/scenes.ts';
+import { MILLIS_PER_MILESTONE, SPEEDS, motionRate } from '../story/store.ts';
 import { examples } from '../test/examples.ts';
 import { type Plan, motionTo, plan, turnOf } from './plan.ts';
 
@@ -184,6 +185,18 @@ describe('for the observer', () => {
         .forEach(({ kind, scanner: name }) => {
           expect(turnOf(plan(scene), `${kind} ${name ?? ''}`), kind).not.toBeNull();
         });
+    });
+  });
+});
+
+describe('time', () => {
+  it('is always enough to see everything before playback goes on, and never more than five seconds', () => {
+    Object.values(SEEN).forEach((scene) => {
+      SPEEDS.forEach((speed) => {
+        const takes = plan(scene).end / motionRate(speed);
+        expect(takes).toBeLessThan(MILLIS_PER_MILESTONE / speed);
+        expect(takes).toBeLessThan(5_000);
+      });
     });
   });
 });

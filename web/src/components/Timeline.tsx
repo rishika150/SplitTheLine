@@ -8,6 +8,8 @@ interface Props {
   readonly current: number;
   /** How many milestones have been played. */
   readonly recorded: number;
+  /** Whether the current one is still being shown, and not all there yet. */
+  readonly presenting: boolean;
   readonly playing: boolean;
   readonly speed: Speed;
   readonly onPlay: () => void;
@@ -19,7 +21,7 @@ interface Props {
 }
 
 export function Timeline(props: Props) {
-  const { names, current, recorded, playing, speed } = props;
+  const { names, current, recorded, presenting, playing, speed } = props;
   const atEnd = names.length > 0 && current === names.length;
   return (
     <section className={styles.timeline} aria-label="Event replay">
@@ -30,38 +32,46 @@ export function Timeline(props: Props) {
             `${playing ? 'Playing' : 'Step'} ${current} of ${names.length}` +
               (current < recorded ? ' · recorded' : '')}
         </span>
-        <button
-          type="button"
-          className={styles.play}
-          onClick={playing ? props.onPause : props.onPlay}
-        >
-          <Icon name={playing ? 'pause' : atEnd ? 'restart' : 'play'} size={14} />
-          {playing ? 'Pause' : atEnd ? 'Watch again' : 'Play'}
-        </button>
-        <select
-          aria-label="Playback speed"
-          value={speed}
-          onChange={(event) => {
-            const chosen = SPEEDS.find((option) => String(option) === event.target.value);
-            if (chosen !== undefined) {
-              props.onSpeed(chosen);
-            }
-          }}
-        >
-          {SPEEDS.map((option) => (
-            <option key={option} value={option}>
-              {option}×
-            </option>
-          ))}
-        </select>
-        <button type="button" aria-disabled={current <= 1} onClick={props.onBack}>
-          <Icon name="backward" size={14} />
-          Back
-        </button>
-        <button type="button" aria-disabled={atEnd} onClick={props.onNext}>
-          Next
-          <Icon name="forward" size={14} />
-        </button>
+        {/* On small screens these stay at the bottom, in reach while the scanners are in view. */}
+        <div className={styles.controls} role="group" aria-label="Playback">
+          <button
+            type="button"
+            className={styles.play}
+            onClick={playing ? props.onPause : props.onPlay}
+          >
+            <Icon name={playing ? 'pause' : atEnd ? 'restart' : 'play'} size={14} />
+            {playing ? 'Pause' : atEnd ? 'Watch again' : 'Play'}
+          </button>
+          <select
+            aria-label="Playback speed"
+            value={speed}
+            onChange={(event) => {
+              const chosen = SPEEDS.find((option) => String(option) === event.target.value);
+              if (chosen !== undefined) {
+                props.onSpeed(chosen);
+              }
+            }}
+          >
+            {SPEEDS.map((option) => (
+              <option key={option} value={option}>
+                {option}×
+              </option>
+            ))}
+          </select>
+          <button type="button" aria-disabled={current <= 1} onClick={props.onBack}>
+            <Icon name="backward" size={14} />
+            <span className={styles.word}>Back</span>
+          </button>
+          {names.length > 0 && (
+            <span className={styles.count} aria-hidden="true">
+              {current}/{names.length}
+            </span>
+          )}
+          <button type="button" aria-disabled={atEnd} onClick={props.onNext}>
+            <span className={styles.word}>Next</span>
+            <Icon name="forward" size={14} />
+          </button>
+        </div>
       </div>
       <ol className={styles.track}>
         {names.map((name, index) => {
@@ -80,6 +90,7 @@ export function Timeline(props: Props) {
                         ? 'recorded'
                         : 'ahead'
                 }
+                data-presenting={number === current && presenting}
                 aria-current={number === current ? 'step' : undefined}
                 aria-disabled={!reached}
                 onClick={() => {

@@ -87,6 +87,11 @@
   font-size: 14px;
 }
 
+/* As high as the button that will be there. */
+.place {
+  min-height: 46px;
+}
+
 .actions svg {
   margin-left: 6px;
   vertical-align: -2px;
@@ -126,11 +131,13 @@
   }
 
   .actions {
-    flex-flow: row wrap;
+    display: grid;
+    grid-template-columns: 1fr;
   }
 
-  .actions button {
-    flex: auto;
+  /* Next to each other, so that the first one is where it always is. */
+  .actions[data-two='true'] {
+    grid-template-columns: 5fr 4fr;
   }
 }
 

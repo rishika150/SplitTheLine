@@ -23,26 +23,36 @@ interface Props {
   readonly results?: ReactNode;
   /** What the server had before it had what the body says. Null if the body is about something else. */
   readonly evidence: readonly Until<{ text: string }>[] | null;
+  /** The main button has just become another one. */
+  readonly fresh: boolean;
   readonly primary: PanelAction | null;
   readonly secondary: PanelAction | null;
   /** The server is at work. The button stays where it is, so that focus does too. */
   readonly working: boolean;
+  readonly slow: boolean;
+  /** Keeps the place of a second button that is not there yet, so that the first one stays in its own. */
+  readonly reserved: boolean;
 }
 
 export function DecisionPanel(props: Props) {
-  const { text, before, motion, results, evidence, primary, secondary, working } = props;
+  const { text, before, motion, results, evidence, primary, secondary, fresh } = props;
+  const { working, slow, reserved } = props;
   const { past, since } = layers(text, before, ({ title, body }) => `${title} ${body}`);
   return (
     <section className={styles.panel} aria-label="What is happening" data-panel="">
       {/* Another text is another element, so that nothing old moves on in it. */}
       <div key={`${text.label} ${text.title} ${text.body}`}>
-        <Changing
-          as="p"
-          now={text}
-          before={before}
-          text={({ label }) => label}
-          look={() => ({ className: styles.label })}
-        />
+        {slow ? (
+          <p className={styles.label}>Asking the simulator</p>
+        ) : (
+          <Changing
+            as="p"
+            now={text}
+            before={before}
+            text={({ label }) => label}
+            look={() => ({ className: styles.label })}
+          />
+        )}
         <div className={motions.changing}>
           {past.map((one) => (
             // One block, because its title can have more or fewer lines than the present one.
@@ -81,18 +91,26 @@ export function DecisionPanel(props: Props) {
           </div>
         )}
       </div>
-      <div className={styles.actions}>
+      <div className={styles.actions} data-two={reserved}>
         {primary !== null && (
           <button
             type="button"
             className={styles.primary}
             aria-disabled={working}
+            data-fresh={fresh}
+            // A key that is held down has been pressed once.
+            onKeyDown={(event) => {
+              if (event.repeat) {
+                event.preventDefault();
+              }
+            }}
             onClick={primary.onClick}
           >
             {whole(primary.label)}
             {primary.forward === true && <Icon name="forward" size={14} />}
           </button>
         )}
+        {reserved && secondary === null && <span className={styles.place} />}
         {secondary !== null && (
           <button type="button" onClick={secondary.onClick}>
             {secondary.label}
