@@ -21,9 +21,9 @@ import splittheline.core.FinalHead;
 import splittheline.core.JournalEntry;
 import splittheline.core.Ticket;
 import splittheline.simulator.view.GroupAuthority;
+import splittheline.simulator.view.LocalEntry;
 import splittheline.simulator.view.ScannerView;
 import splittheline.simulator.view.ServerView;
-import splittheline.simulator.view.TraceEntry;
 
 /** Who can know what. Each view is compared with what its owner has really been given. */
 class PerspectiveTest {
@@ -84,7 +84,7 @@ class PerspectiveTest {
     }
 
     private static List<Object> withoutDigests(ScannerView view) {
-        return List.of(view.step(), view.groups(), view.others(), view.toShow(), view.answers(),
+        return List.of(view.groups(), view.others(), view.toShow(), view.answers(),
                 view.requestsRead(), view.journal().stream().map(line ->
                         line.sequence() + " " + line.kind() + " " + line.group()).toList());
     }
@@ -102,10 +102,28 @@ class PerspectiveTest {
         world.perform(new Action.Drop(world.newest(Message.Type.RECEIPT)));
         world.perform(new Action.PowerOff("C"));
 
-        assertEquals(atStep(before, 0), atStep(world.scanner("A"), 0));
+        assertEquals(before, world.scanner("A"));
         assertEquals(server.admissions(), world.server().admissions());
         assertEquals(server.transfers(), world.server().transfers());
         assertEquals(server.events(), world.server().events());
+    }
+
+    /** The person at the controls may ask what is new. The answer is a number, and no step is in the view. */
+    @Test
+    void whatIsNewIsCountedForWhoeverAsks() {
+        int now = world.simulation.latest().step();
+        world.scan("A", 146);
+        world.scan("E", 146);
+
+        assertEquals(1, world.projection().scanner(World.id("A"), now).recent());
+        assertEquals(0, world.projection().scanner(World.id("A"), now + 1).recent());
+        assertEquals(1, world.projection().scannerTrace(World.id("E"), now).recent());
+        assertEquals(0, world.projection().server(now).recent());
+        world.perform(new Action.Restart("A"));
+        assertEquals(1, world.projection().scanner(World.id("A"), now).recent(),
+                "it has forgotten the rest");
+        assertEquals(world.scanner("A").answers(),
+                world.projection().scanner(World.id("A"), now).answers());
     }
 
     @Test
@@ -157,20 +175,19 @@ class PerspectiveTest {
 
         assertFalse(kinds(world.scanner("A").answers()).contains("SCAN_REJECTED"),
                 "a restart forgets what was not written down");
-        assertFalse(kinds(world.projection().scannerEvents(World.id("A")))
+        assertFalse(kinds(world.projection().scannerTrace(World.id("A"), -1).events())
                 .contains("SCAN_REJECTED"));
-        assertTrue(kinds(world.projection().scannerEvents(World.id("A")))
+        assertTrue(kinds(world.projection().scannerTrace(World.id("A"), -1).events())
                 .contains("SCAN_ADMITTED"));
         assertEquals(2, world.observer().rejected().size(), "the observer remembers");
     }
 
     @Test
     void localEventsAreNumberedWithoutGaps() {
-        for (List<TraceEntry> events : List.of(world.projection().scannerEvents(World.id("A")),
-                world.projection().scannerEvents(World.id("E")), world.server().events())) {
+        for (List<LocalEntry> events : List.of(world.projection().scannerTrace(World.id("A"), -1).events(),
+                world.projection().scannerTrace(World.id("E"), -1).events(), world.server().events())) {
             for (int i = 0; i < events.size(); i++) {
                 assertEquals(i + 1, events.get(i).sequence());
-                assertNull(events.get(i).message(), "message IDs count other messages too");
                 assertTrue(events.get(i).causedBy() == null || events.get(i).causedBy() <= i);
             }
         }
@@ -339,13 +356,6 @@ class PerspectiveTest {
         assertEquals(4, e.journal().size());
     }
 
-    private static ScannerView atStep(ScannerView view, int step) {
-        return new ScannerView(view.perspective(), step, view.name(), view.role(),
-                view.simulatedBattery(), view.available(), view.connected(), view.phase(),
-                view.event(), view.groups(), view.lastAdmission(), view.others(), view.toShow(), view.requestsRead(),
-                view.answers(), view.journal());
-    }
-
     private static GroupAuthority group(ScannerView view, String label) {
         return view.groups().stream().filter(group -> group.label().equals(label))
                 .findFirst().orElseThrow();
@@ -361,7 +371,7 @@ class PerspectiveTest {
                 .findFirst().orElseThrow();
     }
 
-    private static List<String> kinds(List<TraceEntry> events) {
-        return events.stream().map(TraceEntry::kind).toList();
+    private static List<String> kinds(List<LocalEntry> events) {
+        return events.stream().map(LocalEntry::kind).toList();
     }
 }

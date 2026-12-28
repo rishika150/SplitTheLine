@@ -1,4 +1,4 @@
-import type { GroupAuthority, TraceEntry } from '../api/types.ts';
+import type { GroupAuthority, LocalEntry } from '../api/types.ts';
 
 /** The group that the story is about. Everything said about a scanner's authority names its group. */
 export const STORY_GROUP = 'Blue 02';
@@ -34,7 +34,7 @@ export interface ScanResult {
  * What a scanner answered to tickets, and whether it was restarted, in the order in which it happened.
  * Only an admission that was written down counts as one.
  */
-export function scanResults(events: readonly TraceEntry[], scanner: string): ScanResult[] {
+export function scanResults(events: readonly LocalEntry[], scanner: string): ScanResult[] {
   return events
     .filter((event) => event.scanner === scanner)
     .flatMap(({ kind, ticket, outcome, journalSequence }): ScanResult[] => {

@@ -1,13 +1,13 @@
 package splittheline.simulator.view;
 
 /**
- * One event, as far as the chosen perspective could notice it.
+ * One event as the observer sees it.
  *
- * @param sequence position in this perspective's own list, from 1
- * @param message ID of the message concerned. Only the observer sees it.
+ * @param sequence position among all events, from 1
+ * @param message ID of the message concerned
  * @param other the other scanner concerned
  * @param outcome what the scanner's engine answered
- * @param causedBy sequence of the event that led to this one, if this perspective saw that too
+ * @param causedBy sequence of the event that led to this one
  * @param before the scanner's own record of the group before, and {@code after} afterwards
  * @param journalSequence the scanner's durable entry for this. Null if it kept none.
  */

@@ -26,7 +26,6 @@ import splittheline.simulator.view.CommandView;
 import splittheline.simulator.view.ReplayView;
 import splittheline.simulator.view.RunView;
 import splittheline.simulator.view.StepView;
-import splittheline.simulator.view.TraceView;
 
 /** The public demonstration over HTTP. Everything it does is done by {@link Runs}. */
 @RestController
@@ -131,23 +130,30 @@ class DemoController {
         return new Steps(find(run, request).steps());
     }
 
-    /** Each perspective has a type of its own, so that none can contain another one's fields. */
+    /**
+     * Each perspective has a type of its own, so that none can contain another one's fields.
+     *
+     * @param since a step of the run. Scanners and the server have no step numbers, so the answer says how
+     *     much of what they noticed is newer.
+     */
     @GetMapping("/{run}/views/{perspective}")
     Object view(@PathVariable String run, @PathVariable String perspective,
-            @RequestParam(required = false) Integer step, HttpServletRequest request) {
+            @RequestParam(required = false) Integer step,
+            @RequestParam(defaultValue = "-1") int since, HttpServletRequest request) {
         Run found = find(run, request);
         return switch (perspective) {
             case OBSERVER -> found.observer(step);
-            case SERVER -> found.server(step);
-            default -> found.scanner(perspective, step);
+            case SERVER -> found.server(step, since);
+            default -> found.scanner(perspective, step, since);
         };
     }
 
     @GetMapping("/{run}/trace")
-    TraceView trace(@PathVariable String run,
+    Object trace(@PathVariable String run,
             @RequestParam(defaultValue = OBSERVER) String perspective,
             @RequestParam(required = false) Integer step,
-            @RequestParam(required = false) Integer after, HttpServletRequest request) {
+            @RequestParam(required = false) Integer after,
+            @RequestParam(defaultValue = "-1") int since, HttpServletRequest request) {
         Run found = find(run, request);
         if (perspective.equals(OBSERVER)) {
             return found.observerTrace(step, after == null ? 0 : after);
@@ -156,7 +162,7 @@ class DemoController {
             throw invalid("only the observer's events can be read in parts");
         }
         return perspective.equals(SERVER)
-                ? found.serverTrace(step) : found.scannerTrace(perspective, step);
+                ? found.serverTrace(step, since) : found.scannerTrace(perspective, step, since);
     }
 
     @PostMapping("/{run}/replay")

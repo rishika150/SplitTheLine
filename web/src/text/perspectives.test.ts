@@ -8,7 +8,6 @@ import { admissionResult, scannerSays, serverHas, serverSays, told } from './nar
 import { summary } from './summary.ts';
 import { refusal, scanResults } from './words.ts';
 
-const AFTER = 9;
 const observer: Scene = {
   kind: 'observer',
   view: examples.observer,
@@ -18,12 +17,12 @@ const observer: Scene = {
 const a: Scene = {
   kind: 'scanner',
   view: examples.scannerA,
-  events: examples.scannerA.answers.filter(({ step }) => step > AFTER),
+  events: [], // Nothing reached A in this milestone.
 };
 const e: Scene = {
   kind: 'scanner',
   view: examples.scannerE,
-  events: examples.scannerE.answers.filter(({ step }) => step > AFTER),
+  events: examples.scannerE.answers.slice(-1), // It has shown its receipt.
 };
 const server: Scene = { kind: 'server', view: examples.server, events: [], partial: null };
 

@@ -4,15 +4,13 @@
   "status" : 200,
   "response" : {
     "perspective" : "A",
-    "step" : 10,
+    "recent" : 7,
     "events" : [ {
       "sequence" : 1,
-      "step" : 0,
       "kind" : "SCANNER_ENROLLED",
       "scanner" : "A",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "ENROLLED",
       "reason" : null,
@@ -22,12 +20,10 @@
       "journalSequence" : 1
     }, {
       "sequence" : 2,
-      "step" : 1,
       "kind" : "EVENT_OPENED",
       "scanner" : "A",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "OPENED",
       "reason" : null,
@@ -37,12 +33,10 @@
       "journalSequence" : 2
     }, {
       "sequence" : 3,
-      "step" : 2,
       "kind" : "CONNECTION_LOST",
       "scanner" : "A",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : null,
       "reason" : null,
@@ -52,12 +46,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 4,
-      "step" : 4,
       "kind" : "SCAN_ADMITTED",
       "scanner" : "A",
       "group" : "Blue 02",
       "ticket" : 145,
-      "message" : null,
       "other" : null,
       "outcome" : "ADMITTED",
       "reason" : null,
@@ -67,12 +59,10 @@
       "journalSequence" : 3
     }, {
       "sequence" : 5,
-      "step" : 7,
       "kind" : "REQUEST_READ",
       "scanner" : "A",
       "group" : "Blue 02",
       "ticket" : null,
-      "message" : null,
       "other" : "E",
       "outcome" : null,
       "reason" : null,
@@ -82,12 +72,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 6,
-      "step" : 8,
       "kind" : "GRANT_COMMITTED",
       "scanner" : "A",
       "group" : "Blue 02",
       "ticket" : null,
-      "message" : null,
       "other" : "E",
       "outcome" : "EXPORTED",
       "reason" : null,
@@ -97,12 +85,10 @@
       "journalSequence" : 4
     }, {
       "sequence" : 7,
-      "step" : 9,
       "kind" : "MESSAGE_PRESENTED",
       "scanner" : "A",
       "group" : "Blue 02",
       "ticket" : null,
-      "message" : null,
       "other" : "E",
       "outcome" : null,
       "reason" : "GRANT",

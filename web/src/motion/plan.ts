@@ -1,4 +1,4 @@
-import type { TraceEntry } from '../api/types.ts';
+import type { LocalEntry } from '../api/types.ts';
 import type { Scene } from '../story/scenes.ts';
 
 /** How long each kind of movement takes, in milliseconds. */
@@ -78,8 +78,8 @@ export function turnOf(motion: Plan | null, ...of: readonly string[]): number | 
 /** For a claim that depends on something the plan does not know. By then everything has turned. */
 export const lastTurn = ({ turns }: Plan): number => Math.max(0, ...turns.map(({ at }) => at));
 
-/** An event without the number of its step. Gaps in those numbers show that somebody else did something. */
-export type Happening = Omit<TraceEntry, 'step'>;
+/** An event as anybody may have it. Only the observer knows which code it is about. */
+export type Happening = LocalEntry & { readonly message?: string | null };
 
 /** Codes from A to E are in the upper row, and codes from E to A in the lower one. */
 const rowTo = (receiver: string | null): Row => (receiver === 'E' ? 'upper' : 'lower');

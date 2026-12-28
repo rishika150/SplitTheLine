@@ -1,4 +1,4 @@
-import type { GroupAuthority, ObserverView, ServerView, TraceEntry } from '../api/types.ts';
+import type { GroupAuthority, LocalEntry, ObserverView, ServerView } from '../api/types.ts';
 import type { Scene } from '../story/scenes.ts';
 import { STORY_GROUP, type ScanResult, count, named, scanResults, sentence } from './words.ts';
 
@@ -49,7 +49,7 @@ export function scannerCard(scene: Scene, name: string): ScannerCard {
   }
 }
 
-function knownCard(scanner: Known, events: readonly TraceEntry[]): ScannerCard {
+function knownCard(scanner: Known, events: readonly LocalEntry[]): ScannerCard {
   const group = named(scanner.groups, STORY_GROUP);
   const scans = scanResults(events, scanner.name);
   const admitted = scans.filter(({ tone }) => tone === 'admitted').map(({ ticket }) => ticket);

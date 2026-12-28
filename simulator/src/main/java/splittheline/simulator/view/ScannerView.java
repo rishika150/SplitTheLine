@@ -13,13 +13,15 @@ import java.util.List;
  * @param toShow messages that it still offers
  * @param requestsRead how many requests it has read and could still answer
  * @param answers what it has answered since it was started. A restart forgets this.
+ * @param recent how many of the last answers are newer than the step that the request names. It is an
+ *     answer to the person running the simulation, and not something that the scanner knows.
  * @param journal its durable record
  */
 public record ScannerView(
-        String perspective, int step, String name, String role, Integer simulatedBattery,
+        String perspective, String name, String role, Integer simulatedBattery,
         boolean available, boolean connected, String phase, EventView event, List<GroupAuthority> groups,
         Long lastAdmission, List<Other> others, List<Offer> toShow, int requestsRead,
-        List<TraceEntry> answers, List<JournalLine> journal) {
+        List<LocalEntry> answers, int recent, List<JournalLine> journal) {
 
     public record Other(String name, String role, List<Fact> known) {}
 

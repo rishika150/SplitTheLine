@@ -25,6 +25,8 @@ import splittheline.simulator.StepRecord.Observed;
 import splittheline.simulator.TraceEvent.Kind;
 import splittheline.simulator.view.EventView;
 import splittheline.simulator.view.GroupAuthority;
+import splittheline.simulator.view.LocalEntry;
+import splittheline.simulator.view.LocalTraceView;
 import splittheline.simulator.view.ObserverView;
 import splittheline.simulator.view.ScannerView;
 import splittheline.simulator.view.ServerView;
@@ -37,6 +39,8 @@ import splittheline.simulator.view.TraceEntry;
  */
 final class Projection {
     static final String OBSERVER = "OBSERVER";
+    /** Everything is newer than this. */
+    static final int BEFORE_ALL = -1;
 
     private final Simulation simulation;
     private final StepRecord record;
@@ -187,6 +191,11 @@ final class Projection {
     }
 
     ScannerView scanner(int id) {
+        return scanner(id, BEFORE_ALL);
+    }
+
+    /** @param since a step. The view says how much of it is newer. */
+    ScannerView scanner(int id, int since) {
         Observed scanner = record.scanners().get(id);
         boolean available = scanner.power() == VirtualScanner.Power.RUNNING;
         List<JournalEntry> journal = journalOf(id);
@@ -198,14 +207,16 @@ final class Projection {
                         SyntheticEvent.nameOf(message.to()))));
             }
         }
-        return new ScannerView(SyntheticEvent.nameOf(id), record.step(),
-                SyntheticEvent.nameOf(id), roleOf(id), SyntheticEvent.simulatedBatteryOf(id),
+        Predicate<TraceEvent> remembered = event ->
+                available && event.sequence() > scanner.startedAfter();
+        return new ScannerView(SyntheticEvent.nameOf(id), SyntheticEvent.nameOf(id), roleOf(id),
+                SyntheticEvent.simulatedBatteryOf(id),
                 available, scanner.connected(),
                 scanner.snapshot().phase().name(), event(), authority(scanner),
                 scanner.snapshot().lastAdmission().orElse(null), others(id, journal), offers,
                 scanner.requestsRead().size(),
-                local(SyntheticEvent.nameOf(id), event ->
-                        available && event.sequence() > scanner.startedAfter()),
+                local(SyntheticEvent.nameOf(id), remembered),
+                recent(SyntheticEvent.nameOf(id), remembered, since),
                 journal.stream().map(this::line).toList());
     }
 
@@ -252,6 +263,11 @@ final class Projection {
     }
 
     ServerView server() {
+        return server(BEFORE_ALL);
+    }
+
+    /** @param since a step. The view says how much of it is newer. */
+    ServerView server(int since) {
         List<ServerView.Evidence> evidence = new ArrayList<>();
         List<String> missing = new ArrayList<>();
         Map<Long, List<String>> admissions = new TreeMap<>();
@@ -287,12 +303,13 @@ final class Projection {
         admissions.forEach((ticket, scanners) -> scanners.forEach(name -> list.add(
                 new ServerView.Admission(ticket,
                         simulation.manifest().groupOfTicket(ticket).label(), name))));
-        return new ServerView(TraceEvent.SERVER, record.step(), event(), evidence,
+        return new ServerView(TraceEvent.SERVER, event(), evidence,
                 new ServerView.Coverage(missing.isEmpty(), missing), list,
                 order.stream().map(transfers::get).toList(),
                 admissions.entrySet().stream().filter(entry -> entry.getValue().size() > 1)
                         .map(Map.Entry::getKey).toList(),
-                "NOT_PERFORMED", serverEvents());
+                "NOT_PERFORMED", events(TraceEvent.SERVER, event -> true, false),
+                recent(TraceEvent.SERVER, event -> true, since));
     }
 
     private ServerView.Transfer transfer(JournalEntry entry, String reporter) {
@@ -312,48 +329,56 @@ final class Projection {
     List<TraceEntry> observerEvents(int after) {
         return simulation.trace().upTo(record.lastEvent()).stream()
                 .filter(event -> event.sequence() > after)
-                .map(event -> entry(event, event.sequence(), event.message(), event.causedBy(),
-                        true)).toList();
+                .map(event -> new TraceEntry(event.sequence(), event.step(), event.kind().name(),
+                        event.scanner(), event.group(), event.ticket(), event.message(),
+                        event.other(), event.outcome(), event.reason(), event.causedBy(),
+                        event.before(), event.after(), event.journalSequence())).toList();
     }
 
     /** What a scanner still has: everything it wrote down, and the rest since it was started. */
-    List<TraceEntry> scannerEvents(int id) {
+    LocalTraceView scannerTrace(int id, int since) {
         Observed scanner = record.scanners().get(id);
         boolean running = scanner.power() == VirtualScanner.Power.RUNNING;
-        return local(SyntheticEvent.nameOf(id), event -> event.journalSequence() != null
-                || running && event.sequence() > scanner.startedAfter());
+        Predicate<TraceEvent> remembered = event -> event.journalSequence() != null
+                || running && event.sequence() > scanner.startedAfter();
+        String name = SyntheticEvent.nameOf(id);
+        return new LocalTraceView(name, recent(name, remembered, since), local(name, remembered));
     }
 
-    List<TraceEntry> serverEvents() {
-        return numbered(TraceEvent.SERVER, event -> true, false);
+    LocalTraceView serverTrace(int since) {
+        ServerView view = server(since);
+        return new LocalTraceView(TraceEvent.SERVER, view.recent(), view.events());
     }
 
-    private List<TraceEntry> local(String viewer, Predicate<TraceEvent> remembered) {
-        return numbered(viewer, remembered, true);
+    private List<LocalEntry> local(String viewer, Predicate<TraceEvent> remembered) {
+        return events(viewer, remembered, true);
+    }
+
+    private List<TraceEvent> noticed(String viewer, Predicate<TraceEvent> remembered) {
+        return simulation.trace().upTo(record.lastEvent()).stream()
+                .filter(event -> event.isSeenBy(viewer) && remembered.test(event)).toList();
+    }
+
+    private int recent(String viewer, Predicate<TraceEvent> remembered, int since) {
+        return (int) noticed(viewer, remembered).stream()
+                .filter(event -> event.step() > since).count();
     }
 
     /** Numbers the events from 1, because gaps would show that something else had happened. */
-    private List<TraceEntry> numbered(
+    private List<LocalEntry> events(
             String viewer, Predicate<TraceEvent> remembered, boolean ownRecords) {
         Map<Integer, Integer> numbers = new HashMap<>();
-        List<TraceEntry> entries = new ArrayList<>();
-        for (TraceEvent event : simulation.trace().upTo(record.lastEvent())) {
-            if (event.isSeenBy(viewer) && remembered.test(event)) {
-                int number = entries.size() + 1;
-                numbers.put(event.sequence(), number);
-                Integer cause = event.causedBy() == null ? null : numbers.get(event.causedBy());
-                entries.add(entry(event, number, null, cause, ownRecords));
-            }
+        List<LocalEntry> entries = new ArrayList<>();
+        for (TraceEvent event : noticed(viewer, remembered)) {
+            int number = entries.size() + 1;
+            numbers.put(event.sequence(), number);
+            entries.add(new LocalEntry(number, event.kind().name(), event.scanner(), event.group(),
+                    event.ticket(), event.other(), event.outcome(), event.reason(),
+                    event.causedBy() == null ? null : numbers.get(event.causedBy()),
+                    ownRecords ? event.before() : null, ownRecords ? event.after() : null,
+                    ownRecords ? event.journalSequence() : null));
         }
         return entries;
-    }
-
-    private static TraceEntry entry(
-            TraceEvent event, int sequence, String message, Integer cause, boolean records) {
-        return new TraceEntry(sequence, event.step(), event.kind().name(), event.scanner(),
-                event.group(), event.ticket(), message, event.other(), event.outcome(),
-                event.reason(), cause, records ? event.before() : null,
-                records ? event.after() : null, records ? event.journalSequence() : null);
     }
 
     private EventView event() {

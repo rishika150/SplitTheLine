@@ -172,7 +172,7 @@ describe('for the observer', () => {
     const all = size(plan(scene));
     events.forEach((event) => {
       const rest = { ...scene, events: events.filter((other) => other !== event) };
-      expect(size(plan(rest)), event.kind).toBeLessThan(all);
+      expect(size(plan(rest as Scene)), event.kind).toBeLessThan(all);
     });
     expect(size(plan({ ...scene, events: [] }))).toBe(0);
   });

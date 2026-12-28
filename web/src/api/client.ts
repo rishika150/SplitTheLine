@@ -1,6 +1,8 @@
 import { type Decoder, DecodeError } from './decode.ts';
 import {
+  type ActionView,
   type CommandView,
+  type LocalEntry,
   type ObserverView,
   type RunView,
   type ScannerView,
@@ -8,10 +10,12 @@ import {
   type TraceEntry,
   apiError,
   commandView,
+  localTraceView,
   observerView,
   runView,
   scannerView,
   serverView,
+  stepsView,
   traceView,
 } from './types.ts';
 
@@ -43,13 +47,14 @@ export interface SimulatorApi {
   /** The same command ID with the same step is carried out once, however often it is sent. */
   advance(run: string, commandId: string, expectedStep: number): Promise<CommandView>;
   observer(run: string, step: number): Promise<ObserverView>;
-  trace(
-    run: string,
-    perspective: 'observer' | 'server',
-    step: number,
-  ): Promise<readonly TraceEntry[]>;
-  scanner(run: string, name: string, step: number): Promise<ScannerView>;
+  trace(run: string, step: number): Promise<readonly TraceEntry[]>;
+  /** @param since the answer says how much of it is newer than this step */
+  scanner(run: string, name: string, step: number, since: number): Promise<ScannerView>;
   server(run: string, step: number): Promise<ServerView>;
+  /** What the server noticed after a step. */
+  serverEvents(run: string, step: number, since: number): Promise<readonly LocalEntry[]>;
+  /** Every action with its step. This is for the controls of the page, and for no perspective. */
+  steps(run: string): Promise<readonly { step: number; action: ActionView }[]>;
   /** A new run in which the same actions as in another one, up to a step, have been carried out. */
   branch(run: string, step: number, requestId: string): Promise<RunView>;
   /** Shows a ticket to a scanner. A refusal by the scanner is an ordinary answer. */
@@ -110,10 +115,18 @@ export const simulatorApi: SimulatorApi = {
   advance: (run, commandId, expectedStep) =>
     request(commandView, at(run, '/guide/advance'), 'POST', { commandId, expectedStep }),
   observer: (run, step) => request(observerView, at(run, `/views/observer?step=${step}`)),
-  trace: async (run, perspective, step) =>
-    (await request(traceView, at(run, `/trace?perspective=${perspective}&step=${step}`))).events,
-  scanner: (run, name, step) =>
-    request(scannerView, at(run, `/views/${encodeURIComponent(name)}?step=${step}`)),
+  trace: async (run, step) =>
+    (await request(traceView, at(run, `/trace?perspective=observer&step=${step}`))).events,
+  scanner: (run, name, step, since) =>
+    request(scannerView, at(run, `/views/${encodeURIComponent(name)}?step=${step}&since=${since}`)),
+  serverEvents: async (run, step, since) => {
+    const { events, recent } = await request(
+      localTraceView,
+      at(run, `/trace?perspective=server&step=${step}&since=${since}`),
+    );
+    return events.slice(events.length - recent);
+  },
+  steps: async (run) => (await request(stepsView, at(run, '/steps'))).steps,
   server: (run, step) => request(serverView, at(run, `/views/server?step=${step}`)),
   branch: (run, step, commandId) =>
     request(runView, '', 'POST', { mode: 'SANDBOX', from: { run, step }, commandId }),

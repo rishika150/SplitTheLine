@@ -70,6 +70,8 @@ class ContractTest extends DemoServerTest {
             collect("scanner", browser.get(run + "/views/" + scanner).json());
         }
         collect("trace", browser.get(run + "/trace").json());
+        collect("localTrace", browser.get(run + "/trace?perspective=A").json());
+        collect("localTrace", browser.get(run + "/trace?perspective=server").json());
         collect("steps", browser.get(run + "/steps").json());
         collect("actions", browser.get(run + "/actions").json());
     }

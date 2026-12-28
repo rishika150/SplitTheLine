@@ -15,6 +15,7 @@ import splittheline.simulator.StepRecord.Observed;
 import splittheline.simulator.view.ActionView;
 import splittheline.simulator.view.ActionsView;
 import splittheline.simulator.view.CommandView;
+import splittheline.simulator.view.LocalTraceView;
 import splittheline.simulator.view.ObserverView;
 import splittheline.simulator.view.RunView;
 import splittheline.simulator.view.ScannerView;
@@ -176,12 +177,14 @@ public final class Run {
         return new Projection(simulation, record).observer(guide(record));
     }
 
-    public synchronized ScannerView scanner(String name, Integer step) {
-        return new Projection(simulation, at(step)).scanner(scannerId(name));
+    /** @param since the view says how much of it is newer than this step */
+    public synchronized ScannerView scanner(String name, Integer step, int since) {
+        return new Projection(simulation, at(step)).scanner(scannerId(name), since);
     }
 
-    public synchronized ServerView server(Integer step) {
-        return new Projection(simulation, at(step)).server();
+    /** @param since the view says how much of it is newer than this step */
+    public synchronized ServerView server(Integer step, int since) {
+        return new Projection(simulation, at(step)).server(since);
     }
 
     /** @param after leaves out the observer's events up to this sequence */
@@ -191,16 +194,12 @@ public final class Run {
                 new Projection(simulation, record).observerEvents(after));
     }
 
-    public synchronized TraceView scannerTrace(String name, Integer step) {
-        StepRecord record = at(step);
-        return new TraceView(name, record.step(),
-                new Projection(simulation, record).scannerEvents(scannerId(name)));
+    public synchronized LocalTraceView scannerTrace(String name, Integer step, int since) {
+        return new Projection(simulation, at(step)).scannerTrace(scannerId(name), since);
     }
 
-    public synchronized TraceView serverTrace(Integer step) {
-        StepRecord record = at(step);
-        return new TraceView(TraceEvent.SERVER, record.step(),
-                new Projection(simulation, record).serverEvents());
+    public synchronized LocalTraceView serverTrace(Integer step, int since) {
+        return new Projection(simulation, at(step)).serverTrace(since);
     }
 
     private ObserverView.Guide guide(StepRecord record) {

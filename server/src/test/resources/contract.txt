@@ -55,6 +55,23 @@ error: object
 error.code: string
 error.message: string
 error.reason: null | string
+localTrace: object
+localTrace.events: array
+localTrace.events[]: object
+localTrace.events[].after: null | string
+localTrace.events[].before: null | string
+localTrace.events[].causedBy: integer | null
+localTrace.events[].group: null | string
+localTrace.events[].journalSequence: integer | null
+localTrace.events[].kind: string
+localTrace.events[].other: null | string
+localTrace.events[].outcome: null | string
+localTrace.events[].reason: null | string
+localTrace.events[].scanner: string
+localTrace.events[].sequence: integer
+localTrace.events[].ticket: integer | null
+localTrace.perspective: string
+localTrace.recent: integer
 observer: object
 observer.assessment: object
 observer.assessment.brokenRules: array
@@ -205,13 +222,11 @@ observer.server.events[].causedBy: null
 observer.server.events[].group: null
 observer.server.events[].journalSequence: null
 observer.server.events[].kind: string
-observer.server.events[].message: null
 observer.server.events[].other: null
 observer.server.events[].outcome: null | string
 observer.server.events[].reason: null | string
 observer.server.events[].scanner: string
 observer.server.events[].sequence: integer
-observer.server.events[].step: integer
 observer.server.events[].ticket: null
 observer.server.evidence: array
 observer.server.evidence[]: object
@@ -220,8 +235,8 @@ observer.server.evidence[].reachable: boolean
 observer.server.evidence[].scanner: string
 observer.server.evidence[].state: string
 observer.server.perspective: string
+observer.server.recent: integer
 observer.server.reconciliation: string
-observer.server.step: integer
 observer.server.transfers: array
 observer.server.transfers[]: object
 observer.server.transfers[].from: string
@@ -276,13 +291,11 @@ scanner.answers[].causedBy: integer | null
 scanner.answers[].group: null | string
 scanner.answers[].journalSequence: integer | null
 scanner.answers[].kind: string
-scanner.answers[].message: null
 scanner.answers[].other: null | string
 scanner.answers[].outcome: null | string
 scanner.answers[].reason: null | string
 scanner.answers[].scanner: string
 scanner.answers[].sequence: integer
-scanner.answers[].step: integer
 scanner.answers[].ticket: integer | null
 scanner.available: boolean
 scanner.connected: boolean
@@ -331,10 +344,10 @@ scanner.others[].name: string
 scanner.others[].role: string
 scanner.perspective: string
 scanner.phase: string
+scanner.recent: integer
 scanner.requestsRead: integer
 scanner.role: string
 scanner.simulatedBattery: integer | null
-scanner.step: integer
 scanner.toShow: array
 scanner.toShow[]: object
 scanner.toShow[].group: string
@@ -373,13 +386,11 @@ server.events[].causedBy: null
 server.events[].group: null
 server.events[].journalSequence: null
 server.events[].kind: string
-server.events[].message: null
 server.events[].other: null
 server.events[].outcome: null | string
 server.events[].reason: null | string
 server.events[].scanner: string
 server.events[].sequence: integer
-server.events[].step: integer
 server.events[].ticket: null
 server.evidence: array
 server.evidence[]: object
@@ -388,8 +399,8 @@ server.evidence[].reachable: boolean
 server.evidence[].scanner: string
 server.evidence[].state: string
 server.perspective: string
+server.recent: integer
 server.reconciliation: string
-server.step: integer
 server.transfers: array
 server.transfers[]: object
 server.transfers[].from: string

@@ -173,7 +173,8 @@ test('incomplete evidence is shown as the server had it, and then as complete', 
   await freeze(demo);
   await demo.press('Next');
   await demo.at(9);
-  const trace = (await demo.ask('/trace?perspective=server')) as {
+  // The server has no step numbers, so this is taken from the observer.
+  const trace = (await demo.ask('/trace?perspective=observer')) as {
     events: { kind: string; step: number; scanner: string }[];
   };
   const first = trace.events.find(({ kind }) => kind === 'EVIDENCE_UPLOADED');

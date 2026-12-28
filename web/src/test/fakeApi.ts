@@ -261,24 +261,37 @@ export class FakeServer implements SimulatorApi {
       };
     });
 
-  trace = (id: string, perspective: string, step: number) =>
-    this.answer(`trace ${perspective} ${step}`, () => {
+  trace = (id: string, step: number) =>
+    this.answer(`trace observer ${step}`, () => {
       const own = this.sandboxes.get(id);
       if (own !== undefined) {
         return own.scans.filter((scan) => scan.step <= step);
       }
-      return step < 10 || perspective === 'server' ? [] : LOSS;
+      return step < 10 ? [] : LOSS;
     });
+
+  steps = (id: string) =>
+    this.answer(`steps ${id}`, () => {
+      const empty = { scanner: null, ticket: null, group: null, from: null, message: null, to: null };
+      return Array.from({ length: 31 }, (_, index) => ({
+        step: index + 1,
+        // The first upload of the real story is its 26th action.
+        action: { ...empty, type: index + 1 >= 26 ? 'UPLOAD' : 'SCAN', actions: null },
+      }));
+    });
+
+  serverEvents = (id: string, step: number, since: number) =>
+    this.answer(`server events ${id} ${step} ${since}`, () => []);
 
 
   scanner = (_: string, name: string, step: number) =>
     this.answer(`scanner ${name} ${step}`, () => ({
       ...(name === 'A' ? examples.scannerA : examples.scannerE),
-      step,
+      recent: 0,
     }));
 
   server = (_: string, step: number) =>
-    this.answer(`server ${step}`, () => ({ ...examples.server, step }));
+    this.answer(`server ${step}`, () => examples.server);
 }
 
 let requests = 0;

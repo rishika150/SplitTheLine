@@ -4,7 +4,6 @@
   "status" : 200,
   "response" : {
     "perspective" : "SERVER",
-    "step" : 10,
     "event" : {
       "name" : "North Lawn Fest",
       "tickets" : 1000,
@@ -111,12 +110,10 @@
     "reconciliation" : "NOT_PERFORMED",
     "events" : [ {
       "sequence" : 1,
-      "step" : 0,
       "kind" : "SCANNER_ENROLLED",
       "scanner" : "A",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "ENROLLED",
       "reason" : null,
@@ -126,12 +123,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 2,
-      "step" : 0,
       "kind" : "SCANNER_ENROLLED",
       "scanner" : "B",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "ENROLLED",
       "reason" : null,
@@ -141,12 +136,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 3,
-      "step" : 0,
       "kind" : "SCANNER_ENROLLED",
       "scanner" : "C",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "ENROLLED",
       "reason" : null,
@@ -156,12 +149,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 4,
-      "step" : 0,
       "kind" : "SCANNER_ENROLLED",
       "scanner" : "D",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "ENROLLED",
       "reason" : null,
@@ -171,12 +162,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 5,
-      "step" : 0,
       "kind" : "SCANNER_ENROLLED",
       "scanner" : "E",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "ENROLLED",
       "reason" : null,
@@ -186,12 +175,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 6,
-      "step" : 0,
       "kind" : "SCANNER_ENROLLED",
       "scanner" : "F",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "ENROLLED",
       "reason" : null,
@@ -201,12 +188,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 7,
-      "step" : 1,
       "kind" : "EVENT_OPENED",
       "scanner" : "A",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "OPENED",
       "reason" : null,
@@ -216,12 +201,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 8,
-      "step" : 1,
       "kind" : "EVENT_OPENED",
       "scanner" : "B",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "OPENED",
       "reason" : null,
@@ -231,12 +214,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 9,
-      "step" : 1,
       "kind" : "EVENT_OPENED",
       "scanner" : "C",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "OPENED",
       "reason" : null,
@@ -246,12 +227,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 10,
-      "step" : 1,
       "kind" : "EVENT_OPENED",
       "scanner" : "D",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "OPENED",
       "reason" : null,
@@ -261,12 +240,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 11,
-      "step" : 1,
       "kind" : "EVENT_OPENED",
       "scanner" : "E",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "OPENED",
       "reason" : null,
@@ -276,12 +253,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 12,
-      "step" : 1,
       "kind" : "EVENT_OPENED",
       "scanner" : "F",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "OPENED",
       "reason" : null,
@@ -291,12 +266,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 13,
-      "step" : 2,
       "kind" : "CONNECTION_LOST",
       "scanner" : "A",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : null,
       "reason" : null,
@@ -306,12 +279,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 14,
-      "step" : 3,
       "kind" : "CONNECTION_LOST",
       "scanner" : "E",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : null,
       "reason" : null,
@@ -319,6 +290,7 @@
       "before" : null,
       "after" : null,
       "journalSequence" : null
-    } ]
+    } ],
+    "recent" : 14
   }
 }

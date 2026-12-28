@@ -281,26 +281,26 @@ class RunTest {
     void lookingBackChangesNothing() {
         Run run = finished();
         ObserverView end = run.observer(null);
-        ScannerView a = run.scanner("A", null);
+        ScannerView a = run.scanner("A", null, -1);
         List<Object> past = new ArrayList<>();
         for (int pass = 0; pass < 2; pass++) {
             List<Object> views = new ArrayList<>();
             for (int step = end.step(); step >= 0; step--) {
                 assertEquals(step, run.observer(step).step());
                 views.add(run.observer(step));
-                views.add(run.scanner("A", step));
-                views.add(run.scanner("E", step));
-                views.add(run.server(step));
+                views.add(run.scanner("A", step, -1));
+                views.add(run.scanner("E", step, -1));
+                views.add(run.server(step, -1));
             }
             assertTrue(past.isEmpty() || past.equals(views), "the past stays as it was");
             past = views;
         }
         assertEquals(end, run.observer(null));
-        assertEquals(a, run.scanner("A", null));
+        assertEquals(a, run.scanner("A", null, -1));
         // Before the first scan, no view can know of ticket 145 or anything later.
         assertFalse(run.observer(3).toString().contains("admittedTickets=[145"));
-        assertEquals("READY", run.scanner("A", 0).phase());
-        assertEquals(1, run.scanner("A", 0).journal().size());
+        assertEquals("READY", run.scanner("A", 0, -1).phase());
+        assertEquals(1, run.scanner("A", 0, -1).journal().size());
         refused(Code.INVALID_REQUEST, () -> run.observer(end.step() + 1));
         refused(Code.INVALID_REQUEST, () -> run.observer(-1));
     }
@@ -378,8 +378,8 @@ class RunTest {
         Run own = runs.find(ME, branch.id());
         assertEquals("SANDBOX", branch.mode());
         assertEquals(lost, branch.step());
-        assertEquals(guided.scanner("A", lost).groups(), own.scanner("A", null).groups());
-        assertNotEquals(guided.scanner("A", lost).journal(), own.scanner("A", null).journal(),
+        assertEquals(guided.scanner("A", lost, -1).groups(), own.scanner("A", null, -1).groups());
+        assertNotEquals(guided.scanner("A", lost, -1).journal(), own.scanner("A", null, -1).journal(),
                 "it has keys of its own");
         act(own, scan("A", 146));
         assertEquals("TRANSFER_PENDING", own.observer(null).rejected().getLast().outcome());

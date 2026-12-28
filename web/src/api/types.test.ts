@@ -30,7 +30,10 @@ describe('the types of the responses', () => {
       ...fields(examples.scannerA, 'scanner'),
       ...fields(examples.scannerE, 'scanner'),
       ...fields(examples.server, 'server'),
-      ...fields(examples.trace, 'trace'),
+      ...fields(examples.traceOfA, 'localTrace'),
+      ...fields(examples.copied, 'run'),
+      ...fields(examples.stopped, 'observer'),
+      ...fields(examples.actions, 'actions'),
       ...fields(examples.stale, 'error'),
     ]);
     expect(used.size).toBeGreaterThan(100);

@@ -1,4 +1,4 @@
-import type { Message, ObserverView, ScannerView, ServerView, TraceEntry } from '../api/types.ts';
+import type { LocalEntry, Message, ObserverView, ScannerView, ServerView } from '../api/types.ts';
 import type { Scene } from '../story/scenes.ts';
 import { STORY_GROUP, named, sentence } from './words.ts';
 
@@ -62,7 +62,7 @@ function describe(message: Message, answered?: Message): Exchange {
 }
 
 /** A scanner knows what it has shown and what it has read. It cannot see what became of the rest. */
-function remembered(view: ScannerView, events: readonly TraceEntry[]): readonly Exchange[] {
+function remembered(view: ScannerView, events: readonly LocalEntry[]): readonly Exchange[] {
   const own = view.name;
   const other = own === 'A' ? 'E' : 'A';
   const now = (kind: string) => events.some((event) => event.kind === kind);
@@ -94,7 +94,7 @@ function remembered(view: ScannerView, events: readonly TraceEntry[]): readonly 
 
 /** Whether the scanner has shown a code since it last had a reason to. That is all it can know. */
 function shown({ answers }: ScannerView, type: string): boolean {
-  const last = (matches: (event: TraceEntry) => boolean) => answers.findLastIndex(matches);
+  const last = (matches: (event: LocalEntry) => boolean) => answers.findLastIndex(matches);
   const reason = last(({ kind }) => kind === 'GRANT_IMPORTED' || kind === 'GRANT_REPEATED');
   return (
     last(({ kind, reason: what }) => kind === 'MESSAGE_PRESENTED' && what === type) >

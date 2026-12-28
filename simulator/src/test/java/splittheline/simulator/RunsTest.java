@@ -69,7 +69,7 @@ class RunsTest {
         assertEquals("ALREADY_ADMITTED", scan(mine, 145));
         assertEquals(1, yours.observer(null).totals().admitted());
         assertEquals(0, yours.observer(null).totals().rejected());
-        assertNotEquals(mine.scanner("A", null).journal(), yours.scanner("A", null).journal());
+        assertNotEquals(mine.scanner("A", null, -1).journal(), yours.scanner("A", null, -1).journal());
     }
 
     @Test

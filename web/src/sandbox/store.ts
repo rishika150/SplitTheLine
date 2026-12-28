@@ -237,7 +237,7 @@ export class Sandbox {
   private async show(run: RunView, epoch: number, notice: Notice | null): Promise<void> {
     const [view, events] = await Promise.all([
       this.api.observer(run.id, run.step),
-      this.api.trace(run.id, 'observer', run.step),
+      this.api.trace(run.id, run.step),
     ]);
     if (epoch !== this.epoch) {
       return;

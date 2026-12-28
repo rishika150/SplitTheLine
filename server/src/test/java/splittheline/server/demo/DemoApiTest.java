@@ -283,6 +283,27 @@ class DemoApiTest extends DemoServerTest {
         assertEquals("{\"runs\":[]}", new Browser(port).get("").body());
     }
 
+    /** Neither the number of a step nor a message's ID, which counts what others have sent. */
+    @Test
+    void noOtherPerspectiveHasNumbersThatCountForEverybody() throws Exception {
+        String run = browser.create("SANDBOX");
+        for (String action : List.of(
+                "{\"type\":\"REQUEST_TRANSFER\",\"scanner\":\"E\",\"group\":\"Blue 02\",\"from\":\"A\"}",
+                "{\"type\":\"DELIVER\",\"message\":\"m1\"}",
+                "{\"type\":\"COMMIT_TRANSFER\",\"scanner\":\"A\",\"message\":\"m1\"}",
+                "{\"type\":\"DELIVER\",\"message\":\"m2\"}", on("UPLOAD", "B"))) {
+            assertEquals(200, browser.command(run, action).status());
+        }
+        for (String path : List.of("/views/A", "/views/E", "/views/server", "/trace?perspective=A",
+                "/trace?perspective=server")) {
+            String body = browser.get(run + path).body();
+            assertFalse(body.contains("tep\""), path + " " + body);
+            assertFalse(body.matches(".*\"m[0-9]+\".*"), path + " " + body);
+        }
+        assertEquals(2, browser.get(run + "/views/E?since=4").json().path("recent").asInt(),
+                "it took the group over and made a receipt");
+    }
+
     @Test
     void aSessionHasOnlySoManyRuns() throws Exception {
         for (int i = 0; i < 3; i++) {

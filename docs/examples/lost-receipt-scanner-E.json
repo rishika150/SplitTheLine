@@ -4,7 +4,6 @@
   "status" : 200,
   "response" : {
     "perspective" : "E",
-    "step" : 10,
     "name" : "E",
     "role" : "SPARE",
     "simulatedBattery" : 86,
@@ -119,12 +118,10 @@
     "requestsRead" : 0,
     "answers" : [ {
       "sequence" : 1,
-      "step" : 0,
       "kind" : "SCANNER_ENROLLED",
       "scanner" : "E",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "ENROLLED",
       "reason" : null,
@@ -134,12 +131,10 @@
       "journalSequence" : 1
     }, {
       "sequence" : 2,
-      "step" : 1,
       "kind" : "EVENT_OPENED",
       "scanner" : "E",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : "OPENED",
       "reason" : null,
@@ -149,12 +144,10 @@
       "journalSequence" : 2
     }, {
       "sequence" : 3,
-      "step" : 3,
       "kind" : "CONNECTION_LOST",
       "scanner" : "E",
       "group" : null,
       "ticket" : null,
-      "message" : null,
       "other" : null,
       "outcome" : null,
       "reason" : null,
@@ -164,12 +157,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 4,
-      "step" : 5,
       "kind" : "SCAN_REJECTED",
       "scanner" : "E",
       "group" : "Blue 02",
       "ticket" : 145,
-      "message" : null,
       "other" : null,
       "outcome" : "WRONG_GROUP",
       "reason" : null,
@@ -179,12 +170,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 5,
-      "step" : 6,
       "kind" : "TRANSFER_REQUESTED",
       "scanner" : "E",
       "group" : "Blue 02",
       "ticket" : null,
-      "message" : null,
       "other" : "A",
       "outcome" : "REQUESTED",
       "reason" : null,
@@ -194,12 +183,10 @@
       "journalSequence" : 3
     }, {
       "sequence" : 6,
-      "step" : 7,
       "kind" : "MESSAGE_PRESENTED",
       "scanner" : "E",
       "group" : "Blue 02",
       "ticket" : null,
-      "message" : null,
       "other" : "A",
       "outcome" : null,
       "reason" : "REQUEST",
@@ -209,12 +196,10 @@
       "journalSequence" : null
     }, {
       "sequence" : 7,
-      "step" : 9,
       "kind" : "GRANT_IMPORTED",
       "scanner" : "E",
       "group" : "Blue 02",
       "ticket" : null,
-      "message" : null,
       "other" : "A",
       "outcome" : "IMPORTED",
       "reason" : null,
@@ -224,12 +209,10 @@
       "journalSequence" : 4
     }, {
       "sequence" : 8,
-      "step" : 9,
       "kind" : "RECEIPT_CREATED",
       "scanner" : "E",
       "group" : "Blue 02",
       "ticket" : null,
-      "message" : null,
       "other" : "A",
       "outcome" : null,
       "reason" : null,
@@ -239,12 +222,10 @@
       "journalSequence" : 4
     }, {
       "sequence" : 9,
-      "step" : 10,
       "kind" : "MESSAGE_PRESENTED",
       "scanner" : "E",
       "group" : "Blue 02",
       "ticket" : null,
-      "message" : null,
       "other" : "A",
       "outcome" : null,
       "reason" : "RECEIPT",
@@ -253,6 +234,7 @@
       "after" : null,
       "journalSequence" : null
     } ],
+    "recent" : 9,
     "journal" : [ {
       "sequence" : 1,
       "kind" : "ENROLLED",

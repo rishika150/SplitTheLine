@@ -9,11 +9,14 @@ import java.util.List;
  * @param reconciliation always NOT_PERFORMED
  * @param admissions what the received journals say, by ticket
  * @param conflictingTickets tickets that more than one journal admits
+ * @param recent how many of the last events are newer than the step that the request names. It is an
+ *     answer to the person running the simulation, and not something that the server knows.
  */
 public record ServerView(
-        String perspective, int step, EventView event, List<Evidence> evidence,
+        String perspective, EventView event, List<Evidence> evidence,
         Coverage coverage, List<Admission> admissions, List<Transfer> transfers,
-        List<Long> conflictingTickets, String reconciliation, List<TraceEntry> events) {
+        List<Long> conflictingTickets, String reconciliation,
+        List<LocalEntry> events, int recent) {
 
     /**
      * @param state NONE, PARTIAL while the journal has no signed end, or FINAL

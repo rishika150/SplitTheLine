@@ -20,6 +20,8 @@ export const runView = object({
   step: integer,
   milestone: nullable(integer),
   milestones: nullable(integer),
+  /** Where a copy was made. A reset goes back there. */
+  origin: nullable(object({ run: string, step: integer })),
 });
 export type RunView = Decoded<typeof runView>;
 
@@ -42,24 +44,33 @@ export type GroupAuthority = Decoded<typeof groupAuthority>;
 
 const phase = oneOf('READY', 'OPEN', 'CLOSED');
 
-const traceEntry = object({
+const noticed = {
   sequence: integer,
-  step: integer,
   kind: string,
   scanner: nullable(string),
   group: nullable(string),
   ticket: nullable(integer),
-  /** Only the observer sees which code an event is about. */
-  message: nullable(string),
   other: nullable(string),
   outcome: nullable(string),
   reason: nullable(string),
   /** The entry of the scanner's journal. Null for what it did not write down. */
   journalSequence: nullable(integer),
-});
+};
+/** An event as a scanner or the server noticed it. Nothing in it counts what happens elsewhere. */
+const localEntry = object(noticed);
+export type LocalEntry = Decoded<typeof localEntry>;
+
+/** An event as the observer sees it, with the step and the code that it belongs to. */
+const traceEntry = object({ ...noticed, step: integer, message: nullable(string) });
 export type TraceEntry = Decoded<typeof traceEntry>;
 
 export const traceView = object({ perspective: string, step: integer, events: list(traceEntry) });
+/** `recent` answers the question of this page how much of it is new. The scanner does not know that. */
+export const localTraceView = object({
+  perspective: string,
+  recent: integer,
+  events: list(localEntry),
+});
 
 const attempt = object({
   step: integer,
@@ -74,7 +85,11 @@ const message = object({
   from: string,
   to: string,
   state: oneOf('WAITING', 'DELAYED', 'MISSED', 'DELIVERED'),
+  /** Of the signed bytes. */
+  size: integer,
   createdAtStep: integer,
+  /** When a delayed message will be shown. */
+  dueAtStep: nullable(integer),
   attempts: list(attempt),
 });
 export type Message = Decoded<typeof message>;
@@ -98,6 +113,19 @@ const guide = object({
 });
 export type Guide = Decoded<typeof guide>;
 
+/** Why nobody can admit a group. */
+const cause = oneOf(
+  'NOT_OPEN',
+  'HOLDER_OFF',
+  'HOLDER_LOST',
+  'GRANT_ON_ITS_WAY',
+  'SENDER_OFF',
+  'RECIPIENT_OFF',
+  'GRANT_LOST',
+  'RECIPIENT_LOST',
+);
+export type Cause = Decoded<typeof cause>;
+
 const coverage = object({ complete: boolean, missing: list(string) });
 
 export const observerView = object({
@@ -113,6 +141,8 @@ export const observerView = object({
       connected: boolean,
       phase,
       groups: list(groupAuthority),
+      /** Requests that it could answer now. */
+      requestsRead: list(string),
       lastAdmission: nullable(integer),
     }),
   ),
@@ -121,7 +151,11 @@ export const observerView = object({
       label: string,
       state: oneOf('HELD', 'IN_TRANSIT', 'HOLDER_UNAVAILABLE', 'CLOSED'),
       holder: nullable(string),
+      availability: oneOf('AVAILABLE', 'PAUSED', 'STOPPED', 'CLOSED'),
+      cause: nullable(cause),
       admittedTickets: list(integer),
+      path: list(string),
+      movesLeft: integer,
     }),
   ),
   messages: list(message),
@@ -134,13 +168,20 @@ export const observerView = object({
   }),
   server: object({ coverage, reconciliation: string }),
   monitor: object({ status: oneOf('VERIFIED', 'INSUFFICIENT_EVIDENCE', 'VIOLATED') }),
+  assessment: object({
+    safety: oneOf('NO_VIOLATION_SEEN', 'VIOLATED'),
+    brokenRules: list(string),
+    stopped: list(string),
+    paused: list(string),
+    evidence: oneOf('COMPLETE', 'INCOMPLETE'),
+    unseen: list(object({ scanner: string, forGood: boolean, lastHeld: list(string) })),
+  }),
   guide: nullable(guide),
 });
 export type ObserverView = Decoded<typeof observerView>;
 
 export const scannerView = object({
   perspective: string,
-  step: integer,
   name: string,
   simulatedBattery: nullable(integer),
   available: boolean,
@@ -156,13 +197,16 @@ export const scannerView = object({
     }),
   ),
   toShow: list(object({ type: string, group: string, to: string })),
-  answers: list(traceEntry),
+  answers: list(localEntry),
+  recent: integer,
+  journal: list(
+    object({ sequence: integer, kind: string, group: nullable(string), ticket: nullable(integer) }),
+  ),
 });
 export type ScannerView = Decoded<typeof scannerView>;
 
 export const serverView = object({
   perspective: oneOf('SERVER'),
-  step: integer,
   event: eventView,
   evidence: list(
     object({
@@ -181,6 +225,29 @@ export const serverView = object({
   reconciliation: string,
 });
 export type ServerView = Decoded<typeof serverView>;
+
+const action = object({
+  type: string,
+  scanner: nullable(string),
+  ticket: nullable(integer),
+  group: nullable(string),
+  from: nullable(string),
+  message: nullable(string),
+  to: nullable(string),
+  actions: nullable(integer),
+});
+export type ActionView = Decoded<typeof action>;
+
+/** What is possible in the simulated world now. Whether a scanner agrees is another question. */
+export const actionsView = object({
+  step: integer,
+  accepted: boolean,
+  options: list(object({ action, possible: boolean, obstacle: nullable(string) })),
+});
+export type ActionsView = Decoded<typeof actionsView>;
+
+export const stepsView = object({ steps: list(object({ step: integer, action })) });
+export const runsView = object({ runs: list(runView) });
 
 export const commandView = object({ commandId: string, fromStep: integer, run: runView });
 export type CommandView = Decoded<typeof commandView>;
