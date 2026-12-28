@@ -1,0 +1,101 @@
+.lines,
+.nothing {
+  align-self: center;
+  color: var(--ink-faint);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.lines li + li {
+  margin-top: 21px;
+}
+
+.lines li[data-state='arrived'] {
+  color: var(--iris);
+}
+
+.lines li[data-state='lost'] {
+  color: var(--berry);
+}
+
+.lines svg {
+  display: block;
+  width: 100%;
+  margin: 3px 0;
+}
+
+.mark {
+  fill: var(--berry-wash);
+}
+
+.packet {
+  fill: currentColor;
+  opacity: 0;
+  animation: send 1.1s ease-out both;
+}
+
+.packet[data-state='lost'] {
+  animation-name: lose;
+}
+
+@keyframes send {
+  0% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateX(231px);
+    opacity: 0;
+  }
+}
+
+@keyframes lose {
+  0% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateX(116px);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 1100px) {
+  .lines,
+  .nothing {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 620px) {
+  .lines,
+  .nothing {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .lines {
+    display: flex;
+    justify-content: space-evenly;
+    gap: 12px;
+  }
+
+  .lines li {
+    width: 44%;
+  }
+
+  .lines li + li {
+    margin: 0;
+  }
+}

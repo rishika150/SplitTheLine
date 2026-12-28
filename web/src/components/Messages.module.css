@@ -1,0 +1,34 @@
+.message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 10px 12px 10px 20px;
+  border: 1px solid var(--iris-edge);
+  border-radius: var(--radius-card);
+  background: var(--iris-wash);
+}
+
+.message p {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.message[data-kind='problem'] {
+  border-color: #efc3d1;
+  background: var(--berry-wash);
+}
+
+.message button {
+  flex: none;
+}
+
+@media (max-width: 620px) {
+  .message {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+    gap: 10px;
+  }
+}

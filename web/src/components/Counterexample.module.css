@@ -1,0 +1,54 @@
+.dialog {
+  width: min(92vw, 450px);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: #262840;
+}
+
+.dialog::backdrop {
+  background: #25204370;
+}
+
+.dialog p {
+  margin: 15px 0;
+}
+
+.dialog .label {
+  margin: 0;
+  font-size: 12px;
+}
+
+.title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.9px;
+  line-height: 1.26;
+}
+
+.steps {
+  display: grid;
+  gap: 8px;
+}
+
+.steps li {
+  padding: 10px 13px;
+  border: 1px dashed var(--berry);
+  border-radius: var(--radius-control);
+  background: var(--berry-wash);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.close {
+  border-color: var(--iris);
+  background: var(--iris);
+  color: white;
+}
+
+.close:hover {
+  background: var(--iris-dark);
+}

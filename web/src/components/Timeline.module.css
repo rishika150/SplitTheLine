@@ -1,0 +1,211 @@
+.timeline {
+  overflow: hidden;
+  margin: 18px 0;
+  padding: 20px 25px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.stage {
+  margin: 0 auto 0 8px;
+  color: #686981;
+  font-size: 12px;
+}
+
+.row button,
+.row select {
+  padding: 8px 12px;
+}
+
+.row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Drawn here, because Safari gives its own menus a fixed and small height. */
+.row select {
+  padding-right: 30px;
+  appearance: none;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2333354e' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 11px center;
+}
+
+.row select:hover {
+  background-color: var(--iris-wash);
+}
+
+.row [aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.row .play {
+  border-color: var(--iris);
+  background: var(--iris);
+  color: white;
+}
+
+.row .play:hover {
+  background: var(--iris-dark);
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  min-height: 54px;
+  margin: 18px 0 2px;
+}
+
+.track li {
+  position: relative;
+}
+
+.track li + li::before {
+  position: absolute;
+  top: 12px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: #e7e8f1;
+  content: '';
+}
+
+.track li:has([data-state='done'], [data-state='current'])::before {
+  background: var(--iris-trail);
+}
+
+.track button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #61647d;
+  font-size: 12px;
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: #53556c;
+  font-size: 11px;
+}
+
+.track [data-state='done'] .number,
+.track [data-state='recorded'] .number,
+.track button:not([aria-disabled='true']):hover .number {
+  border-color: var(--iris-edge);
+  background: var(--iris-pale);
+  color: var(--iris-text);
+}
+
+.track [data-state='current'] {
+  color: var(--iris);
+}
+
+.track [data-state='current'] .number,
+.track [data-state='current']:hover .number {
+  border-color: var(--iris);
+  background: var(--iris);
+  box-shadow: 0 0 0 5px #efecff;
+  color: white;
+}
+
+.track [data-state='ahead'] {
+  cursor: default;
+}
+
+@media (max-width: 920px) {
+  .track {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 16px;
+  }
+
+  .track li:nth-child(3n + 1)::before {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .timeline {
+    margin-top: 12px;
+    padding: 15px 12px;
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .stage {
+    margin: 0;
+  }
+
+  .row .play {
+    margin-left: 0;
+  }
+
+  .row button,
+  .row select {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 6px 8px;
+  }
+
+  .row select {
+    padding-left: 14px;
+  }
+
+  .title,
+  .stage {
+    flex-basis: calc(50% - 4px);
+  }
+
+  .title {
+    margin: 0;
+  }
+
+  .stage {
+    text-align: right;
+  }
+
+  .track {
+    margin-top: 15px;
+  }
+
+  .track button {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .row button,
+  .row select {
+    flex-basis: calc(50% - 4px);
+  }
+}

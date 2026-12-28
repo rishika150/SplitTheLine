@@ -1,0 +1,181 @@
+.panel {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e0dfed;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow:
+    0 8px 20px #2825540b,
+    0 2px 4px #28255408;
+}
+
+.band {
+  position: relative;
+  height: 102px;
+}
+
+.panel[data-tint='lavender'] .band {
+  --thread: var(--lavender-thread);
+  --plate: #e2dcffe6;
+  background: linear-gradient(118deg, var(--lavender-from), var(--lavender-to));
+  color: var(--lavender-ink);
+}
+
+.panel[data-tint='apricot'] .band {
+  --thread: var(--apricot-thread);
+  --plate: #ffdcc4e6;
+  background: linear-gradient(115deg, var(--apricot-from), var(--apricot-to));
+  color: var(--apricot-ink);
+}
+
+.kind {
+  position: absolute;
+  top: 12px;
+  left: 20px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.7px;
+  text-transform: uppercase;
+}
+
+.letter {
+  position: absolute;
+  top: 19px;
+  left: 18px;
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -2px;
+}
+
+.battery {
+  position: absolute;
+  bottom: 7px;
+  left: 15px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--plate);
+  font: 12px/1.2 ui-monospace, monospace;
+}
+
+.simulated {
+  font: 550 11px/1.2 var(--font);
+}
+
+.info {
+  padding: 15px 17px 16px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.35px;
+  line-height: 1.6;
+}
+
+.status svg {
+  flex: none;
+}
+
+/* Being allowed to admit is not an admission, so it is not green. */
+.status[data-icon='admits'] {
+  color: var(--iris);
+}
+
+.note,
+.scans,
+.others {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.scans li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 650;
+}
+
+.scans svg {
+  flex: none;
+  align-self: center;
+}
+
+.scans [data-tone='admitted'] {
+  color: var(--admitted);
+}
+
+.scans [data-tone='refused'] {
+  color: var(--berry);
+}
+
+.scans [data-tone='failed'] {
+  color: var(--ink);
+}
+
+.others {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .info {
+    padding: 13px;
+  }
+
+  .note,
+  .scans {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 620px) {
+  .band {
+    height: 83px;
+  }
+
+  .kind {
+    top: 7px;
+    left: 12px;
+    font-size: 10px;
+    letter-spacing: 1.3px;
+  }
+
+  .letter {
+    top: 15px;
+    left: 11px;
+    font-size: 34px;
+  }
+
+  .battery {
+    bottom: 4px;
+    left: 6px;
+    font-size: 11px;
+  }
+
+  .info {
+    padding: 10px;
+  }
+
+  .status {
+    gap: 5px;
+    font-size: 13px;
+  }
+
+  .note,
+  .scans,
+  .others {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
