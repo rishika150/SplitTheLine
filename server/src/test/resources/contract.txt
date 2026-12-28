@@ -1,0 +1,405 @@
+actions: object
+actions.accepted: boolean
+actions.choices: object
+actions.choices.firstTicket: integer
+actions.choices.groups: array
+actions.choices.groups[]: string
+actions.choices.lastTicket: integer
+actions.choices.longestDelay: integer
+actions.choices.scanners: array
+actions.choices.scanners[]: string
+actions.options: array
+actions.options[]: object
+actions.options[].action: object
+actions.options[].action.actions: integer | null
+actions.options[].action.from: null
+actions.options[].action.group: null
+actions.options[].action.message: null | string
+actions.options[].action.scanner: null | string
+actions.options[].action.ticket: null
+actions.options[].action.to: null
+actions.options[].action.type: string
+actions.options[].obstacle: null | string
+actions.options[].possible: boolean
+actions.step: integer
+command: object
+command.commandId: string
+command.events: array
+command.events[]: object
+command.events[].after: null | string
+command.events[].before: null | string
+command.events[].causedBy: integer | null
+command.events[].group: null | string
+command.events[].journalSequence: integer | null
+command.events[].kind: string
+command.events[].message: null | string
+command.events[].other: null | string
+command.events[].outcome: null | string
+command.events[].reason: null | string
+command.events[].scanner: string
+command.events[].sequence: integer
+command.events[].step: integer
+command.events[].ticket: integer | null
+command.fromStep: integer
+command.run: object
+command.run.expiresAt: string
+command.run.id: string
+command.run.milestone: integer | null
+command.run.milestones: integer | null
+command.run.mode: string
+command.run.status: string
+command.run.step: integer
+command.run.stepLimit: integer
+error: object
+error.code: string
+error.message: string
+error.reason: null | string
+observer: object
+observer.event: object
+observer.event.groups: array
+observer.event.groups[]: object
+observer.event.groups[].firstOwner: string
+observer.event.groups[].firstTicket: integer
+observer.event.groups[].label: string
+observer.event.groups[].lastTicket: integer
+observer.event.maxTransfers: integer
+observer.event.name: string
+observer.event.scanners: array
+observer.event.scanners[]: object
+observer.event.scanners[].name: string
+observer.event.scanners[].role: string
+observer.event.tickets: integer
+observer.groups: array
+observer.groups[]: object
+observer.groups[].admittedTickets: array
+observer.groups[].admittedTickets[]: integer
+observer.groups[].firstTicket: integer
+observer.groups[].holder: null | string
+observer.groups[].label: string
+observer.groups[].lastTicket: integer
+observer.groups[].path: array
+observer.groups[].path[]: string
+observer.groups[].state: string
+observer.guide: null | object
+observer.guide.completed: integer
+observer.guide.milestones: array
+observer.guide.milestones[]: object
+observer.guide.milestones[].decision: boolean
+observer.guide.milestones[].id: string
+observer.guide.milestones[].name: string
+observer.guide.milestones[].number: integer
+observer.guide.milestones[].results: array
+observer.guide.milestones[].results[]: object
+observer.guide.milestones[].results[].actual: string
+observer.guide.milestones[].results[].expected: string
+observer.guide.milestones[].results[].met: boolean
+observer.guide.milestones[].results[].what: string
+observer.guide.milestones[].step: integer | null
+observer.guide.status: string
+observer.latestStep: integer
+observer.messages: array
+observer.messages[]: object
+observer.messages[].attempts: array
+observer.messages[].attempts[]: object
+observer.messages[].attempts[].fromCopy: boolean
+observer.messages[].attempts[].result: string
+observer.messages[].attempts[].shownTo: string
+observer.messages[].attempts[].step: integer
+observer.messages[].createdAtStep: integer
+observer.messages[].createdBy: integer
+observer.messages[].dueAtStep: integer | null
+observer.messages[].from: string
+observer.messages[].group: string
+observer.messages[].id: string
+observer.messages[].size: integer
+observer.messages[].state: string
+observer.messages[].to: string
+observer.messages[].type: string
+observer.monitor: object
+observer.monitor.checks: array
+observer.monitor.checks[]: object
+observer.monitor.checks[].detail: null | string
+observer.monitor.checks[].rule: string
+observer.monitor.checks[].status: string
+observer.monitor.checks[].step: null
+observer.monitor.status: string
+observer.perspective: string
+observer.rejected: array
+observer.rejected[]: object
+observer.rejected[].event: integer
+observer.rejected[].group: string
+observer.rejected[].outcome: string
+observer.rejected[].scanner: string
+observer.rejected[].step: integer
+observer.rejected[].ticket: integer
+observer.scanners: array
+observer.scanners[]: object
+observer.scanners[].connected: boolean
+observer.scanners[].groups: array
+observer.scanners[].groups[]: object
+observer.scanners[].groups[].firstTicket: integer
+observer.scanners[].groups[].label: string
+observer.scanners[].groups[].lastTicket: integer
+observer.scanners[].groups[].status: string
+observer.scanners[].groups[].unknown: array
+observer.scanners[].groups[].unknown[]: string
+observer.scanners[].groups[].usedTickets: array | null
+observer.scanners[].groups[].usedTickets[]: integer
+observer.scanners[].journalLength: integer
+observer.scanners[].lastAdmission: integer | null
+observer.scanners[].name: string
+observer.scanners[].phase: string
+observer.scanners[].power: string
+observer.scanners[].role: string
+observer.scanners[].simulatedBattery: integer | null
+observer.server: object
+observer.server.admissions: array
+observer.server.admissions[]: object
+observer.server.admissions[].group: string
+observer.server.admissions[].scanner: string
+observer.server.admissions[].ticket: integer
+observer.server.conflictingTickets: array
+observer.server.coverage: object
+observer.server.coverage.complete: boolean
+observer.server.coverage.missing: array
+observer.server.coverage.missing[]: string
+observer.server.event: object
+observer.server.event.groups: array
+observer.server.event.groups[]: object
+observer.server.event.groups[].firstOwner: string
+observer.server.event.groups[].firstTicket: integer
+observer.server.event.groups[].label: string
+observer.server.event.groups[].lastTicket: integer
+observer.server.event.maxTransfers: integer
+observer.server.event.name: string
+observer.server.event.scanners: array
+observer.server.event.scanners[]: object
+observer.server.event.scanners[].name: string
+observer.server.event.scanners[].role: string
+observer.server.event.tickets: integer
+observer.server.events: array
+observer.server.events[]: object
+observer.server.events[].after: null
+observer.server.events[].before: null
+observer.server.events[].causedBy: null
+observer.server.events[].group: null
+observer.server.events[].journalSequence: null
+observer.server.events[].kind: string
+observer.server.events[].message: null
+observer.server.events[].other: null
+observer.server.events[].outcome: null | string
+observer.server.events[].reason: null | string
+observer.server.events[].scanner: string
+observer.server.events[].sequence: integer
+observer.server.events[].step: integer
+observer.server.events[].ticket: null
+observer.server.evidence: array
+observer.server.evidence[]: object
+observer.server.evidence[].entries: integer
+observer.server.evidence[].reachable: boolean
+observer.server.evidence[].scanner: string
+observer.server.evidence[].state: string
+observer.server.perspective: string
+observer.server.reconciliation: string
+observer.server.step: integer
+observer.server.transfers: array
+observer.server.transfers[]: object
+observer.server.transfers[].from: string
+observer.server.transfers[].group: string
+observer.server.transfers[].reportedBy: array
+observer.server.transfers[].reportedBy[]: string
+observer.server.transfers[].to: string
+observer.step: integer
+observer.totals: object
+observer.totals.admitted: integer
+observer.totals.duplicateAdmissions: integer
+observer.totals.failed: integer
+observer.totals.rejected: integer
+observer.totals.transfers: integer
+replay: object
+replay.differences: array
+replay.equivalent: boolean
+replay.events: integer
+replay.steps: integer
+run: object
+run.expiresAt: string
+run.id: string
+run.milestone: integer | null
+run.milestones: integer | null
+run.mode: string
+run.status: string
+run.step: integer
+run.stepLimit: integer
+scanner: object
+scanner.answers: array
+scanner.answers[]: object
+scanner.answers[].after: null | string
+scanner.answers[].before: null | string
+scanner.answers[].causedBy: integer | null
+scanner.answers[].group: null | string
+scanner.answers[].journalSequence: integer | null
+scanner.answers[].kind: string
+scanner.answers[].message: null
+scanner.answers[].other: null | string
+scanner.answers[].outcome: null | string
+scanner.answers[].reason: null | string
+scanner.answers[].scanner: string
+scanner.answers[].sequence: integer
+scanner.answers[].step: integer
+scanner.answers[].ticket: integer | null
+scanner.available: boolean
+scanner.connected: boolean
+scanner.event: object
+scanner.event.groups: array
+scanner.event.groups[]: object
+scanner.event.groups[].firstOwner: string
+scanner.event.groups[].firstTicket: integer
+scanner.event.groups[].label: string
+scanner.event.groups[].lastTicket: integer
+scanner.event.maxTransfers: integer
+scanner.event.name: string
+scanner.event.scanners: array
+scanner.event.scanners[]: object
+scanner.event.scanners[].name: string
+scanner.event.scanners[].role: string
+scanner.event.tickets: integer
+scanner.groups: array
+scanner.groups[]: object
+scanner.groups[].firstTicket: integer
+scanner.groups[].label: string
+scanner.groups[].lastTicket: integer
+scanner.groups[].status: string
+scanner.groups[].unknown: array
+scanner.groups[].unknown[]: string
+scanner.groups[].usedTickets: array | null
+scanner.groups[].usedTickets[]: integer
+scanner.journal: array
+scanner.journal[]: object
+scanner.journal[].digest: string
+scanner.journal[].group: null | string
+scanner.journal[].kind: string
+scanner.journal[].sequence: integer
+scanner.journal[].ticket: integer | null
+scanner.lastAdmission: integer | null
+scanner.name: string
+scanner.others: array
+scanner.others[]: object
+scanner.others[].known: array
+scanner.others[].known[]: object
+scanner.others[].known[].evidence: string
+scanner.others[].known[].group: string
+scanner.others[].known[].journalSequence: integer
+scanner.others[].known[].kind: string
+scanner.others[].name: string
+scanner.others[].role: string
+scanner.perspective: string
+scanner.phase: string
+scanner.requestsRead: integer
+scanner.role: string
+scanner.simulatedBattery: integer | null
+scanner.step: integer
+scanner.toShow: array
+scanner.toShow[]: object
+scanner.toShow[].group: string
+scanner.toShow[].to: string
+scanner.toShow[].type: string
+server: object
+server.admissions: array
+server.admissions[]: object
+server.admissions[].group: string
+server.admissions[].scanner: string
+server.admissions[].ticket: integer
+server.conflictingTickets: array
+server.coverage: object
+server.coverage.complete: boolean
+server.coverage.missing: array
+server.coverage.missing[]: string
+server.event: object
+server.event.groups: array
+server.event.groups[]: object
+server.event.groups[].firstOwner: string
+server.event.groups[].firstTicket: integer
+server.event.groups[].label: string
+server.event.groups[].lastTicket: integer
+server.event.maxTransfers: integer
+server.event.name: string
+server.event.scanners: array
+server.event.scanners[]: object
+server.event.scanners[].name: string
+server.event.scanners[].role: string
+server.event.tickets: integer
+server.events: array
+server.events[]: object
+server.events[].after: null
+server.events[].before: null
+server.events[].causedBy: null
+server.events[].group: null
+server.events[].journalSequence: null
+server.events[].kind: string
+server.events[].message: null
+server.events[].other: null
+server.events[].outcome: null | string
+server.events[].reason: null | string
+server.events[].scanner: string
+server.events[].sequence: integer
+server.events[].step: integer
+server.events[].ticket: null
+server.evidence: array
+server.evidence[]: object
+server.evidence[].entries: integer
+server.evidence[].reachable: boolean
+server.evidence[].scanner: string
+server.evidence[].state: string
+server.perspective: string
+server.reconciliation: string
+server.step: integer
+server.transfers: array
+server.transfers[]: object
+server.transfers[].from: string
+server.transfers[].group: string
+server.transfers[].reportedBy: array
+server.transfers[].reportedBy[]: string
+server.transfers[].to: string
+steps: object
+steps.steps: array
+steps.steps[]: object
+steps.steps[].action: object
+steps.steps[].action.actions: integer | null
+steps.steps[].action.from: null | string
+steps.steps[].action.group: null | string
+steps.steps[].action.message: null | string
+steps.steps[].action.scanner: null | string
+steps.steps[].action.ticket: integer | null
+steps.steps[].action.to: null | string
+steps.steps[].action.type: string
+steps.steps[].changes: array
+steps.steps[].changes[]: object
+steps.steps[].changes[].after: string
+steps.steps[].changes[].before: string
+steps.steps[].changes[].group: string
+steps.steps[].changes[].scanner: string
+steps.steps[].changes[].usedAfter: integer
+steps.steps[].changes[].usedBefore: integer
+steps.steps[].firstEvent: integer
+steps.steps[].lastEvent: integer
+steps.steps[].milestone: integer | null
+steps.steps[].step: integer
+trace: object
+trace.events: array
+trace.events[]: object
+trace.events[].after: null | string
+trace.events[].before: null | string
+trace.events[].causedBy: integer | null
+trace.events[].group: null | string
+trace.events[].journalSequence: integer | null
+trace.events[].kind: string
+trace.events[].message: null | string
+trace.events[].other: null | string
+trace.events[].outcome: null | string
+trace.events[].reason: null | string
+trace.events[].scanner: string
+trace.events[].sequence: integer
+trace.events[].step: integer
+trace.events[].ticket: integer | null
+trace.perspective: string
+trace.step: integer

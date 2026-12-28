@@ -1,0 +1,10 @@
+# Limits of the public demonstration. They are cautious choices and not a measured capacity.
+demo:
+  storage: ${java.io.tmpdir}/split-the-line-demo
+  runs: 40
+  runs-per-session: 3
+  creations-per-minute: 60
+  steps: 300
+  idle: 20m
+  largest-request: 4KB
+  sweep: 30s
