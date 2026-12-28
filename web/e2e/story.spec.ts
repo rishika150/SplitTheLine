@@ -111,7 +111,7 @@ test('does not claim a success that the server does not report', async ({ demo, 
 });
 
 test('green is only for a committed admission', async ({ demo }) => {
-  const green = 'rgb(35, 99, 68)';
+  const green = 'rgb(126, 225, 178)';
   const colours = () =>
     demo.board.evaluate((board) =>
       [...board.querySelectorAll('p, li, span, strong')]

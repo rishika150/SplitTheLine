@@ -1,44 +1,56 @@
-/* The Iris and Apricot design. */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/SpaceGrotesk-Bold.ttf') format('truetype');
+}
+
+/* Near-black, lavender for focus and for what to do next, peach for a battery that is almost empty. */
 :root {
-  --page: #f7f8fc;
-  --surface: #ffffff;
-  --ink: #23243b;
-  --ink-strong: #22243e;
-  --ink-control: #33354e;
-  --ink-soft: #61637b;
-  --ink-faint: #656881;
-  --line: #e3e5ef;
-  --line-soft: #edeef5;
-  --line-control: #dcdeeb;
+  color-scheme: dark;
 
-  --iris: #5744bb;
-  --iris-dark: #453399;
-  --iris-text: #5240ac;
-  --iris-wash: #f1efff;
-  --iris-pale: #ebe8ff;
-  --iris-edge: #ddd8fc;
-  --iris-trail: #c7c0f3;
-  --focus: #9174fb;
+  --page: #100f19;
+  --surface: #1a1927;
+  --raised: #211e31;
+  --backdrop: #090711b8;
+  --ink: #f7f6fb;
+  --ink-control: #f0eef8;
+  --ink-soft: #b8b6c9;
+  --ink-faint: #a6a3bb;
+  --line: #353344;
+  --line-soft: #2c2a3a;
+  --line-control: #484558;
 
-  --lavender-from: #ebe7ff;
-  --lavender-to: #c9c0ff;
-  --lavender-ink: #403580;
-  --lavender-thread: #6852cc;
-  --apricot-from: #ffe6cf;
-  --apricot-to: #ffc2a3;
-  --apricot-ink: #813e28;
-  --apricot-thread: #d9643c;
+  --iris: #c3b1ff;
+  --iris-strong: #ddceff;
+  --on-iris: #130e21;
+  --iris-text: #cfbfff;
+  --iris-wash: #2b2740;
+  --iris-pale: #322c4d;
+  --iris-edge: #5b5088;
+  --iris-trail: #6f62a8;
+  --focus: #efe9ff;
+  --peach: #ffbe86;
 
-  --group: #7481df;
-  --group-text: #4754a5;
-  --berry: #ac395e;
-  --berry-wash: #fde7ef;
+  --lavender-from: #2b2740;
+  --lavender-to: #3a3260;
+  --lavender-ink: #cfbfff;
+  --lavender-thread: #8a76cf;
+  --neutral-from: #211f30;
+  --neutral-to: #2d2a40;
+  --neutral-ink: #f0eef8;
+  --neutral-thread: #5d5976;
+
+  --group: #88a2ff;
+  --group-text: #b3c2ff;
+  --berry: #ffacb3;
+  --berry-wash: #47222f;
   /* Only for an admission that a scanner has committed. */
-  --admitted: #236344;
+  --admitted: #7ee1b2;
 
   --font: 'Plus Jakarta Sans Variable', Arial, sans-serif;
-  --radius-panel: 20px;
-  --radius-card: 16px;
-  --radius-control: 10px;
-  --shadow-panel: 0 4px 12px #3a407005;
+  --font-heading: 'Space Grotesk', 'Plus Jakarta Sans Variable', Arial, sans-serif;
+  --radius-panel: 18px;
+  --radius-card: 14px;
+  --radius-control: 9px;
 }

@@ -23,6 +23,12 @@ dd {
   padding: 0;
 }
 
+h1,
+h2 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
 ol,
 ul {
   list-style: none;
@@ -51,12 +57,38 @@ button:hover {
   background: var(--iris-wash);
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled='true'] {
   cursor: default;
 }
 
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-color: var(--iris);
+  background: var(--iris);
+  color: var(--on-iris);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.primary:hover {
+  background: var(--iris);
+}
+
+@media (hover: hover) {
+  .primary:hover {
+    background: var(--iris-strong);
+  }
+}
+
 button:focus-visible,
-select:focus-visible {
+select:focus-visible,
+a:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -70,16 +102,23 @@ select:focus-visible {
   white-space: nowrap;
 }
 
-/* Phones, upright or on their side: the controls are at the bottom, and nothing ends up behind them. */
+/*
+ * Phones, upright or on their side: where there is playback, its controls are at the bottom, and nothing
+ * ends up behind them.
+ */
 @media (max-width: 620px), (max-height: 500px) and (max-width: 950px) {
-  html {
+  body {
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  html:has([data-playback]) {
     --bar: calc(61px + env(safe-area-inset-bottom));
 
     scroll-padding-bottom: calc(var(--bar) + 8px);
   }
 
-  body {
-    padding: 0 env(safe-area-inset-right) var(--bar) env(safe-area-inset-left);
+  html:has([data-playback]) body {
+    padding-bottom: var(--bar);
   }
 }
 

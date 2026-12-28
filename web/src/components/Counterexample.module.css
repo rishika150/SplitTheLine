@@ -5,12 +5,12 @@
   padding: 28px;
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
-  background: var(--surface);
-  color: #262840;
+  background: var(--raised);
+  color: var(--ink);
 }
 
 .dialog::backdrop {
-  background: #25204370;
+  background: var(--backdrop);
 }
 
 .dialog p {
@@ -46,9 +46,9 @@
 .close {
   border-color: var(--iris);
   background: var(--iris);
-  color: white;
+  color: var(--on-iris);
 }
 
 .close:hover {
-  background: var(--iris-dark);
+  background: var(--iris-strong);
 }

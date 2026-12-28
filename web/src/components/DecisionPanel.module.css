@@ -7,11 +7,10 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: var(--shadow-panel);
 }
 
 .label {
-  color: #5846ac;
+  color: var(--iris-text);
   font-size: 12px;
   font-weight: 700;
 }
@@ -35,7 +34,7 @@
 
 .feedback,
 .panel .answer {
-  color: #4e4589;
+  color: var(--iris-text);
   font-size: 14px;
 }
 
@@ -100,11 +99,11 @@
 .actions .primary {
   border-color: var(--iris);
   background: var(--iris);
-  color: white;
+  color: var(--on-iris);
 }
 
 .actions .primary:hover {
-  background: var(--iris-dark);
+  background: var(--iris-strong);
 }
 
 .actions .primary[aria-disabled='true'] {

@@ -353,7 +353,7 @@ test('everything that can be used has a name and shows the focus', async ({
     });
     if (one !== null) {
       expect(one.name.trim()).not.toBe('');
-      expect(one.outline, one.name).toBe('solid 3px rgb(145, 116, 251)');
+      expect(one.outline, one.name).toBe('solid 3px rgb(239, 233, 255)');
       seen.push(one.name.trim());
     }
   }

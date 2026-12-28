@@ -2,12 +2,9 @@
   position: relative;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #e0dfed;
+  border: 1px solid var(--line-control);
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow:
-    0 8px 20px #2825540b,
-    0 2px 4px #28255408;
 }
 
 .band {
@@ -17,16 +14,16 @@
 
 .panel[data-tint='lavender'] .band {
   --thread: var(--lavender-thread);
-  --plate: #e2dcffe6;
+  --plate: #262138e6;
   background: linear-gradient(118deg, var(--lavender-from), var(--lavender-to));
   color: var(--lavender-ink);
 }
 
 .panel[data-tint='apricot'] .band {
-  --thread: var(--apricot-thread);
-  --plate: #ffdcc4e6;
-  background: linear-gradient(115deg, var(--apricot-from), var(--apricot-to));
-  color: var(--apricot-ink);
+  --thread: var(--neutral-thread);
+  --plate: #211f30e6;
+  background: linear-gradient(115deg, var(--neutral-from), var(--neutral-to));
+  color: var(--neutral-ink);
 }
 
 .kind {
@@ -43,8 +40,7 @@
   position: absolute;
   top: 19px;
   left: 18px;
-  font-size: 42px;
-  font-weight: 800;
+  font: 700 42px var(--font-heading);
   letter-spacing: -2px;
 }
 
@@ -59,6 +55,10 @@
   border-radius: 6px;
   background: var(--plate);
   font: 12px/1.2 ui-monospace, monospace;
+}
+
+.battery[data-low='true'] {
+  color: var(--peach);
 }
 
 .simulated {

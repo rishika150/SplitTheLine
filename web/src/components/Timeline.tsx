@@ -33,7 +33,7 @@ export function Timeline(props: Props) {
               (current < recorded ? ' · recorded' : '')}
         </span>
         {/* On small screens these stay at the bottom, in reach while the scanners are in view. */}
-        <div className={styles.controls} role="group" aria-label="Playback">
+        <div className={styles.controls} data-playback="" role="group" aria-label="Playback">
           <button
             type="button"
             className={styles.play}

@@ -161,7 +161,7 @@ function Known({ note, ticket, since }: { note: string; ticket: number; since: n
 
 function Battery({ percent }: { percent: number }) {
   return (
-    <span className={styles.battery}>
+    <span className={styles.battery} data-low={percent <= 20}>
       <svg aria-hidden="true" width="17" height="9" viewBox="0 0 17 9">
         <rect
           x="0.5"

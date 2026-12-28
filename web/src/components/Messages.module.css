@@ -16,7 +16,7 @@
 }
 
 .message[data-kind='problem'] {
-  border-color: #efc3d1;
+  border-color: #8a4a5b;
   background: var(--berry-wash);
 }
 

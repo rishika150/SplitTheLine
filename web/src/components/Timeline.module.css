@@ -5,7 +5,6 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: var(--shadow-panel);
 }
 
 .row {
@@ -22,7 +21,7 @@
 
 .stage {
   margin: 0 auto 0 8px;
-  color: #686981;
+  color: var(--ink-faint);
   font-size: 12px;
 }
 
@@ -52,7 +51,7 @@
   padding-right: 30px;
   appearance: none;
   background: var(--surface)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2333354e' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23f0eef8' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 2l4 4 4-4'/%3E%3C/svg%3E")
     no-repeat right 11px center;
 }
 
@@ -68,11 +67,11 @@
 .row .play {
   border-color: var(--iris);
   background: var(--iris);
-  color: white;
+  color: var(--on-iris);
 }
 
 .row .play:hover {
-  background: var(--iris-dark);
+  background: var(--iris-strong);
 }
 
 .track {
@@ -92,7 +91,7 @@
   left: -50%;
   width: 100%;
   height: 2px;
-  background: #e7e8f1;
+  background: var(--line);
   content: '';
 }
 
@@ -111,7 +110,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #61647d;
+  color: var(--ink-soft);
   font-size: 12px;
 }
 
@@ -123,7 +122,7 @@
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--surface);
-  color: #53556c;
+  color: var(--ink-soft);
   font-size: 11px;
 }
 
@@ -143,8 +142,8 @@
 .track [data-state='current']:hover .number {
   border-color: var(--iris);
   background: var(--iris);
-  box-shadow: 0 0 0 5px #efecff;
-  color: white;
+  box-shadow: 0 0 0 5px #c3b1ff33;
+  color: var(--on-iris);
 }
 
 /* A ring while its events are being shown. It is filled when all of them have been. */
@@ -182,7 +181,6 @@
       calc(8px + env(safe-area-inset-bottom)) max(3%, env(safe-area-inset-left));
     border-top: 1px solid var(--line);
     background: var(--surface);
-    box-shadow: 0 -4px 12px #3a40700d;
   }
 
   .row button,
@@ -213,7 +211,7 @@
   .count {
     display: block;
     flex: none;
-    color: #686981;
+    color: var(--ink-faint);
     font-size: 12px;
     font-weight: 650;
   }

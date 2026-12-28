@@ -347,7 +347,7 @@ test('green is painted only with an answer that was written down', async ({ demo
           return (
             answer !== null &&
             Number(getComputedStyle(answer).opacity) > 0 &&
-            getComputedStyle(answer).color === 'rgb(35, 99, 68)'
+            getComputedStyle(answer).color === 'rgb(126, 225, 178)'
           );
         })
         .map((row) => row.textContent),
