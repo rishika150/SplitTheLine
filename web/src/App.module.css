@@ -87,3 +87,31 @@
     gap: 12px;
   }
 }
+
+/* On its side, a phone has room for the story next to the scanners. */
+@media (max-height: 500px) and (max-width: 950px) {
+  .main {
+    margin: 12px auto;
+  }
+
+  .top h1 {
+    font-size: 25px;
+    letter-spacing: -1px;
+  }
+
+  .intro {
+    margin: 2px 0 12px;
+    font-size: 13px;
+  }
+
+  .grid {
+    gap: 10px;
+    scroll-margin-top: 6px;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 780px) and (max-width: 950px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 236px;
+  }
+}

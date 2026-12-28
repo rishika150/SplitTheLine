@@ -70,6 +70,19 @@ select:focus-visible {
   white-space: nowrap;
 }
 
+/* Phones, upright or on their side: the controls are at the bottom, and nothing ends up behind them. */
+@media (max-width: 620px), (max-height: 500px) and (max-width: 950px) {
+  html {
+    --bar: calc(61px + env(safe-area-inset-bottom));
+
+    scroll-padding-bottom: calc(var(--bar) + 8px);
+  }
+
+  body {
+    padding: 0 env(safe-area-inset-right) var(--bar) env(safe-area-inset-left);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

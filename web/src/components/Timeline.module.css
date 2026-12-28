@@ -169,65 +169,88 @@
   }
 }
 
+/* Phones, upright or on their side. The same condition is in base.css and keepInView.ts. */
+@media (max-width: 620px), (max-height: 500px) and (max-width: 950px) {
+  .controls {
+    position: fixed;
+    z-index: 10;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    justify-content: center;
+    padding: 8px max(3%, env(safe-area-inset-right))
+      calc(8px + env(safe-area-inset-bottom)) max(3%, env(safe-area-inset-left));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 -4px 12px #3a40700d;
+  }
+
+  .row button,
+  .row select {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-width: 44px;
+    max-width: 150px;
+    padding: 6px 8px;
+    white-space: nowrap;
+  }
+
+  /* Wide enough for everything that it can say, so that the others do not move. */
+  .row .play {
+    flex: 1.5 0 114px;
+  }
+
+  .row button svg {
+    flex: none;
+  }
+
+  .row select {
+    flex: 1 1 60px;
+    padding: 6px 24px 6px 12px;
+    background-position: right 8px center;
+  }
+
+  .count {
+    display: block;
+    flex: none;
+    color: #686981;
+    font-size: 12px;
+    font-weight: 650;
+  }
+}
+
 @media (max-width: 620px) {
   .timeline {
     margin-top: 12px;
     padding: 15px 12px;
   }
 
-  .row,
-  .controls {
-    flex-wrap: wrap;
-  }
-
-  .controls {
-    width: 100%;
+  .row {
+    justify-content: space-between;
   }
 
   .stage {
     margin: 0;
-  }
-
-  .row .play {
-    margin-left: 0;
-  }
-
-  .row button,
-  .row select {
-    flex: 1 1 auto;
-    justify-content: center;
-    padding: 6px 8px;
-  }
-
-  .row select {
-    padding-left: 14px;
-  }
-
-  .title,
-  .stage {
-    flex-basis: calc(50% - 4px);
-  }
-
-  .title {
-    margin: 0;
-  }
-
-  .stage {
-    text-align: right;
   }
 
   .track {
     margin-top: 15px;
   }
+}
 
-  .track button {
-    font-size: 12px;
+@media (max-width: 340px) {
+  .count {
+    display: none;
   }
 }
 
-@media (max-width: 360px) {
-  .row button,
-  .row select {
-    flex-basis: calc(50% - 4px);
+/* The symbols say it. The words are still there for those who cannot see them. */
+@media (max-width: 389px) {
+  .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

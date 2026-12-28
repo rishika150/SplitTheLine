@@ -5,6 +5,8 @@ import { Counterexample } from './components/Counterexample.tsx';
 import { ExchangeLines } from './components/ExchangeLines.tsx';
 import { Header } from './components/Header.tsx';
 import { Icon } from './components/Icon.tsx';
+import { keepInView, uncover } from './components/keepInView.ts';
+import { useEndInView } from './components/useEndInView.ts';
 import { NoticeMessage, ProblemMessage } from './components/Messages.tsx';
 import { ScannerPanel } from './components/ScannerPanel.tsx';
 import { StoryPanel } from './components/StoryPanel.tsx';
@@ -25,11 +27,12 @@ export function App({ story }: { story: Story }) {
   const picture = useRef<HTMLDivElement>(null);
   const { shown, wanted, milestones, ends, problem, notice } = state;
   useRate(picture, shown?.motion ?? null, motionRate(state.speed));
+  useEndInView(picture, shown, milestones.length);
 
   return (
     <>
       <Header event={shown?.scene.view.event.name ?? null} />
-      <main className={styles.main}>
+      <main className={styles.main} onFocus={uncover}>
         <div className={styles.top}>
           <h1>The missing receipt</h1>
           <button type="button" onClick={() => void story.restart()}>
@@ -83,6 +86,7 @@ export function App({ story }: { story: Story }) {
           playing={state.playing}
           speed={state.speed}
           onPlay={() => {
+            keepInView(picture.current);
             story.play();
           }}
           onPause={() => {

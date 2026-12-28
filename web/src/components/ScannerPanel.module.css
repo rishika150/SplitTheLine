@@ -215,3 +215,62 @@
     line-height: 1.5;
   }
 }
+
+@media (max-width: 620px) and (max-height: 700px) {
+  .band {
+    height: 69px;
+  }
+
+  .letter {
+    top: 12px;
+    font-size: 30px;
+  }
+
+  .kind {
+    top: 4px;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 950px) {
+  .band {
+    height: 66px;
+  }
+
+  .kind {
+    top: 5px;
+    left: 12px;
+  }
+
+  .letter {
+    top: 12px;
+    left: 11px;
+    font-size: 30px;
+  }
+
+  .battery {
+    bottom: 4px;
+    left: auto;
+    right: 6px;
+  }
+
+  .info {
+    padding: 7px 12px 8px;
+  }
+
+  .status {
+    font-size: 14px;
+  }
+
+  .note,
+  .scans,
+  .others {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .others {
+    margin-top: 5px;
+    padding-top: 4px;
+  }
+}
