@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Expectation } from '../api/types.ts';
+import type { PanelText } from '../text/panel.ts';
 import { whole } from '../text/words.ts';
 import { Icon } from './Icon.tsx';
 import styles from './DecisionPanel.module.css';
@@ -11,10 +12,8 @@ export interface PanelAction {
 }
 
 interface Props {
-  readonly label: string;
-  readonly title: string;
-  readonly body: string;
-  readonly children?: ReactNode;
+  readonly text: PanelText;
+  readonly results?: ReactNode;
   readonly primary: PanelAction | null;
   readonly secondary: PanelAction | null;
   /** The server is at work. The button stays where it is, so that focus does too. */
@@ -22,14 +21,24 @@ interface Props {
 }
 
 export function DecisionPanel(props: Props) {
-  const { label, title, body, children, primary, secondary, working } = props;
+  const { text, results, primary, secondary, working } = props;
+  const body = (
+    <p className={text.kind === 'answered' ? styles.answer : undefined}>{whole(text.body)}</p>
+  );
   return (
-    <section className={styles.panel} aria-label="What is happening">
+    <section className={styles.panel} aria-label="What is happening" data-panel="">
       <div>
-        <p className={styles.label}>{label}</p>
-        <h2 className={styles.title}>{whole(title)}</h2>
-        <p>{whole(body)}</p>
-        {children}
+        <p className={styles.label}>{text.label}</p>
+        <h2 className={styles.title}>{whole(text.title)}</h2>
+        {text.kind !== 'end' && body}
+        {results}
+        {text.kind === 'end' && (
+          <div className={styles.evidence}>
+            <p className={styles.label}>What the server has</p>
+            {body}
+          </div>
+        )}
+        {text.note !== undefined && <Feedback>{text.note}</Feedback>}
       </div>
       <div className={styles.actions}>
         {primary !== null && (

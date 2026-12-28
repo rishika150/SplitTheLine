@@ -56,7 +56,7 @@ export function App({ story }: { story: Story }) {
             summary={shown && summary(shown.scene)}
             onLook={(perspective) => void story.look(perspective)}
           >
-            <Scanners shown={shown} after={shown ? (ends[shown.milestone - 2] ?? 0) : 0} />
+            <Scanners shown={shown} />
           </Board>
           <StoryPanel
             state={state}
@@ -100,14 +100,13 @@ export function App({ story }: { story: Story }) {
   );
 }
 
-function Scanners({ shown, after }: { shown: Shown | null; after: number }) {
+function Scanners({ shown }: { shown: Shown | null }) {
   const card = (name: string) => (shown ? scannerCard(shown.scene, name) : gettingReady(name));
   return (
     <>
       <ScannerPanel card={card('A')} tint="lavender" />
       <ExchangeLines
-        key={shown ? `${shown.milestone} ${shown.perspective}` : 'none'}
-        lines={shown ? exchanges(shown.scene, after) : []}
+        lines={shown ? exchanges(shown.scene) : []}
         otherwise={shown ? nothingBetween(shown.scene) : ''}
       />
       <ScannerPanel card={card('E')} tint="apricot" />
@@ -123,6 +122,7 @@ const gettingReady = (name: string): ScannerCard => ({
   status: 'Getting ready',
   note: 'Setting up its own records',
   scans: [],
+  because: null,
   others: null,
 });
 

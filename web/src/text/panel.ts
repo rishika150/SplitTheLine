@@ -1,5 +1,14 @@
+import type { Scene } from '../story/scenes.ts';
 import type { StoryState } from '../story/store.ts';
-import { type Narration, scannerSays, serverSays, told } from './narration.ts';
+import {
+  ANSWER,
+  type Narration,
+  type Sentence,
+  scannerSays,
+  serverHas,
+  serverSays,
+  told,
+} from './narration.ts';
 
 export type PanelKind =
   | 'opening'
@@ -13,27 +22,67 @@ export type PanelKind =
 export interface PanelText extends Narration {
   readonly kind: PanelKind;
   readonly label: string;
+  /** Said in a line of its own. */
+  readonly note?: string;
   /** Goes on to the next milestone, if there is one. */
   readonly next: string | null;
+  /** The events that make this true, any of them. It is not painted before. */
+  readonly turns: readonly string[];
+  /** The body, if its sentences tell of different events. */
+  readonly sentences?: readonly Sentence[];
 }
+
+type Told = Pick<StoryState, 'milestones' | 'ends' | 'unmet' | 'decided'>;
 
 /** Decides what the panel is about. What is true of the scanners is never decided here. */
 export function panelText(state: StoryState): PanelText {
-  const { shown, milestones, ends, unmet, decided } = state;
-  if (shown === null) {
+  return state.shown === null
+    ? {
+        kind: 'opening',
+        label: 'One moment',
+        title: 'Setting up the event',
+        body: 'Six scanners are being enrolled, each with records and a key of its own.',
+        next: null,
+        turns: [],
+      }
+    : describe(state.shown.scene, state.shown.milestone, state);
+}
+
+/** What makes a scanner say something else about itself. */
+const NEWS = [
+  'TRANSFER_REQUESTED',
+  'GRANT_COMMITTED',
+  'GRANT_IMPORTED',
+  'RECEIPT_RECEIVED',
+  'SCAN_ADMITTED',
+  'SCANNER_RESTARTED',
+  'SCANNER_CLOSED',
+];
+
+export function describe(
+  scene: Scene,
+  milestone: number,
+  { milestones, ends, unmet, decided }: Told,
+): PanelText {
+  if (scene.kind === 'server') {
     return {
-      kind: 'opening',
-      label: 'One moment',
-      title: 'Setting up the event',
-      body: 'Six scanners are being enrolled, each with records and a key of its own.',
+      kind: 'elsewhere',
+      label: 'What the server knows',
+      ...serverSays(scene.view, scene.partial),
       next: null,
+      turns: ['last upload'],
     };
   }
-  const { scene, milestone } = shown;
-  if (scene.kind !== 'observer') {
-    const says = scene.kind === 'server' ? serverSays(scene.view) : scannerSays(scene.view);
-    const who = scene.kind === 'server' ? 'the server' : `scanner ${scene.view.name}`;
-    return { kind: 'elsewhere', label: `What ${who} knows`, ...says, next: null };
+  if (scene.kind === 'scanner') {
+    const { name } = scene.view;
+    return {
+      kind: 'elsewhere',
+      label: `What scanner ${name} knows`,
+      ...scannerSays(scene.view),
+      ...(scene.events.length === 0 && { note: `Nothing new reached ${name} in this step.` }),
+      next: null,
+      turns: NEWS.map((kind) => `${kind} ${name}`),
+    };
   }
   const info = milestones[milestone - 1];
   const reached = scene.view.guide?.milestones[milestone - 1];
@@ -46,6 +95,7 @@ export function panelText(state: StoryState): PanelText {
       title: 'This did not go as expected',
       body: 'A scanner did something else than the story needs. Nothing was changed to hide it. This is what happened:',
       next: null,
+      turns: [],
     };
   }
   if (story === undefined || reached?.results.every(({ met }) => met) !== true) {
@@ -55,15 +105,34 @@ export function panelText(state: StoryState): PanelText {
       title: info?.name ?? `Step ${milestone}`,
       body: 'There is no description that is known to fit what happened here.',
       next: 'Go on',
+      turns: [],
     };
   }
-  const question = info?.decision === true;
-  const last = milestone === milestones.length;
+  const base = { title: story.title, turns: [story.turn] };
+  if (milestone === milestones.length) {
+    return {
+      ...base,
+      kind: 'end',
+      label: 'What the observer saw',
+      body: serverHas(scene.view, scene.partial),
+      next: null,
+    };
+  }
+  if (info?.decision === true) {
+    return {
+      ...base,
+      label: 'Decision point',
+      next: story.next,
+      // The answer takes the place of the question that it answers.
+      ...(decided ? { kind: 'answered', body: ANSWER } : { kind: 'question', body: story.body }),
+    };
+  }
   return {
-    kind: last ? 'end' : question ? (decided || recorded ? 'answered' : 'question') : 'story',
-    label: question ? 'Decision point' : recorded ? 'Recorded step' : 'Guided story',
-    title: story.title,
+    ...base,
+    kind: 'story',
+    label: recorded ? 'Recorded step' : 'Guided story',
     body: story.body,
-    next: last ? null : story.next,
+    sentences: story.sentences,
+    next: story.next,
   };
 }

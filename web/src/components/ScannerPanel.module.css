@@ -70,14 +70,17 @@
 }
 
 .status {
-  display: flex;
-  align-items: center;
-  gap: 7px;
   color: var(--ink);
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.35px;
   line-height: 1.6;
+}
+
+.status [data-line] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .status svg {
@@ -98,10 +101,26 @@
 }
 
 .scans li {
+  font-weight: 650;
+}
+
+.scans [data-line] {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-weight: 650;
+}
+
+.known {
+  position: relative;
+  z-index: 0;
+}
+
+.known [data-mark] {
+  position: absolute;
+  z-index: -1;
+  border-radius: 5px;
+  background: var(--berry-wash);
+  inset: 1px -3px;
 }
 
 .scans svg {
@@ -115,6 +134,10 @@
 
 .scans [data-tone='refused'] {
   color: var(--berry);
+}
+
+.scans [data-tone='restarted'] {
+  color: var(--ink-soft);
 }
 
 .scans [data-tone='failed'] {
@@ -168,8 +191,11 @@
   }
 
   .status {
-    gap: 5px;
     font-size: 13px;
+  }
+
+  .status [data-line] {
+    gap: 5px;
   }
 
   .note,

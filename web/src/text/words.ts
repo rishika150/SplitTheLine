@@ -6,7 +6,7 @@ export const STORY_GROUP = 'Blue 02';
 const REFUSALS: Readonly<Record<string, string>> = {
   ALREADY_ADMITTED: 'already used',
   WRONG_GROUP: 'not its group',
-  TRANSFER_PENDING: 'transfer not confirmed',
+  TRANSFER_PENDING: 'group locked',
   AUTHORITY_TRANSFERRED: 'group handed over',
   WRONG_EVENT: 'another event',
   INVALID_TICKET: 'not genuine',
@@ -19,23 +19,50 @@ const REFUSALS: Readonly<Record<string, string>> = {
 export const refusal = (outcome: string | null): string =>
   (outcome !== null && REFUSALS[outcome]) || 'not accepted';
 
+/** Which kind of answer it was, as a symbol next to the words. */
+export type ScanSymbol = 'admitted' | 'elsewhere' | 'locked' | 'refused' | 'restarted';
+
 export interface ScanResult {
+  /** Null for a restart, which is no answer to a ticket. */
+  readonly ticket: number | null;
   readonly text: string;
-  readonly tone: 'admitted' | 'refused' | 'failed';
+  readonly tone: 'admitted' | 'refused' | 'failed' | 'restarted';
+  readonly symbol: ScanSymbol;
 }
 
-/** What a scanner answered to tickets. Only an admission that was written down counts as one. */
+/**
+ * What a scanner answered to tickets, and whether it was restarted, in the order in which it happened.
+ * Only an admission that was written down counts as one.
+ */
 export function scanResults(events: readonly TraceEntry[], scanner: string): ScanResult[] {
   return events
-    .filter((event) => event.scanner === scanner && event.ticket !== null)
-    .flatMap(({ kind, ticket, outcome }): ScanResult[] => {
+    .filter((event) => event.scanner === scanner)
+    .flatMap(({ kind, ticket, outcome, journalSequence }): ScanResult[] => {
+      const say = (text: string) => ({ ticket, text: `${ticket ?? ''} ${text}` });
       switch (kind) {
         case 'SCAN_ADMITTED':
-          return [{ text: `${ticket ?? ''} admitted`, tone: 'admitted' }];
+          return journalSequence === null
+            ? [{ ...say('not written down'), tone: 'failed', symbol: 'refused' }]
+            : [{ ...say('admitted'), tone: 'admitted', symbol: 'admitted' }];
         case 'SCAN_REJECTED':
-          return [{ text: `${ticket ?? ''} refused, ${refusal(outcome)}`, tone: 'refused' }];
+          return [
+            {
+              ...say(`refused, ${refusal(outcome)}`),
+              tone: 'refused',
+              symbol:
+                outcome === 'WRONG_GROUP'
+                  ? 'elsewhere'
+                  : outcome === 'TRANSFER_PENDING'
+                    ? 'locked'
+                    : 'refused',
+            },
+          ];
         case 'SCAN_FAILED':
-          return [{ text: `${ticket ?? ''}: ${refusal(outcome)}`, tone: 'failed' }];
+          return [
+            { ticket, text: `${ticket ?? ''}: ${refusal(outcome)}`, tone: 'failed', symbol: 'refused' },
+          ];
+        case 'SCANNER_RESTARTED':
+          return [{ ticket: null, text: 'Restarted', tone: 'restarted', symbol: 'restarted' }];
         default:
           return [];
       }

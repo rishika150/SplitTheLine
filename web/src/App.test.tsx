@@ -70,6 +70,19 @@ describe('the page', () => {
     expect(text).not.toMatch(/lost|delivered/i);
   });
 
+  it('leaves the question open until it is answered, also when it is passed over', async () => {
+    await open();
+    for (let i = 1; i < 6; i++) {
+      await user.click(button('Next'));
+    }
+    await user.click(button('Back'));
+    await screen.findByText('Should A reopen Blue 02?');
+    expect(screen.queryByText(/^Right\./)).toBeNull();
+    await user.click(button(/Keep A locked/));
+    expect(await screen.findByText(/^Right\./)).toBeTruthy();
+    expect(server.count('advance')).toBe(6);
+  });
+
   it('marks milestones that have not been reached, and does not open them', async () => {
     await open();
     const later = button(/^Step 9: ?Synced, not reached yet$/);

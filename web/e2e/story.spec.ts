@@ -54,7 +54,7 @@ test('tells the whole story with what the scanners really did', async ({ demo, p
 
   await demo.press('Scan 146 at both');
   await demo.at(7);
-  await expect(a).toContainText('146 refused, transfer not confirmed');
+  await expect(a).toContainText('146 refused, group locked');
   await expect(e).toContainText('146 admitted');
   await expect(e).toContainText('146 refused, already used');
 
@@ -66,6 +66,9 @@ test('tells the whole story with what the scanners really did', async ({ demo, p
   await demo.press('Reconnect and upload');
   await demo.at(9);
   await expect(demo.panel.getByRole('heading')).toHaveText('Two tickets admitted. No duplicates.');
+  await expect(demo.panel).toContainText('What the observer saw');
+  await expect(demo.panel).toContainText('What the server has');
+  await expect(demo.panel).toContainText('All six journals, E’s first.');
   await expect(demo.panel).toContainText('have not been reconciled');
   await expect(demo.panel.locator('dl')).toHaveText(
     /Admissions\s*2\s*Refused scans\s*4\s*Duplicate admissions\s*0\s*Handovers\s*1/,
@@ -111,9 +114,10 @@ test('green is only for a committed admission', async ({ demo }) => {
   const green = 'rgb(35, 99, 68)';
   const colours = () =>
     demo.board.evaluate((board) =>
-      [...board.querySelectorAll('p, li, span, strong')].map(
-        (element) => [element.textContent, getComputedStyle(element).color] as const,
-      ),
+      [...board.querySelectorAll('p, li, span, strong')]
+        // The words themselves, and not once more for everything around them.
+        .filter(({ children }) => ![...children].some((child) => child.textContent !== ''))
+        .map((element) => [element.textContent, getComputedStyle(element).color] as const),
     );
   await demo.open();
   expect((await colours()).filter(([, colour]) => colour === green)).toEqual([]);

@@ -43,14 +43,19 @@ export type GroupAuthority = Decoded<typeof groupAuthority>;
 const phase = oneOf('READY', 'OPEN', 'CLOSED');
 
 const traceEntry = object({
+  sequence: integer,
   step: integer,
   kind: string,
   scanner: nullable(string),
   group: nullable(string),
   ticket: nullable(integer),
+  /** Only the observer sees which code an event is about. */
+  message: nullable(string),
   other: nullable(string),
   outcome: nullable(string),
   reason: nullable(string),
+  /** The entry of the scanner's journal. Null for what it did not write down. */
+  journalSequence: nullable(integer),
 });
 export type TraceEntry = Decoded<typeof traceEntry>;
 
@@ -127,7 +132,7 @@ export const observerView = object({
     failed: integer,
     transfers: integer,
   }),
-  server: object({ coverage }),
+  server: object({ coverage, reconciliation: string }),
   monitor: object({ status: oneOf('VERIFIED', 'INSUFFICIENT_EVIDENCE', 'VIOLATED') }),
   guide: nullable(guide),
 });

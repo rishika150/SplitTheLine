@@ -1,11 +1,18 @@
 import { NoAnswer, Refusal, type SimulatorApi } from '../api/client.ts';
-import type { RunView } from '../api/types.ts';
+import type { RunView, TraceEntry } from '../api/types.ts';
 import type { RunMemory } from '../story/store.ts';
 import { examples } from './examples.ts';
 
 export const LAST = 9;
 /** The steps at which the milestones of a real run end. */
 export const ENDS = [3, 6, 8, 9, 10, 11, 16, 17, 31];
+
+const event = { step: 10, scanner: 'E', other: 'A', group: 'Blue 02', message: 'm3', journalSequence: null };
+/** How the server records at step 10 that the receipt is lost. */
+const LOSS: readonly TraceEntry[] = [
+  { ...event, sequence: 1, kind: 'MESSAGE_PRESENTED', reason: 'RECEIPT', ticket: null, outcome: null },
+  { ...event, sequence: 2, kind: 'MESSAGE_DROPPED', reason: 'RECEIPT', ticket: null, outcome: null },
+];
 
 /**
  * Behaves like the server as far as commands, steps and runs are concerned. What scanners do is taken
@@ -132,7 +139,11 @@ export class FakeServer implements SimulatorApi {
       };
     });
 
-  observerTrace = (_: string, step: number) => this.answer(`trace ${step}`, () => []);
+  trace = (_: string, perspective: string, step: number) =>
+    this.answer(`trace ${perspective} ${step}`, () =>
+      step < 10 || perspective === 'server' ? [] : LOSS,
+    );
+
 
   scanner = (_: string, name: string, step: number) =>
     this.answer(`scanner ${name} ${step}`, () => ({

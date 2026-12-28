@@ -42,7 +42,11 @@ export interface SimulatorApi {
   /** The same command ID with the same step is carried out once, however often it is sent. */
   advance(run: string, commandId: string, expectedStep: number): Promise<CommandView>;
   observer(run: string, step: number): Promise<ObserverView>;
-  observerTrace(run: string, step: number): Promise<readonly TraceEntry[]>;
+  trace(
+    run: string,
+    perspective: 'observer' | 'server',
+    step: number,
+  ): Promise<readonly TraceEntry[]>;
   scanner(run: string, name: string, step: number): Promise<ScannerView>;
   server(run: string, step: number): Promise<ServerView>;
 }
@@ -93,8 +97,8 @@ export const simulatorApi: SimulatorApi = {
   advance: (run, commandId, expectedStep) =>
     request(commandView, at(run, '/guide/advance'), 'POST', { commandId, expectedStep }),
   observer: (run, step) => request(observerView, at(run, `/views/observer?step=${step}`)),
-  observerTrace: async (run, step) =>
-    (await request(traceView, at(run, `/trace?step=${step}`))).events,
+  trace: async (run, perspective, step) =>
+    (await request(traceView, at(run, `/trace?perspective=${perspective}&step=${step}`))).events,
   scanner: (run, name, step) =>
     request(scannerView, at(run, `/views/${encodeURIComponent(name)}?step=${step}`)),
   server: (run, step) => request(serverView, at(run, `/views/server?step=${step}`)),

@@ -1,35 +1,39 @@
 import type { Exchange } from '../text/exchange.ts';
 import styles from './ExchangeLines.module.css';
 
+interface Props {
+  readonly lines: readonly Exchange[];
+  readonly otherwise: string;
+}
+
 /** What passed between the two scanners, as far as the chosen perspective knows. */
-export function ExchangeLines({
-  lines,
-  otherwise,
-}: {
-  lines: readonly Exchange[];
-  otherwise: string;
-}) {
+export function ExchangeLines({ lines, otherwise }: Props) {
   if (lines.length === 0) {
     return <p className={styles.nothing}>{otherwise}</p>;
   }
   return (
     <ul className={styles.lines}>
       {lines.map((line) => (
-        <li key={line.text} data-state={line.state}>
+        <li key={line.row} data-row={line.row} data-state={line.state}>
           {line.text}
-          {line.towards !== null && <Arrow line={line} towards={line.towards} />}
+          <Arrow line={line} />
         </li>
       ))}
     </ul>
   );
 }
 
+const mirror = (towards: 'left' | 'right') =>
+  towards === 'left' ? 'translate(240 0) scale(-1 1)' : undefined;
+
 /** Goes all the way if the message arrived, breaks off if it was lost, and stays open otherwise. */
-function Arrow({ line, towards }: { line: Exchange; towards: 'left' | 'right' }) {
-  const { state, fresh } = line;
+function Arrow({ line: { state, towards } }: { line: Exchange }) {
+  if (towards === null) {
+    return null;
+  }
   return (
     <svg aria-hidden="true" viewBox="0 0 240 24">
-      <g transform={towards === 'left' ? 'translate(240 0) scale(-1 1)' : undefined}>
+      <g transform={mirror(towards)}>
         <path
           d={state === 'open' ? 'M0 12H112' : 'M0 12H235'}
           stroke="currentColor"
@@ -41,17 +45,17 @@ function Arrow({ line, towards }: { line: Exchange; towards: 'left' | 'right' })
         {state !== 'open' && (
           <path d="M228 7L235 12 228 17" stroke="currentColor" strokeWidth="1.6" fill="none" />
         )}
-        {state === 'open' && <circle cx="4" cy="12" r="4" fill="currentColor" />}
-        {fresh && state !== 'open' && (
-          <circle className={styles.packet} data-state={state} cx="4" cy="12" r="4" />
-        )}
-        {state === 'lost' && (
-          <g>
-            <circle cx="120" cy="12" r="10" className={styles.mark} />
-            <path d="M116 8l8 8m-8 0 8-8" stroke="currentColor" strokeWidth="1.7" />
-          </g>
-        )}
+        {/* The sender still has it. */}
+        {state !== 'arrived' && <circle cx="4" cy="12" r="4" fill="currentColor" />}
+        {state === 'lost' && <Cross />}
       </g>
     </svg>
   );
 }
+
+const Cross = () => (
+  <>
+    <circle cx="120" cy="12" r="10" className={styles.mark} />
+    <path d="M116 8l8 8m-8 0 8-8" stroke="currentColor" strokeWidth="1.7" />
+  </>
+);

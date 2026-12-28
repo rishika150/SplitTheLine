@@ -6,10 +6,15 @@ export interface Narration {
   readonly body: string;
 }
 
+/** A sentence, and the event that it tells of. It is not painted before that event is. */
+export type Sentence = readonly [text: string, event: string];
+
 interface Told {
   /** Worked out from the results where the title states one. */
   readonly title: string | ((view: ObserverView) => string);
-  readonly body: string;
+  /** The event that makes the title true. */
+  readonly turn: string;
+  readonly sentences: readonly Sentence[] | ((view: ObserverView) => readonly Sentence[]);
   /** What the button says that goes on to the next milestone. */
   readonly next: string;
 }
@@ -20,63 +25,122 @@ interface Told {
  */
 const STORY: Readonly<Record<string, Told>> = {
   offline: {
-    title: 'A’s battery is at 2%',
-    body: 'Scanner A looks after two lanes, Blue 01 and Blue 02. E is a spare, ready to take one over. Neither can reach the venue server.',
+    title: ({ scanners }) => {
+      const battery = scanners.find(({ name }) => name === 'A')?.simulatedBattery ?? null;
+      return battery === null ? 'A needs a replacement' : `A’s battery is at ${battery}%`;
+    },
+    turn: 'CONNECTION_LOST E',
+    sentences: [
+      [
+        'Scanner A looks after two lanes, Blue 01 and Blue 02. E is a spare, ready to take one over. Neither can reach the venue server.',
+        'CONNECTION_LOST E',
+      ],
+    ],
     next: 'Scan ticket 145',
   },
   'first-scan': {
     title: 'Ticket 145 gets in',
-    body: 'A admits it and writes that down. Somebody shows a copy of the same ticket at E. E refuses, because Blue 02 is not its group, and asks A to hand it over.',
+    turn: 'SCAN_ADMITTED A',
+    sentences: [
+      ['A admits and records it.', 'SCAN_ADMITTED A'],
+      ['E refuses a copy, but only because Blue 02 is not its group.', 'SCAN_REJECTED E'],
+      ['Then it asks for the group.', 'TRANSFER_REQUESTED E'],
+    ],
     next: 'Hand over Blue 02',
   },
   'in-transit': {
     title: 'Nobody can scan Blue 02',
-    body: 'A has given Blue 02 up for good. Its code holds the record of 145. Until E reads it, that lane has to wait. Blue 01 goes on at A.',
+    turn: 'GRANT_COMMITTED A',
+    sentences: [
+      [
+        'A gave it up for good. Its code holds the record of 145. The lane waits until E reads it. A keeps Blue 01.',
+        'GRANT_COMMITTED A',
+      ],
+    ],
     next: 'Show the code to E',
   },
   delivered: {
     title: 'E takes the lane',
-    body: 'E has Blue 02 now, and knows that 145 was used. It has a signed receipt to show to A.',
+    turn: 'GRANT_IMPORTED E',
+    sentences: [
+      [
+        'E has Blue 02 now, and knows that 145 was used. It has a signed receipt to show to A.',
+        'GRANT_IMPORTED E',
+      ],
+    ],
     next: 'Lose the receipt',
   },
   'receipt-lost': {
     title: 'Should A reopen Blue 02?',
-    body: 'E has taken the lane over, but A never got the receipt. Can both volunteers safely scan these tickets?',
+    turn: 'MESSAGE_DROPPED E',
+    sentences: [
+      [
+        'E has taken the lane over, but A never got the receipt. Can both volunteers safely scan these tickets?',
+        'MESSAGE_DROPPED E',
+      ],
+    ],
     next: 'Try the copied 145',
   },
   'copy-refused': {
     title: 'Ticket 145 is refused',
-    body: 'E never let 145 in itself. It knows about it because A’s record came along with the group.',
+    turn: 'SCAN_REJECTED E',
+    sentences: [
+      [
+        'E never admitted 145 itself. A’s record came along with the group, so E knows that it was already used.',
+        'SCAN_REJECTED E',
+      ],
+    ],
     next: 'Scan 146 at both',
   },
   retry: {
     title: 'Only E admits 146',
-    body: 'A refuses 146, and E lets it in once. Then A is restarted and shows its code again. E answers with the same receipt, and still knows that 146 was used.',
+    turn: 'SCAN_ADMITTED E',
+    sentences: [
+      ['A refuses 146, and E lets it in once.', 'SCAN_ADMITTED E'],
+      ['A restart does not unlock A.', 'SCANNER_RESTARTED A'],
+      ['E answers its old code with the same receipt.', 'GRANT_REPEATED E'],
+      ['146 stays used.', 'SCAN_REJECTED E'],
+    ],
     next: 'Show the receipt again',
   },
   confirmed: {
     title: 'A has its answer',
-    body: 'The receipt tells A that Blue 02 arrived. E did not need that to go on. A stays locked for Blue 02 and still admits Blue 01.',
+    turn: 'RECEIPT_RECEIVED A',
+    sentences: [
+      [
+        'The receipt tells A that Blue 02 arrived. E did not need that to go on. A stays locked for Blue 02 and still admits Blue 01.',
+        'RECEIPT_RECEIVED A',
+      ],
+    ],
     next: 'Reconnect and upload',
   },
   synced: {
     title: admissionResult,
-    body: 'All six scanners have uploaded their journals. These have not been reconciled.',
+    turn: 'SCANNER_CLOSED A',
+    sentences: (view) => [[serverHas(view), 'last upload']],
     next: '',
   },
 };
 
-export function told(
-  milestone: string,
-  view: ObserverView,
-): (Narration & { readonly next: string }) | undefined {
+export interface Chapter extends Narration {
+  readonly turn: string;
+  readonly sentences: readonly Sentence[];
+  readonly next: string;
+}
+
+export function told(milestone: string, view: ObserverView): Chapter | undefined {
   const story = STORY[milestone];
-  return (
-    story && {
-      ...story,
-      title: typeof story.title === 'string' ? story.title : story.title(view),
-    }
-  );
+  if (story === undefined) {
+    return undefined;
+  }
+  const sentences =
+    typeof story.sentences === 'function' ? story.sentences(view) : story.sentences;
+  return {
+    ...story,
+    title: typeof story.title === 'string' ? story.title : story.title(view),
+    sentences,
+    body: sentences.map(([text]) => text).join(' '),
+  };
 }
 
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -97,6 +161,41 @@ export function admissionResult({ totals, monitor }: ObserverView): string {
         : 'Duplicates not ruled out';
   return `${count(tickets, 'ticket')} admitted. ${repeats}.`;
 }
+
+/**
+ * What the server has, as the observer can see it. The observer knows the totals because it has watched
+ * everything. The server only knows what it was sent, and nobody has compared that yet.
+ *
+ * @param early after the first upload, if that did not give the server everything
+ */
+export function serverHas(
+  { scanners, server }: ObserverView,
+  early: ObserverView | null = null,
+): string {
+  const { complete, missing } = server.coverage;
+  const received = scanners.length - missing.length;
+  if (received === 0) {
+    return 'No journal yet.';
+  }
+  if (!complete) {
+    return `${received} of ${scanners.length} journals. The evidence is still incomplete.`;
+  }
+  const first = early?.scanners
+    .map(({ name }) => name)
+    .filter((name) => !early.server.coverage.missing.includes(name));
+  return (
+    `All ${WORDS[scanners.length]?.toLowerCase() ?? scanners.length} journals` +
+    `${first === undefined ? '' : `, ${sentence(first)}’s first`}. ` +
+    `The evidence is complete now${notReconciled(server) ? ', but the journals have not been reconciled' : ''}.`
+  );
+}
+
+const notReconciled = ({ reconciliation }: { reconciliation: string }) =>
+  reconciliation === 'NOT_PERFORMED';
+
+/** What the visitor hears after the right answer. */
+export const ANSWER =
+  'Right. A stays locked, because silence cannot tell it whether its code has arrived. It can show the same code again, and E will answer with the same receipt.';
 
 /** What a scanner would say, from nothing but its own view. */
 export function scannerSays(view: ScannerView): Narration {
@@ -160,21 +259,35 @@ export function scannerSays(view: ScannerView): Narration {
   }
 }
 
-export function serverSays(view: ServerView): Narration {
-  const { coverage, admissions, evidence } = view;
+/** @param first what the server had after the first upload, if that was not everything */
+export function serverSays(view: ServerView, first: ServerView | null = null): ServerAccount {
+  const { coverage, evidence } = view;
   if (evidence.every(({ state }) => state === 'NONE')) {
     return {
       title: 'Waiting for uploads',
       body: 'I know which groups each scanner started with. I cannot tell who holds them now, or how many tickets were admitted.',
     };
   }
-  const list = sentence(admissions.map(({ ticket, scanner }) => `${ticket} at ${scanner}`));
+  if (!coverage.complete) {
+    return {
+      title: 'Some journals are missing',
+      body: `They report these admissions: ${reported(view)}. I am still waiting for ${sentence(coverage.missing)}.`,
+    };
+  }
+  const early = first?.evidence.filter(({ state }) => state !== 'NONE') ?? [];
+  const others = evidence.length - early.length;
   return {
-    title: coverage.complete ? 'All journals are here' : 'Some journals are missing',
-    body:
-      `They report these admissions: ${list === '' ? 'none' : list}. ` +
-      (coverage.complete
-        ? 'Every journal has its signed end. I have checked the signatures, and have not reconciled the journals with each other.'
-        : `I am still waiting for ${sentence(coverage.missing)}.`),
+    title: 'All journals are here',
+    body: `They report these admissions: ${reported(view)}. I have checked the signatures${notReconciled(view) ? ', and have not reconciled the journals with each other' : ''}.`,
+    ...(first !== null && {
+      note: `${sentence(early.map(({ scanner }) => scanner))}’s journal came first. With it alone, I only knew of ${reported(first)}. Then the other ${WORDS[others]?.toLowerCase() ?? others} arrived.`,
+    }),
   };
 }
+
+interface ServerAccount extends Narration {
+  readonly note?: string;
+}
+
+const reported = ({ admissions }: ServerView) =>
+  sentence(admissions.map(({ ticket, scanner }) => `${ticket} at ${scanner}`)) || 'none';

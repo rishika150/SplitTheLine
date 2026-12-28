@@ -26,6 +26,10 @@
 
 .feedback {
   margin-top: 8px;
+}
+
+.feedback,
+.panel .answer {
   color: #4e4589;
   font-size: 14px;
 }
@@ -34,6 +38,10 @@
   margin-top: 10px;
   color: var(--berry);
   font-size: 13px;
+}
+
+.evidence {
+  margin-top: 10px;
 }
 
 .results {
@@ -131,7 +139,7 @@
   }
 
   .results {
-    grid-template-columns: 1fr;
+    gap: 2px 14px;
   }
 
   .panel p:not(.label) {

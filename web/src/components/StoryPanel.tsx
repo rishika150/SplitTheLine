@@ -1,6 +1,6 @@
 import type { Story, StoryState } from '../story/store.ts';
 import { panelText } from '../text/panel.ts';
-import { DecisionPanel, Feedback, type PanelAction, Results, Unmet } from './DecisionPanel.tsx';
+import { DecisionPanel, type PanelAction, Results, Unmet } from './DecisionPanel.tsx';
 
 interface Props {
   readonly state: StoryState;
@@ -10,7 +10,8 @@ interface Props {
 
 /** Connects the decision panel with the story. */
 export function StoryPanel({ state, story, onAsk }: Props) {
-  const { kind, label, title, body, next } = panelText(state);
+  const text = panelText(state);
+  const { kind, next } = text;
   const scene = state.shown?.scene;
   const ask: PanelAction = { label: 'What if I reopen A?', onClick: onAsk };
   const goOn: PanelAction | null =
@@ -51,33 +52,28 @@ export function StoryPanel({ state, story, onAsk }: Props) {
 
   return (
     <DecisionPanel
-      label={label}
-      title={title}
-      body={body}
+      text={text}
       primary={primary}
       secondary={secondary}
       working={state.working}
-    >
-      {kind === 'answered' && (
-        <Feedback>
-          Right. Silence cannot tell A whether its code has arrived, and E is already at work.
-        </Feedback>
-      )}
-      {kind === 'failed' && <Unmet results={state.unmet} />}
-      {kind === 'end' && scene?.kind === 'observer' && (
-        // The server counts a ticket once, and every further admission of it as a duplicate.
-        <Results
-          rows={[
-            [
-              'Admissions',
-              scene.view.totals.admitted + scene.view.totals.duplicateAdmissions,
-            ],
-            ['Refused scans', scene.view.totals.rejected],
-            ['Duplicate admissions', scene.view.totals.duplicateAdmissions],
-            ['Handovers', scene.view.totals.transfers],
-          ]}
-        />
-      )}
-    </DecisionPanel>
+      results={
+        kind === 'failed' ? (
+          <Unmet results={state.unmet} />
+        ) : kind === 'end' && scene?.kind === 'observer' ? (
+          // The server counts a ticket once, and every further admission of it as a duplicate.
+          <Results
+            rows={[
+              [
+                'Admissions',
+                scene.view.totals.admitted + scene.view.totals.duplicateAdmissions,
+              ],
+              ['Refused scans', scene.view.totals.rejected],
+              ['Duplicate admissions', scene.view.totals.duplicateAdmissions],
+              ['Handovers', scene.view.totals.transfers],
+            ]}
+          />
+        ) : undefined
+      }
+    />
   );
 }

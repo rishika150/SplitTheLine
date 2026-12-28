@@ -1,12 +1,24 @@
 import type { ScannerCard } from '../text/cards.ts';
+import type { ScanResult, ScanSymbol } from '../text/words.ts';
 import { whole } from '../text/words.ts';
-import { Icon } from './Icon.tsx';
+import { Icon, type IconName } from './Icon.tsx';
 import styles from './ScannerPanel.module.css';
 import { TicketPattern } from './TicketPattern.tsx';
 
 export type Tint = 'lavender' | 'apricot';
 
+const SYMBOLS: Readonly<Record<ScanSymbol, IconName>> = {
+  admitted: 'check',
+  elsewhere: 'closed',
+  locked: 'locked',
+  refused: 'cross',
+  restarted: 'restart',
+};
+
 export function ScannerPanel({ card, tint }: { card: ScannerCard; tint: Tint }) {
+  const { scans, because } = card;
+  // An answer takes the place of the note, unless the note is the reason for it.
+  const noted = because !== null || !scans.some(({ tone }) => tone !== 'restarted');
   return (
     <section className={styles.panel} data-tint={tint} aria-label={`Scanner ${card.name}`}>
       <div className={styles.band}>
@@ -17,24 +29,60 @@ export function ScannerPanel({ card, tint }: { card: ScannerCard; tint: Tint }) 
       </div>
       <div className={styles.info}>
         <p className={styles.status} data-icon={card.icon}>
-          <Icon name={card.icon} />
-          {whole(card.status)}
+          <span data-line="">
+            <Icon name={card.icon} />
+            {whole(card.status)}
+          </span>
         </p>
-        {card.scans.length === 0 ? (
-          <p className={styles.note}>{card.note}</p>
-        ) : (
-          <ul className={styles.scans} aria-label="Scans in this step">
-            {card.scans.map(({ text, tone }) => (
-              <li key={text} data-tone={tone}>
-                <Icon name={tone === 'admitted' ? 'check' : 'cross'} size={13} />
-                {text}
-              </li>
+        {noted && (
+          <p className={styles.note}>
+            {because === null ? card.note : <Known note={card.note} ticket={because} />}
+          </p>
+        )}
+        {scans.length > 0 && (
+          <ul className={styles.scans} aria-label="In this step">
+            {scans.map((scan) => (
+              <Row key={scan.text} scan={scan} known={because} />
             ))}
           </ul>
         )}
         {card.others !== null && <p className={styles.others}>{whole(card.others)}</p>}
       </div>
     </section>
+  );
+}
+
+function Row({
+  scan: { text, tone, symbol, ticket },
+  known,
+}: {
+  scan: ScanResult;
+  known: number | null;
+}) {
+  return (
+    <li data-tone={tone}>
+      <span data-line="">
+        <Icon name={SYMBOLS[symbol]} size={13} />
+        <span>
+          {ticket !== null && ticket === known ? <Known note={text} ticket={ticket} /> : text}
+        </span>
+      </span>
+    </li>
+  );
+}
+
+/** The scanner had this ticket on record already. The same mark is on the record and on the refusal. */
+function Known({ note, ticket }: { note: string; ticket: number }) {
+  const [before = '', after = ''] = note.split(String(ticket));
+  return (
+    <>
+      {before}
+      <span className={styles.known}>
+        <span data-mark="" aria-hidden="true" />
+        {ticket}
+      </span>
+      {after}
+    </>
   );
 }
 
