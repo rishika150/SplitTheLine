@@ -45,6 +45,9 @@ class ContractTest extends DemoServerTest {
             collect("command", browser.command(sandbox, action).json());
             look(sandbox);
         }
+        collect("run", browser.post("", "{\"mode\":\"SANDBOX\",\"from\":{\"run\":\"" + story.substring(1)
+                + "\",\"step\":3}}").json());
+        collect("runs", browser.get("").json());
         collect("error", browser.command(sandbox, on("POWER_ON", "C")).json());
         collect("error", browser.command(sandbox, scan("A", 0)).json());
 

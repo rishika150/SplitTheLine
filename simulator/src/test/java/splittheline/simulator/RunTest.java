@@ -442,7 +442,7 @@ class RunTest {
     void aBrokenSimulationStopsAndSaysSo() throws Exception {
         Run run = start(Mode.SANDBOX);
         act(run, scan("A", 145));
-        Run broken = new Run("broken", Mode.SANDBOX, RunLimits.publicDemonstration(), clock,
+        Run broken = new Run("broken", Mode.SANDBOX, null, RunLimits.publicDemonstration(), clock,
                 (id, scanner, failure, cause) -> failures.add(failure), brokenSimulation());
 
         refused(Code.INTERNAL_FAILURE, () -> broken.execute("a", 0, scan("A", 145)));

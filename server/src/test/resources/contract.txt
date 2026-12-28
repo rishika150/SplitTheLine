@@ -47,6 +47,7 @@ command.run.id: string
 command.run.milestone: integer | null
 command.run.milestones: integer | null
 command.run.mode: string
+command.run.origin: null
 command.run.status: string
 command.run.step: integer
 command.run.stepLimit: integer
@@ -227,9 +228,26 @@ run.id: string
 run.milestone: integer | null
 run.milestones: integer | null
 run.mode: string
+run.origin: null | object
+run.origin.run: string
+run.origin.step: integer
 run.status: string
 run.step: integer
 run.stepLimit: integer
+runs: object
+runs.runs: array
+runs.runs[]: object
+runs.runs[].expiresAt: string
+runs.runs[].id: string
+runs.runs[].milestone: integer | null
+runs.runs[].milestones: integer | null
+runs.runs[].mode: string
+runs.runs[].origin: null | object
+runs.runs[].origin.run: string
+runs.runs[].origin.step: integer
+runs.runs[].status: string
+runs.runs[].step: integer
+runs.runs[].stepLimit: integer
 scanner: object
 scanner.answers: array
 scanner.answers[]: object

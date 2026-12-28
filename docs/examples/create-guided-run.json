@@ -12,6 +12,7 @@
     "stepLimit" : 300,
     "milestone" : 0,
     "milestones" : 9,
+    "origin" : null,
     "expiresAt" : "2026-01-01T12:20:00Z"
   }
 }

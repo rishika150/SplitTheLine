@@ -1,0 +1,26 @@
+{
+  "request" : "POST /v1/demo/runs",
+  "body" : {
+    "mode" : "SANDBOX",
+    "from" : {
+      "run" : "STORY",
+      "step" : 8
+    },
+    "commandId" : "example-copy"
+  },
+  "status" : 201,
+  "response" : {
+    "id" : "RUN",
+    "mode" : "SANDBOX",
+    "status" : "ACTIVE",
+    "step" : 8,
+    "stepLimit" : 300,
+    "milestone" : null,
+    "milestones" : null,
+    "origin" : {
+      "run" : "STORY",
+      "step" : 8
+    },
+    "expiresAt" : "2026-01-01T12:20:00Z"
+  }
+}

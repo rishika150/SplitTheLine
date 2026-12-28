@@ -64,6 +64,16 @@ class ExamplesTest extends DemoServerTest {
         }
         show("actions", sandbox, "/actions");
 
+        String from = "{\"mode\":\"SANDBOX\",\"from\":{\"run\":\"" + story.substring(1)
+                + "\",\"step\":8},\"commandId\":\"example-copy\"}";
+        Answer copied = browser.post("", from);
+        String copy = "/" + copied.json().path("id").asString();
+        example("copy-in-transit", "POST", "", from.replace(story.substring(1), "STORY"), copied, copy);
+        String lose = command(1, 8, on("LOSE", "E"));
+        example("lose-the-recipient", "POST", "/commands", lose,
+                browser.post(copy + "/commands", lose), copy);
+        show("stopped-for-good-observer", copy, "/views/observer");
+
         assertEquals(List.of(), different, "compare build/examples with docs/examples");
         try (var documented = Files.list(DOCUMENTED); var actual = Files.list(ACTUAL)) {
             assertEquals(actual.map(Path::getFileName).sorted().toList(),
@@ -89,7 +99,7 @@ class ExamplesTest extends DemoServerTest {
     private void example(
             String name, String method, String path, String body, Answer answer, String run)
             throws Exception {
-        String shown = path.isEmpty() && name.startsWith("create") ? "" : "/RUN" + path;
+        String shown = path.isEmpty() ? "" : "/RUN" + path;
         Map<String, Object> example = new LinkedHashMap<>();
         example.put("request", method + " " + DemoController.PATH + shown);
         example.put("body", body == null ? null : Browser.JSON.readTree(body));
@@ -97,6 +107,7 @@ class ExamplesTest extends DemoServerTest {
         example.put("response", answer.json());
         String text = PRETTY.writeValueAsString(example)
                 .replace(run.substring(1), "RUN")
+                .replaceAll("\"run\" : \"[0-9a-f-]{36}\"", "\"run\" : \"STORY\"")
                 .replaceAll("\"[0-9a-f]{64}\"", "\"DIGEST\"")
                 .replaceAll("\"size\" : \\d+", "\"size\" : 180")
                 .replace(System.lineSeparator(), "\n") + "\n";

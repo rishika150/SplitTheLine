@@ -35,6 +35,18 @@ public final class Runs implements AutoCloseable {
     /** What somebody has asked for. The same request with the same ID gets the same run. */
     private record Request(Mode mode, String from, Integer step, String replaced) {}
 
+    /** @param fresh whether this call has made the run, and not an earlier one with the same request */
+    private record Result(Run run, boolean fresh) {}
+
+    /** @param before what is carried out before anybody gets the run */
+    private record Beginning(RunView.Origin origin, List<Action> before) {
+        static final Beginning EMPTY = new Beginning(null, List.of());
+
+        static Beginning at(RunView.Origin origin, Run source) {
+            return new Beginning(origin, source.actionsUpTo(origin.step()));
+        }
+    }
+
     /**
      * @param requestId null if the caller did not give one
      * @param made completed once the run is there, or cannot be made
@@ -80,26 +92,51 @@ public final class Runs implements AutoCloseable {
      *     as the run is there, its owner gets the same one. Null for a request that is never repeated
      */
     public RunView create(String owner, Mode mode, String requestId) {
-        return create(owner, requestId, new Request(mode, null, null, null), List::of);
+        return create(owner, requestId, new Request(mode, null, null, null),
+                () -> Beginning.EMPTY).run().describe();
     }
 
-    /** A new sandbox in which everything has happened that had happened in a run by some step. */
+    /**
+     * A new sandbox in which everything has happened that had happened in a run by some step. If that run
+     * is a copy itself, both began in the same place, and a reset of either goes back there.
+     */
     public RunView branch(String owner, String runId, int step, String requestId) {
         return create(owner, requestId, new Request(Mode.SANDBOX, runId, step, null),
-                () -> find(owner, runId).actionsUpTo(step));
+                () -> {
+                    Run source = find(owner, runId);
+                    RunView.Origin first = source.origin();
+                    boolean later = first != null && step >= first.step();
+                    return new Beginning(later ? first : new RunView.Origin(runId, step),
+                            source.actionsUpTo(step));
+                }).run().describe();
     }
 
-    /** Replaces a run with a new one of the same kind. If that fails, the old one is still there. */
+    /**
+     * Replaces a run with a new one of the same kind. A copy goes back to where it was made, and does not
+     * need the run that it was copied from for that. If this fails, the old one is still there.
+     */
     public RunView reset(String owner, String runId, String requestId) {
-        Run repeated = earlier(owner, requestId, request -> runId.equals(request.replaced()));
-        if (repeated != null) {
+        Run replaced;
+        try {
+            replaced = find(owner, runId);
+        } catch (SimulatorException e) {
+            // This very request may have replaced it already.
+            Run repeated = earlier(owner, requestId, request -> runId.equals(request.replaced()));
+            if (repeated == null) {
+                throw e;
+            }
             return repeated.describe();
         }
-        Mode mode = find(owner, runId).mode();
-        RunView fresh = create(owner, requestId, new Request(mode, null, null, runId), List::of);
+        RunView.Origin origin = replaced.origin();
+        Result made = create(owner, requestId, new Request(replaced.mode(), null, null, runId),
+                () -> origin == null ? Beginning.EMPTY : Beginning.at(origin, replaced));
+        RunView fresh = made.run().describe();
+        if (!made.fresh()) {
+            return fresh; // Whoever has made it also removes the old one.
+        }
         Slot old = release(runId);
         if (old == null) {
-            // Somebody else has replaced it in the meantime. One replacement is enough.
+            // Another request has replaced it in the meantime. One replacement is enough.
             dispose(owner, fresh.id());
             throw new SimulatorException(Code.UNKNOWN_RUN, "there is no such run");
         }
@@ -107,25 +144,36 @@ public final class Runs implements AutoCloseable {
         return fresh;
     }
 
-    /** @param before what is carried out first. Only asked for if the run has to be made */
-    private RunView create(String owner, String requestId, Request request,
-            Supplier<List<Action>> before) {
+    /** @param beginning only asked for if the run has to be made */
+    private Result create(String owner, String requestId, Request request,
+            Supplier<Beginning> beginning) {
         Run repeated = earlier(owner, requestId, request::equals);
         if (repeated != null) {
-            return repeated.describe();
+            return new Result(repeated, false);
         }
-        List<Action> actions = before.get();
+        Beginning start;
+        try {
+            start = beginning.get();
+        } catch (SimulatorException e) {
+            // What it starts from has gone just now, and the same request may have been the reason.
+            Run other = earlier(owner, requestId, request::equals);
+            if (other == null) {
+                throw e;
+            }
+            return new Result(other, false);
+        }
         Slot slot = new Slot(owner, requestId, request, new CompletableFuture<>());
         String id = reserve(slot, request.replaced());
         if (id == null) {
             // The same request has arrived twice at once, and the other one was a little quicker.
-            return create(owner, requestId, request, before);
+            return create(owner, requestId, request, beginning);
         }
         Run run = null;
         try {
-            run = new Run(id, request.mode(), limits, clock, diagnostics, newSimulation(id));
+            run = new Run(id, request.mode(), start.origin(), limits, clock, diagnostics, newSimulation(id));
             if (request.mode() == Mode.SANDBOX) {
-                run.repeat(actions.isEmpty() ? List.of(new Action.OpenEvent()) : actions);
+                run.repeat(start.before().isEmpty()
+                        ? List.of(new Action.OpenEvent()) : start.before());
             }
         } catch (IOException | RuntimeException e) {
             release(id);
@@ -139,7 +187,7 @@ public final class Runs implements AutoCloseable {
             throw failure;
         }
         occupy(slot, run);
-        return run.describe();
+        return new Result(run, true);
     }
 
     /** The run that this request has made already, or null. Waits for one that is being made. */
@@ -310,6 +358,17 @@ public final class Runs implements AutoCloseable {
         if (slot != null && slot.run() != null) {
             slot.run().close();
         }
+    }
+
+    /** Everything that a session has. Looking at the list does not count as using a run. */
+    public List<RunView> of(String owner) {
+        List<Run> own;
+        synchronized (this) {
+            own = slots.values().stream()
+                    .filter(slot -> slot.owner().equals(owner) && slot.run() != null)
+                    .map(Slot::run).toList();
+        }
+        return own.stream().filter(run -> !run.isIdle()).map(Run::describe).toList();
     }
 
     public synchronized int count() {

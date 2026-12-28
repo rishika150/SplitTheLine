@@ -53,6 +53,8 @@ public final class Run {
 
     private final String id;
     private final Mode mode;
+    /** Null unless this run began as a copy. */
+    private final RunView.Origin origin;
     private final RunLimits limits;
     private final Clock clock;
     private final Diagnostics diagnostics;
@@ -62,10 +64,11 @@ public final class Run {
     private Status status = Status.ACTIVE;
     private Instant lastUsed;
 
-    Run(String id, Mode mode, RunLimits limits, Clock clock, Diagnostics diagnostics,
+    Run(String id, Mode mode, RunView.Origin origin, RunLimits limits, Clock clock, Diagnostics diagnostics,
             Simulation simulation) {
         this.id = id;
         this.mode = mode;
+        this.origin = origin;
         this.limits = limits;
         this.clock = clock;
         this.diagnostics = diagnostics;
@@ -163,7 +166,8 @@ public final class Run {
         boolean guided = mode == Mode.GUIDED;
         return new RunView(id, mode.name(), status.name(), simulation.latest().step(),
                 limits.steps(), guided ? played.size() : null,
-                guided ? GuidedScenario.MILESTONES.size() : null, lastUsed.plus(limits.idle()));
+                guided ? GuidedScenario.MILESTONES.size() : null, origin,
+                lastUsed.plus(limits.idle()));
     }
 
     /** @param step null for the present */
@@ -333,6 +337,11 @@ public final class Run {
 
     Mode mode() {
         return mode;
+    }
+
+    /** Null unless this run began as a copy. */
+    RunView.Origin origin() {
+        return origin;
     }
 
     synchronized void touch() {

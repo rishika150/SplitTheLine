@@ -1,0 +1,46 @@
+{
+  "request" : "POST /v1/demo/runs/RUN/commands",
+  "body" : {
+    "commandId" : "example-1",
+    "expectedStep" : 8,
+    "action" : {
+      "type" : "LOSE",
+      "scanner" : "E"
+    }
+  },
+  "status" : 200,
+  "response" : {
+    "commandId" : "example-1",
+    "fromStep" : 8,
+    "run" : {
+      "id" : "RUN",
+      "mode" : "SANDBOX",
+      "status" : "ACTIVE",
+      "step" : 9,
+      "stepLimit" : 300,
+      "milestone" : null,
+      "milestones" : null,
+      "origin" : {
+        "run" : "STORY",
+        "step" : 8
+      },
+      "expiresAt" : "2026-01-01T12:20:00Z"
+    },
+    "events" : [ {
+      "sequence" : 22,
+      "step" : 9,
+      "kind" : "SCANNER_LOST",
+      "scanner" : "E",
+      "group" : null,
+      "ticket" : null,
+      "message" : null,
+      "other" : null,
+      "outcome" : null,
+      "reason" : null,
+      "causedBy" : null,
+      "before" : null,
+      "after" : null,
+      "journalSequence" : null
+    } ]
+  }
+}

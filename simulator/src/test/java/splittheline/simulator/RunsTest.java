@@ -166,6 +166,63 @@ class RunsTest {
         assertEquals(1, runs.count());
     }
 
+    /** The visitor starts the experiment again, and not the event. The story may be long gone by then. */
+    @Test
+    void aCopyGoesBackToWhereItWasMade() {
+        String story = runs.create("me", Mode.GUIDED, null).id();
+        runs.find("me", story).advance("command-1", 0);
+        RunView copy = runs.branch("me", story, 3, null);
+        assertEquals(new RunView.Origin(story, 3), copy.origin());
+        scan(runs.find("me", copy.id()), 145);
+        runs.dispose("me", story);
+
+        RunView again = runs.reset("me", copy.id(), "request-1");
+
+        assertEquals(3, again.step());
+        assertEquals(copy.origin(), again.origin());
+        assertEquals(again.id(), runs.reset("me", copy.id(), "request-1").id());
+        Run run = runs.find("me", again.id());
+        assertFalse(run.observer(null).scanners().get(0).connected(), "A was cut off by then");
+        assertEquals("ADMITTED", scan(run, 145), "nothing of the last attempt is left");
+        assertEquals(1, runs.count());
+        assertEquals(3, runs.reset("me", again.id(), null).step(), "and again");
+    }
+
+    /** Going on from an earlier step makes another copy, and starting again still means from the start. */
+    @Test
+    void aCopyOfACopyBeganInTheSamePlace() {
+        String story = runs.create("me", Mode.GUIDED, null).id();
+        runs.find("me", story).advance("command-1", 0);
+        String copy = runs.branch("me", story, 3, null).id();
+        scan(runs.find("me", copy), 145);
+        scan(runs.find("me", copy), 146);
+        runs.dispose("me", story);
+
+        RunView second = runs.branch("me", copy, 4, null);
+        assertEquals(4, second.step());
+        assertEquals(new RunView.Origin(story, 3), second.origin());
+        RunView again = runs.reset("me", second.id(), null);
+        assertEquals(3, again.step());
+        runs.dispose("me", again.id());
+
+        assertEquals(new RunView.Origin(copy, 2), runs.branch("me", copy, 2, null).origin(),
+                "earlier than the copy itself");
+    }
+
+    @Test
+    void aSessionCanListItsRuns() {
+        String first = create("me").describe().id();
+        clock.advance(IDLE.minusSeconds(1));
+        String second = create("me").describe().id();
+        create("you");
+
+        assertEquals(List.of(first, second), runs.of("me").stream().map(RunView::id).toList());
+        clock.advance(Duration.ofSeconds(1));
+        assertEquals(List.of(second), runs.of("me").stream().map(RunView::id).toList(),
+                "looking at the list keeps nothing alive");
+        assertEquals(List.of(), runs.of("nobody"));
+    }
+
     @Test
     void anIdForARequestMeansOneRequestOfOneSession() {
         String mine = runs.create("me", Mode.GUIDED, "request-1").id();
@@ -186,6 +243,41 @@ class RunsTest {
         clock.advance(IDLE);
         assertNotEquals(second, runs.create("me", Mode.SANDBOX, "request-1").id());
         assertEquals(1, runs.count());
+    }
+
+    /** Each of them could take the new run for its own surplus one, and remove it. */
+    @Test
+    void theSameResetManyTimesAtOnceReplacesOnce() throws Exception {
+        runs.close();
+        runs = open(new RunLimits(4, 3, 10_000, 300, IDLE));
+        String story = runs.create("me", Mode.GUIDED, null).id();
+        runs.find("me", story).advance("command-1", 0);
+        String current = runs.branch("me", story, 3, null).id();
+        ExecutorService threads = Executors.newFixedThreadPool(6);
+        try {
+            for (int round = 0; round < 60; round++) {
+                String old = current;
+                String request = "request-" + round;
+                CyclicBarrier together = new CyclicBarrier(6);
+                List<Future<String>> answers = new ArrayList<>();
+                for (int i = 0; i < 6; i++) {
+                    answers.add(threads.submit(() -> {
+                        together.await();
+                        return runs.reset("me", old, request).id();
+                    }));
+                }
+                List<String> ids = new ArrayList<>();
+                for (Future<String> answer : answers) {
+                    ids.add(answer.get());
+                }
+                assertEquals(1, ids.stream().distinct().count(), "round " + round);
+                current = ids.get(0);
+                assertEquals(3, runs.find("me", current).describe().step());
+                assertEquals(2, runs.count(), "round " + round);
+            }
+        } finally {
+            threads.shutdownNow();
+        }
     }
 
     /** Neither a second click nor an impatient client that asks again may use up another place. */

@@ -263,6 +263,27 @@ class DemoApiTest extends DemoServerTest {
     }
 
     @Test
+    void aCopyStartsAgainWhereItWasMade() throws Exception {
+        String story = browser.create("GUIDED");
+        browser.advance(story);
+        Answer copied = browser.post("", "{\"mode\":\"SANDBOX\",\"from\":{\"run\":\""
+                + story.substring(1) + "\",\"step\":3}}");
+        assertEquals("{\"run\":\"" + story.substring(1) + "\",\"step\":3}",
+                copied.json().path("origin").toString());
+        String copy = "/" + copied.json().path("id").asString();
+        browser.command(copy, scan("A", 145));
+        browser.delete(story);
+
+        Answer again = browser.post(copy + "/reset", null);
+
+        assertEquals(201, again.status(), again.body());
+        assertEquals(3, again.json().path("step").asInt());
+        assertEquals(1, browser.get("").json().path("runs").size());
+        assertEquals(again.json().path("id"), browser.get("").json().path("runs").path(0).path("id"));
+        assertEquals("{\"runs\":[]}", new Browser(port).get("").body());
+    }
+
+    @Test
     void aSessionHasOnlySoManyRuns() throws Exception {
         for (int i = 0; i < 3; i++) {
             browser.create("SANDBOX");

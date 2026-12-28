@@ -62,6 +62,8 @@ class DemoController {
 
     record Steps(List<StepView> steps) {}
 
+    record OwnRuns(List<RunView> runs) {}
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     RunView create(@RequestBody CreateRequest body, HttpServletRequest request,
@@ -77,6 +79,12 @@ class DemoController {
         }
         return runs.branch(
                 DemoSession.owner(request), from.run(), from.step(), body.commandId());
+    }
+
+    /** So that a page can clear away what it has lost track of. */
+    @GetMapping
+    OwnRuns list(HttpServletRequest request) {
+        return new OwnRuns(runs.of(DemoSession.owner(request)));
     }
 
     @GetMapping("/{run}")
