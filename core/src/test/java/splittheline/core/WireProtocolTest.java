@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Arrays;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import splittheline.core.ProtocolException.Reason;
 
@@ -19,6 +20,21 @@ class WireProtocolTest {
         assertEquals(0x02, WireProtocol.TRANSFER_REQUEST);
         assertEquals(0x03, WireProtocol.TRANSFER_GRANT);
         assertEquals(0x04, WireProtocol.ACKNOWLEDGEMENT_RECEIPT);
+    }
+
+    @Test
+    void setupIdentifiersAreFixed() {
+        assertEquals(0x10, WireProtocol.EVENT_MANIFEST);
+        assertEquals(0x11, WireProtocol.EVENT_START);
+        assertEquals(0x12, WireProtocol.FINAL_HEAD);
+    }
+
+    @Test
+    void noTwoRecordsShareAnIdentifier() {
+        assertEquals(7, IntStream.of(WireProtocol.TICKET, WireProtocol.TRANSFER_REQUEST,
+                WireProtocol.TRANSFER_GRANT, WireProtocol.ACKNOWLEDGEMENT_RECEIPT,
+                WireProtocol.EVENT_MANIFEST, WireProtocol.EVENT_START, WireProtocol.FINAL_HEAD)
+                .distinct().count());
     }
 
     @Test

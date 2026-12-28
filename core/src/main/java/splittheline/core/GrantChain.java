@@ -32,7 +32,7 @@ public final class GrantChain {
         return new GrantChain(List.of(first, second));
     }
 
-    /** Checks structure only. A decoded chain is untrusted until {@link #verify} succeeds. */
+    /** Checks structure only. A decoded chain is untrusted until {@link #verifyFor} succeeds. */
     public static GrantChain decode(byte[] envelope) throws ProtocolException {
         if (envelope.length == 0 || envelope.length > MAX_SIZE) {
             throw new ProtocolException(Reason.BAD_LENGTH);
@@ -44,9 +44,9 @@ public final class GrantChain {
         }
         List<SignedGrant> hops = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            Grant grant = Grant.decode(take(in, Grant.SIZE));
-            int signatureSize = Byte.toUnsignedInt(take(in, 1)[0]);
-            hops.add(new SignedGrant(grant, take(in, signatureSize)));
+            Grant grant = Grant.decode(Wire.take(in, Grant.SIZE));
+            int signatureSize = Byte.toUnsignedInt(Wire.take(in, 1)[0]);
+            hops.add(new SignedGrant(grant, Wire.take(in, signatureSize)));
         }
         if (in.hasRemaining()) {
             throw new ProtocolException(Reason.BAD_LENGTH);
@@ -67,11 +67,41 @@ public final class GrantChain {
         return hops;
     }
 
+    /** The grant that names the current holder. */
+    public Grant last() {
+        return hops.get(hops.size() - 1).grant();
+    }
+
+    /** The same history with one more hop. */
+    public GrantChain then(SignedGrant next) throws ProtocolException {
+        Wire.require(hops.size() < Grant.MAX_HOPS, Reason.BAD_COUNT);
+        return of(hops.get(0), next);
+    }
+
     /**
-     * Checks every hop against facts the receiver already trusts. Success does not permit an import.
-     * The caller must still check that the last destination is this device, that the last nonce is
-     * its outstanding request, that no earlier import conflicts, and that a short last group has no
-     * bits set beyond its tickets. Those need local state or the manifest.
+     * Checks everything a recipient can check without its own records. It must still compare the last
+     * nonce with its outstanding request and look for an earlier import of the same group.
+     */
+    public void verifyFor(EventManifest manifest, int recipient) throws ProtocolException {
+        for (SignedGrant hop : hops) {
+            Wire.require(Arrays.equals(hop.grant().manifestDigest(), manifest.digest()),
+                    Reason.WRONG_MANIFEST);
+        }
+        Wire.require(manifest.hasGroup(last().group()), Reason.WRONG_GROUP);
+        Wire.require(hops.size() <= manifest.maxTransfers(), Reason.BAD_HOP);
+
+        TicketGroup group = manifest.group(last().group());
+        verify(manifest.digest(), group.index(), group.owner(), manifest::keyOf);
+        for (SignedGrant hop : hops) {
+            Wire.require(manifest.isSpare(hop.grant().destination()), Reason.INELIGIBLE_DEVICE);
+            Wire.require(UsedBitmap.of(hop.grant().bitmap()).fits(group.size()), Reason.BAD_PADDING);
+        }
+        Wire.require(last().destination() == recipient, Reason.WRONG_RECIPIENT);
+    }
+
+    /**
+     * Checks every hop against facts the receiver already trusts. This is only part of what an import
+     * needs. See {@link #verifyFor}.
      *
      * @param owner the device the manifest names as the group's first holder
      * @param deviceKeys enrolled public keys by device, null when the device is unknown
@@ -86,16 +116,16 @@ public final class GrantChain {
 
         for (int i = 0; i < hops.size(); i++) {
             Grant grant = hops.get(i).grant();
-            require(Arrays.equals(grant.manifestDigest(), manifestDigest), Reason.WRONG_MANIFEST);
-            require(grant.group() == group, Reason.WRONG_GROUP);
-            require(grant.hop() == i + 1, Reason.BAD_HOP);
-            require(grant.source() == holder, Reason.WRONG_SOURCE);
-            require(holders.add(grant.destination()), Reason.REPEATED_HOLDER);
-            require(Arrays.equals(grant.parentId(), parent), Reason.BAD_PARENT);
-            require(containsAll(grant.bitmap(), used), Reason.USED_BIT_CLEARED);
+            Wire.require(Arrays.equals(grant.manifestDigest(), manifestDigest), Reason.WRONG_MANIFEST);
+            Wire.require(grant.group() == group, Reason.WRONG_GROUP);
+            Wire.require(grant.hop() == i + 1, Reason.BAD_HOP);
+            Wire.require(grant.source() == holder, Reason.WRONG_SOURCE);
+            Wire.require(holders.add(grant.destination()), Reason.REPEATED_HOLDER);
+            Wire.require(Arrays.equals(grant.parentId(), parent), Reason.BAD_PARENT);
+            Wire.require(containsAll(grant.bitmap(), used), Reason.USED_BIT_CLEARED);
 
             PublicKey key = deviceKeys.apply(grant.source());
-            require(key != null, Reason.UNKNOWN_DEVICE);
+            Wire.require(key != null, Reason.UNKNOWN_DEVICE);
             EcdsaP256.verify(key, grant.encoded(), hops.get(i).signature());
 
             holder = grant.destination();
@@ -111,20 +141,5 @@ public final class GrantChain {
             }
         }
         return true;
-    }
-
-    private static byte[] take(ByteBuffer in, int size) throws ProtocolException {
-        if (in.remaining() < size) {
-            throw new ProtocolException(Reason.BAD_LENGTH);
-        }
-        byte[] out = new byte[size];
-        in.get(out);
-        return out;
-    }
-
-    private static void require(boolean condition, Reason reason) throws ProtocolException {
-        if (!condition) {
-            throw new ProtocolException(reason);
-        }
     }
 }

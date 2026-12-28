@@ -1,8 +1,6 @@
 package splittheline.core;
 
 import java.nio.ByteBuffer;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import splittheline.core.ProtocolException.Reason;
 
@@ -61,17 +59,15 @@ public final class Grant {
             byte[] parentId,
             byte[] bitmap)
             throws ProtocolException {
-        requireSize(manifestDigest, DIGEST_SIZE);
-        requireSize(nonce, NONCE_SIZE);
-        requireSize(parentId, DIGEST_SIZE);
-        requireSize(bitmap, BITMAP_SIZE);
-        requireUnsigned(group, 32);
-        requireUnsigned(hop, 8);
-        requireUnsigned(source, 16);
-        requireUnsigned(destination, 16);
-        return decode(ByteBuffer.allocate(SIZE)
-                .put((byte) VERSION)
-                .put((byte) TYPE)
+        Wire.requireSize(manifestDigest, DIGEST_SIZE);
+        Wire.requireSize(nonce, NONCE_SIZE);
+        Wire.requireSize(parentId, DIGEST_SIZE);
+        Wire.requireSize(bitmap, BITMAP_SIZE);
+        Wire.requireUnsigned(group, 32);
+        Wire.requireUnsigned(hop, 8);
+        Wire.requireUnsigned(source, 16);
+        Wire.requireUnsigned(destination, 16);
+        return decode(Wire.newRecord(SIZE, TYPE)
                 .put(manifestDigest)
                 .putInt((int) group)
                 .put((byte) hop)
@@ -84,16 +80,9 @@ public final class Grant {
     }
 
     public static Grant decode(byte[] encoded) throws ProtocolException {
-        if (encoded.length != SIZE) {
-            throw new ProtocolException(Reason.BAD_LENGTH);
-        }
+        Wire.requireSize(encoded, SIZE);
+        Wire.requireHeader(encoded, TYPE);
         Grant grant = new Grant(encoded.clone());
-        if (grant.bytes[0] != VERSION) {
-            throw new ProtocolException(Reason.BAD_VERSION);
-        }
-        if (grant.bytes[1] != TYPE) {
-            throw new ProtocolException(Reason.BAD_TYPE);
-        }
         if (grant.hop() < 1 || grant.hop() > MAX_HOPS) {
             throw new ProtocolException(Reason.BAD_HOP);
         }
@@ -112,11 +101,7 @@ public final class Grant {
 
     /** SHA-256 of the unsigned record. A second signature over the same grant keeps the same ID. */
     public byte[] id() {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(bytes);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return Wire.sha256(bytes);
     }
 
     public byte[] manifestDigest() {
@@ -153,17 +138,5 @@ public final class Grant {
 
     private byte[] slice(int from, int size) {
         return Arrays.copyOfRange(bytes, from, from + size);
-    }
-
-    private static void requireSize(byte[] field, int size) throws ProtocolException {
-        if (field.length != size) {
-            throw new ProtocolException(Reason.BAD_LENGTH);
-        }
-    }
-
-    private static void requireUnsigned(long value, int bits) {
-        if (value < 0 || value >>> bits != 0) {
-            throw new IllegalArgumentException("not an unsigned " + bits + "-bit value: " + value);
-        }
     }
 }

@@ -20,7 +20,21 @@ public final class ProtocolException extends Exception {
         WRONG_GROUP,
         WRONG_SOURCE,
         REPEATED_HOLDER,
-        USED_BIT_CLEARED
+        USED_BIT_CLEARED,
+        WRONG_RECIPIENT,
+        INELIGIBLE_DEVICE,
+        BAD_TICKET_NUMBER,
+        BAD_ENCODING,
+        BAD_EVENT_ID,
+        BAD_TICKET_COUNT,
+        BAD_TRANSFER_LIMIT,
+        BAD_ROLE,
+        BAD_KEY,
+        DUPLICATE_DEVICE,
+        DUPLICATE_KEY,
+        BAD_GROUPS,
+        BAD_LABEL,
+        BAD_OWNER
     }
 
     private final Reason reason;

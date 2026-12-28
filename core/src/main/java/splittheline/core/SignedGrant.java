@@ -16,7 +16,12 @@ public final class SignedGrant {
 
     public static SignedGrant sign(Grant grant, PrivateKey sourceKey)
             throws GeneralSecurityException, ProtocolException {
-        return new SignedGrant(grant, EcdsaP256.sign(sourceKey, grant.encoded()));
+        return sign(grant, RecordSigner.with(sourceKey));
+    }
+
+    public static SignedGrant sign(Grant grant, RecordSigner source)
+            throws GeneralSecurityException, ProtocolException {
+        return new SignedGrant(grant, source.sign(grant.encoded()));
     }
 
     public Grant grant() {
