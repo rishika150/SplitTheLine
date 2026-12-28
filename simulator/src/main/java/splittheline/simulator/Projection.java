@@ -48,9 +48,10 @@ final class Projection {
 
     ObserverView observer(ObserverView.Guide guide) {
         List<TraceEvent> events = simulation.trace().upTo(record.lastEvent());
+        List<ObserverView.Group> groups = groups();
         return new ObserverView(OBSERVER, record.step(), simulation.latest().step(), event(),
-                scanners(), groups(), messages(), totals(events), rejections(events), server(),
-                monitor(), guide);
+                scanners(), groups, messages(), totals(events), rejections(events), server(),
+                monitor(), assessment(groups), guide);
     }
 
     private List<ObserverView.Scanner> scanners() {
@@ -61,7 +62,7 @@ final class Projection {
                     device.role().name(), SyntheticEvent.simulatedBatteryOf(device.id()),
                     scanner.power().name(), scanner.connected(),
                     scanner.snapshot().phase().name(), authority(scanner),
-                    scanner.snapshot().journalLength(),
+                    scanner.requestsRead(), scanner.snapshot().journalLength(),
                     scanner.snapshot().lastAdmission().orElse(null)));
         }
         return scanners;
@@ -87,12 +88,16 @@ final class Projection {
                 state = scanner.power() != VirtualScanner.Power.RUNNING ? "HOLDER_UNAVAILABLE"
                         : scanner.snapshot().phase() == Phase.CLOSED ? "CLOSED" : "HELD";
             }
+            List<String> path = record.paths().getOrDefault(
+                    group.label(), List.of(SyntheticEvent.nameOf(group.owner())));
+            Availability availability = Availability.of(record, group, holder);
             groups.add(new ObserverView.Group(group.label(), group.firstTicket(),
                     group.lastTicket(), state,
                     holder == null ? null : SyntheticEvent.nameOf(holder),
+                    availability.state().name(),
+                    availability.cause() == null ? null : availability.cause().name(),
                     admitted.getOrDefault(group.index(), List.of()).stream().sorted().toList(),
-                    record.paths().getOrDefault(group.label(),
-                            List.of(SyntheticEvent.nameOf(group.owner())))));
+                    path, simulation.manifest().maxTransfers() - (path.size() - 1)));
         }
         return groups;
     }
@@ -154,6 +159,31 @@ final class Projection {
                 record.report().findings().stream().map(finding -> new ObserverView.Check(
                         finding.rule().name(), finding.status().name(), finding.detail(),
                         finding.step())).toList());
+    }
+
+    private ObserverView.Assessment assessment(List<ObserverView.Group> groups) {
+        List<String> broken = record.report().findings().stream()
+                .filter(finding -> finding.status() == CorrectnessMonitor.Status.VIOLATED)
+                .map(finding -> finding.rule().name()).toList();
+        List<ObserverView.Unseen> unseen = new ArrayList<>();
+        for (Device device : simulation.manifest().devices()) {
+            VirtualScanner.Power power = record.scanners().get(device.id()).power();
+            if (power != VirtualScanner.Power.RUNNING) {
+                String name = SyntheticEvent.nameOf(device.id());
+                unseen.add(new ObserverView.Unseen(name, power == VirtualScanner.Power.LOST,
+                        groups.stream().filter(group -> name.equals(group.holder()))
+                                .map(ObserverView.Group::label).toList()));
+            }
+        }
+        return new ObserverView.Assessment(broken.isEmpty() ? "NO_VIOLATION_SEEN" : "VIOLATED",
+                broken, in(groups, Availability.State.STOPPED),
+                in(groups, Availability.State.PAUSED),
+                unseen.isEmpty() ? "COMPLETE" : "INCOMPLETE", unseen);
+    }
+
+    private static List<String> in(List<ObserverView.Group> groups, Availability.State state) {
+        return groups.stream().filter(group -> group.availability().equals(state.name()))
+                .map(ObserverView.Group::label).toList();
     }
 
     ScannerView scanner(int id) {

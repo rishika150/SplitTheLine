@@ -56,6 +56,20 @@ error.code: string
 error.message: string
 error.reason: null | string
 observer: object
+observer.assessment: object
+observer.assessment.brokenRules: array
+observer.assessment.evidence: string
+observer.assessment.paused: array
+observer.assessment.paused[]: string
+observer.assessment.safety: string
+observer.assessment.stopped: array
+observer.assessment.stopped[]: string
+observer.assessment.unseen: array
+observer.assessment.unseen[]: object
+observer.assessment.unseen[].forGood: boolean
+observer.assessment.unseen[].lastHeld: array
+observer.assessment.unseen[].lastHeld[]: string
+observer.assessment.unseen[].scanner: string
 observer.event: object
 observer.event.groups: array
 observer.event.groups[]: object
@@ -74,10 +88,13 @@ observer.groups: array
 observer.groups[]: object
 observer.groups[].admittedTickets: array
 observer.groups[].admittedTickets[]: integer
+observer.groups[].availability: string
+observer.groups[].cause: null | string
 observer.groups[].firstTicket: integer
 observer.groups[].holder: null | string
 observer.groups[].label: string
 observer.groups[].lastTicket: integer
+observer.groups[].movesLeft: integer
 observer.groups[].path: array
 observer.groups[].path[]: string
 observer.groups[].state: string
@@ -151,6 +168,8 @@ observer.scanners[].lastAdmission: integer | null
 observer.scanners[].name: string
 observer.scanners[].phase: string
 observer.scanners[].power: string
+observer.scanners[].requestsRead: array
+observer.scanners[].requestsRead[]: string
 observer.scanners[].role: string
 observer.scanners[].simulatedBattery: integer | null
 observer.server: object

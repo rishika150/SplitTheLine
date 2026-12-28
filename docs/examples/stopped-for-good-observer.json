@@ -93,6 +93,7 @@
         "usedTickets" : [ 145 ],
         "unknown" : [ "GRANT_ARRIVED", "CURRENT_HOLDER", "LATER_ADMISSIONS" ]
       } ],
+      "requestsRead" : [ "m1" ],
       "journalLength" : 4,
       "lastAdmission" : 145
     }, {
@@ -117,6 +118,7 @@
         "usedTickets" : [ ],
         "unknown" : [ ]
       } ],
+      "requestsRead" : [ ],
       "journalLength" : 2,
       "lastAdmission" : null
     }, {
@@ -141,6 +143,7 @@
         "usedTickets" : [ ],
         "unknown" : [ ]
       } ],
+      "requestsRead" : [ ],
       "journalLength" : 2,
       "lastAdmission" : null
     }, {
@@ -165,6 +168,7 @@
         "usedTickets" : [ ],
         "unknown" : [ ]
       } ],
+      "requestsRead" : [ ],
       "journalLength" : 2,
       "lastAdmission" : null
     }, {
@@ -182,6 +186,7 @@
         "usedTickets" : null,
         "unknown" : [ "GRANT_ISSUED", "CURRENT_HOLDER", "LATER_ADMISSIONS" ]
       } ],
+      "requestsRead" : [ ],
       "journalLength" : 3,
       "lastAdmission" : null
     }, {
@@ -192,6 +197,7 @@
       "connected" : true,
       "phase" : "OPEN",
       "groups" : [ ],
+      "requestsRead" : [ ],
       "journalLength" : 2,
       "lastAdmission" : null
     } ],
@@ -201,64 +207,88 @@
       "lastTicket" : 125,
       "state" : "HELD",
       "holder" : "A",
+      "availability" : "AVAILABLE",
+      "cause" : null,
       "admittedTickets" : [ ],
-      "path" : [ "A" ]
+      "path" : [ "A" ],
+      "movesLeft" : 2
     }, {
       "label" : "Blue 02",
       "firstTicket" : 126,
       "lastTicket" : 250,
       "state" : "IN_TRANSIT",
       "holder" : null,
+      "availability" : "STOPPED",
+      "cause" : "RECIPIENT_LOST",
       "admittedTickets" : [ 145 ],
-      "path" : [ "A", "E" ]
+      "path" : [ "A", "E" ],
+      "movesLeft" : 1
     }, {
       "label" : "Blue 03",
       "firstTicket" : 251,
       "lastTicket" : 375,
       "state" : "HELD",
       "holder" : "B",
+      "availability" : "AVAILABLE",
+      "cause" : null,
       "admittedTickets" : [ ],
-      "path" : [ "B" ]
+      "path" : [ "B" ],
+      "movesLeft" : 2
     }, {
       "label" : "Blue 04",
       "firstTicket" : 376,
       "lastTicket" : 500,
       "state" : "HELD",
       "holder" : "B",
+      "availability" : "AVAILABLE",
+      "cause" : null,
       "admittedTickets" : [ ],
-      "path" : [ "B" ]
+      "path" : [ "B" ],
+      "movesLeft" : 2
     }, {
       "label" : "Blue 05",
       "firstTicket" : 501,
       "lastTicket" : 625,
       "state" : "HELD",
       "holder" : "C",
+      "availability" : "AVAILABLE",
+      "cause" : null,
       "admittedTickets" : [ ],
-      "path" : [ "C" ]
+      "path" : [ "C" ],
+      "movesLeft" : 2
     }, {
       "label" : "Blue 06",
       "firstTicket" : 626,
       "lastTicket" : 750,
       "state" : "HELD",
       "holder" : "C",
+      "availability" : "AVAILABLE",
+      "cause" : null,
       "admittedTickets" : [ ],
-      "path" : [ "C" ]
+      "path" : [ "C" ],
+      "movesLeft" : 2
     }, {
       "label" : "Blue 07",
       "firstTicket" : 751,
       "lastTicket" : 875,
       "state" : "HELD",
       "holder" : "D",
+      "availability" : "AVAILABLE",
+      "cause" : null,
       "admittedTickets" : [ ],
-      "path" : [ "D" ]
+      "path" : [ "D" ],
+      "movesLeft" : 2
     }, {
       "label" : "Blue 08",
       "firstTicket" : 876,
       "lastTicket" : 1000,
       "state" : "HELD",
       "holder" : "D",
+      "availability" : "AVAILABLE",
+      "cause" : null,
       "admittedTickets" : [ ],
-      "path" : [ "D" ]
+      "path" : [ "D" ],
+      "movesLeft" : 2
     } ],
     "messages" : [ {
       "id" : "m1",
@@ -661,6 +691,18 @@
         "status" : "VERIFIED",
         "detail" : null,
         "step" : null
+      } ]
+    },
+    "assessment" : {
+      "safety" : "NO_VIOLATION_SEEN",
+      "brokenRules" : [ ],
+      "stopped" : [ "Blue 02" ],
+      "paused" : [ ],
+      "evidence" : "INCOMPLETE",
+      "unseen" : [ {
+        "scanner" : "E",
+        "forGood" : true,
+        "lastHeld" : [ ]
       } ]
     },
     "guide" : null
