@@ -1,0 +1,556 @@
+.surface {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 57px;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.bar strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  font: 700 16px var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+.bar strong::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--group);
+  content: '';
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+
+/* The ticket comes first for the keyboard and on phones. Here it is drawn between the scanners. */
+.board {
+  position: relative;
+  display: grid;
+  grid-template: 'a ticket e' / 31% 38% 31%;
+  isolation: isolate;
+  padding: 42px 5%;
+  background: radial-gradient(ellipse at center, #2b244199, transparent 66%);
+}
+
+.flow {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #ae96ff3d;
+}
+
+.lane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--line-control);
+  border-radius: 14px;
+  background: #211f30;
+}
+
+.lane[data-lane='A'] {
+  grid-area: a;
+}
+
+.lane[data-lane='E'] {
+  grid-area: e;
+}
+
+.lane[data-ready='true'] {
+  border-color: #a692e0;
+  background: #2b2740;
+}
+
+.lane[data-over] {
+  box-shadow: 0 0 0 2px var(--iris);
+}
+
+/* After a tap, phones leave a scanner hovered. It would look as if the ticket were still going there. */
+@media (hover: hover) {
+  .lane:hover:has(.press[aria-disabled='false']) {
+    box-shadow: 0 0 0 2px var(--iris);
+  }
+}
+
+.press {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  inset: 0;
+  touch-action: manipulation;
+}
+
+.press:hover {
+  background: none;
+}
+
+.press:focus-visible {
+  outline-offset: 4px;
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #d5d2e1;
+  font-size: 14px;
+}
+
+.battery {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.battery[data-low='true'] {
+  color: var(--peach);
+}
+
+.battery svg {
+  width: 23px;
+}
+
+.letter {
+  margin: 1px 0 16px;
+  color: var(--ink);
+  font: 700 84px/1 var(--font-heading);
+  letter-spacing: -0.08em;
+}
+
+.lane[data-ready='true'] .letter {
+  color: #cfbfff;
+}
+
+.status {
+  padding-top: 18px;
+  border-top: 1px solid #ffffff26;
+  color: var(--ink);
+  font: 700 clamp(19px, 1.6vw, 24px) / 1.25 var(--font-heading);
+  letter-spacing: -0.045em;
+}
+
+.note {
+  min-height: 22px;
+  color: #c1becf;
+  font-size: 14px;
+  line-height: 1.55;
+  word-spacing: 0.06em;
+}
+
+.answer {
+  position: absolute;
+  top: 37%;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--berry);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.answer[data-tone='admitted'] {
+  color: var(--admitted);
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-area: ticket;
+}
+
+.ticket {
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 142px;
+  height: 142px;
+  padding: 0;
+  border: 1px solid #7c6caa;
+  border-radius: 50%;
+  background: #252139;
+  box-shadow:
+    0 0 0 8px #221f33,
+    0 0 0 9px #494064;
+  color: var(--ink);
+  cursor: grab;
+  transition: translate 0.18s ease-out;
+  user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+
+.ticket::before {
+  width: 34px;
+  height: 8px;
+  margin-bottom: 5px;
+  background: radial-gradient(circle, #9286b2 1.3px, transparent 1.6px) 0 0 / 7px 6px;
+  content: '';
+}
+
+.ticket span {
+  color: #d3c7fa;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ticket strong {
+  font: 700 36px/1.2 var(--font-heading);
+  letter-spacing: -0.05em;
+}
+
+.ticket[data-carried] {
+  border-color: white;
+  background: #372f55;
+}
+
+@media (hover: hover) {
+  .ticket:hover {
+    border-color: white;
+    background: #372f55;
+  }
+}
+
+.ticket[data-carried] {
+  cursor: grabbing;
+  transition: none;
+}
+
+.ticket:focus-visible {
+  outline-offset: 13px;
+}
+
+.lower {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 110px;
+  padding: 24px 28px;
+  border-top: 1px solid var(--line);
+}
+
+.message h2 {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+}
+
+.message p {
+  margin-top: 5px;
+  line-height: 1.5;
+  word-spacing: 0.06em;
+}
+
+.main {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .answer {
+    animation: answer 0.2s ease-out;
+  }
+}
+
+@keyframes answer {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (max-width: 980px) {
+  .board {
+    padding: 32px 3%;
+  }
+
+  .lane {
+    padding: 17px;
+  }
+
+  .answer {
+    right: 17px;
+  }
+
+  .ticket {
+    width: 115px;
+    height: 115px;
+  }
+
+  .ticket strong {
+    font-size: 29px;
+  }
+
+  .note {
+    font-size: 13px;
+  }
+
+  .lower {
+    min-height: 126px;
+  }
+}
+
+/* On a laptop, what to do next has to be in view without scrolling. */
+@media (max-height: 820px) and (min-width: 721px) {
+  .bar {
+    min-height: 46px;
+    padding: 8px 28px;
+  }
+
+  .board {
+    padding-block: 24px;
+  }
+
+  .lane {
+    gap: 4px;
+    padding: 16px 20px;
+  }
+
+  .letter {
+    margin-bottom: 8px;
+    font-size: 64px;
+  }
+
+  .status {
+    padding-top: 12px;
+    font-size: 19px;
+  }
+
+  .answer {
+    right: 20px;
+  }
+
+  .ticket {
+    width: 118px;
+    height: 118px;
+  }
+
+  .ticket strong {
+    font-size: 30px;
+  }
+
+  .lower {
+    min-height: 88px;
+    padding-block: 14px;
+  }
+}
+
+/* The ticket above the two scanners, so that no finger covers what it goes to. */
+@media (max-width: 720px) {
+  .surface {
+    border-radius: 13px;
+  }
+
+  .bar {
+    gap: 9px;
+    min-height: 45px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .bar strong {
+    font-size: 14px;
+  }
+
+  .connection {
+    gap: 5px;
+  }
+
+  .board {
+    grid-template:
+      'ticket ticket'
+      'a e' / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .flow {
+    height: 125px;
+  }
+
+  .place {
+    padding: 10px 0 14px;
+  }
+
+  .ticket {
+    width: 92px;
+    height: 92px;
+  }
+
+  .ticket::before {
+    margin-bottom: 2px;
+  }
+
+  .ticket span {
+    font-size: 12px;
+  }
+
+  .ticket strong {
+    font-size: 25px;
+  }
+
+  .lane {
+    gap: 5px;
+    padding: 13px;
+  }
+
+  .device {
+    font-size: 12px;
+  }
+
+  .battery {
+    gap: 4px;
+  }
+
+  .battery svg {
+    width: 16px;
+  }
+
+  .letter {
+    margin-bottom: 6px;
+    font-size: 52px;
+  }
+
+  .status {
+    padding-top: 10px;
+    font-size: 16px;
+  }
+
+  .note {
+    font-size: 12px;
+  }
+
+  .answer {
+    top: 34%;
+    right: 12px;
+    font-size: 12px;
+  }
+
+  /* High enough for the longest answer, so that the button stays under the finger. */
+  .lower {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 13px;
+    min-height: 163px;
+    padding: 15px;
+  }
+
+  .message {
+    flex: 1;
+  }
+
+  .message h2 {
+    font-size: 18px;
+  }
+
+  .message p {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 740px) {
+  .bar {
+    min-height: 38px;
+    padding-block: 6px;
+  }
+
+  .board {
+    gap: 6px;
+    padding: 6px 12px 10px;
+  }
+
+  .flow {
+    height: 100px;
+  }
+
+  .place {
+    padding: 8px 0 12px;
+  }
+
+  .ticket {
+    width: 78px;
+    height: 78px;
+  }
+
+  .ticket::before {
+    display: none;
+  }
+
+  .lane {
+    padding-block: 9px;
+  }
+
+  .letter {
+    margin-bottom: 4px;
+    font-size: 40px;
+  }
+
+  .status {
+    padding-top: 7px;
+  }
+
+  .lower {
+    gap: 10px;
+    min-height: 152px;
+    padding-block: 11px;
+  }
+}
+
+@media (max-width: 370px) {
+  .bar {
+    gap: 7px;
+    font-size: 11px;
+  }
+
+  .connection svg {
+    display: none;
+  }
+
+  .lane {
+    padding: 10px;
+  }
+
+  .answer {
+    right: 8px;
+    font-size: 11px;
+  }
+
+  .lower {
+    min-height: 184px;
+  }
+}
+
+@media (max-width: 370px) and (max-height: 740px) {
+  .lower {
+    min-height: 172px;
+  }
+}

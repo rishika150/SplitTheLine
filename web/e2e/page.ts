@@ -12,6 +12,9 @@ export const MILESTONES = [
   'Synced',
 ];
 
+/** The guided run, or the one that the visitor's own scans have made. */
+export type Kind = 'run' | 'sandbox';
+
 /** The page as a visitor uses it, with a record of what it asked the server for. */
 export class Demo {
   readonly posts: string[] = [];
@@ -86,8 +89,9 @@ export class Demo {
     await (this.mouse ? target.click() : target.press('Enter'));
   }
 
+  /** Opens the guided story. */
   async open(): Promise<void> {
-    await this.page.goto('/');
+    await this.page.goto('/#story');
     await this.at(1);
   }
 
@@ -114,10 +118,15 @@ export class Demo {
     await expect(this.button(perspective)).toHaveAttribute('aria-pressed', 'true');
   }
 
-  /** Removes the run of this test, so that no simulator fills up with them. */
+  /** Removes the runs of this test, so that no simulator fills up with them. */
   async leave(): Promise<void> {
-    const run = await this.run().catch(() => '');
-    if (run !== '') {
+    for (const run of [
+      await this.run().catch(() => ''),
+      await this.run('sandbox').catch(() => ''),
+    ]) {
+      if (run === '') {
+        continue;
+      }
       const response = await this.page.context().request.delete(`/v1/demo/runs/${run}`);
       // It may be gone already, if that was the test.
       expect([204, 404, 410]).toContain(response.status());
@@ -125,16 +134,16 @@ export class Demo {
   }
 
   /** Asks the server itself, with this browser's session. */
-  async ask(path: string): Promise<unknown> {
-    const run = await this.run();
+  async ask(path: string, of: Kind = 'run'): Promise<unknown> {
+    const run = await this.run(of);
     return this.page.evaluate(
       async (url) => (await fetch(url)).json() as Promise<unknown>,
       `/v1/demo/runs/${run}${path}`,
     );
   }
 
-  async run(): Promise<string> {
-    const run = await this.page.evaluate(() => localStorage.getItem('split-the-line.run'));
+  async run(of: Kind = 'run'): Promise<string> {
+    const run = await this.page.evaluate((key) => localStorage.getItem(key), `split-the-line.${of}`);
     return run ?? '';
   }
 }

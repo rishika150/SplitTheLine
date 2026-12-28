@@ -49,6 +49,16 @@ const SHAPES = {
   backward: <path d="M17 10H4M9 5l-5 5 5 5" />,
   restart: <path d="M3.5 3v5h5M4 8.3a7 7 0 1 1-.5 4.7" />,
   play: <path d="M6 4l10 6-10 6z" fill="currentColor" />,
+  offline: (
+    <>
+      <path d="M2.5 2.5l15 15" />
+      <path d="M2 8q1.4-1.3 3.2-2.1M8.5 4.8Q14 4.2 18 8M5 11.3q1.6-1.4 3.7-1.7M12 9.9q1.6.5 3 1.5M8.2 14.5q1.8-1.200 3.600 0" />
+    </>
+  ),
+  online: (
+    <path d="M2 8q8-6.5 16 0M5 11.3q5-4 10 0M8.2 14.5q1.8-1.200 3.600 0" />
+  ),
+  out: <path d="M6 14L14 6M7 6h7v7" />,
   pause: <path d="M7 4.5v11M13 4.5v11" strokeWidth="2.6" />,
 } satisfies Record<string, ReactNode>;
 

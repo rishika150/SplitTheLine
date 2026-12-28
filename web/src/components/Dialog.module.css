@@ -1,0 +1,43 @@
+.dialog {
+  width: min(92vw, 560px);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 26px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-card);
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.title {
+  font-size: 30px;
+  letter-spacing: -0.05em;
+  line-height: 1.15;
+}
+
+.dialog p,
+.dialog ul {
+  margin: 13px 0;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.dialog ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+@media (max-width: 620px) {
+  .dialog {
+    padding: 20px 16px;
+  }
+
+  .title {
+    font-size: 25px;
+  }
+}

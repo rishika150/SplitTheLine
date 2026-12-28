@@ -31,7 +31,9 @@ export function App({ story }: { story: Story }) {
 
   return (
     <>
-      <Header>{null}</Header>
+      <Header>
+        <a href="#">Try it yourself</a>
+      </Header>
       <main className={styles.main} onFocus={uncover}>
         <div className={styles.top}>
           <h1 tabIndex={-1}>The missing receipt</h1>

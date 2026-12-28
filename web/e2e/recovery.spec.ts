@@ -20,7 +20,7 @@ test('continues the same run after a refresh', async ({ demo, page }) => {
 test('shares one run between two tabs', async ({ demo, page, context }) => {
   await demo.open();
   const second = await context.newPage();
-  await second.goto('/');
+  await second.goto('/#story');
   await expect(second.getByText('Step 1 of 9', { exact: true })).toBeVisible();
   await Promise.all([
     demo.press('Next'),
@@ -92,7 +92,7 @@ test('repeats the same command after an answer was lost', async ({ demo, page })
 
 test('says so when there is no server, and shows no made-up result', async ({ demo, page }) => {
   await page.route('**/v1/**', (route) => route.abort());
-  await page.goto('/');
+  await page.goto('/#story');
   await expect(page.getByRole('alert')).toContainText('does not answer');
   await expect(demo.board).not.toContainText(/admit|used|lost/);
   await page.unroute('**/v1/**');
