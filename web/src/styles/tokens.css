@@ -1,0 +1,44 @@
+/* The Iris and Apricot design. */
+:root {
+  --page: #f7f8fc;
+  --surface: #ffffff;
+  --ink: #23243b;
+  --ink-strong: #22243e;
+  --ink-control: #33354e;
+  --ink-soft: #61637b;
+  --ink-faint: #656881;
+  --line: #e3e5ef;
+  --line-soft: #edeef5;
+  --line-control: #dcdeeb;
+
+  --iris: #5744bb;
+  --iris-dark: #453399;
+  --iris-text: #5240ac;
+  --iris-wash: #f1efff;
+  --iris-pale: #ebe8ff;
+  --iris-edge: #ddd8fc;
+  --iris-trail: #c7c0f3;
+  --focus: #9174fb;
+
+  --lavender-from: #ebe7ff;
+  --lavender-to: #c9c0ff;
+  --lavender-ink: #403580;
+  --lavender-thread: #6852cc;
+  --apricot-from: #ffe6cf;
+  --apricot-to: #ffc2a3;
+  --apricot-ink: #813e28;
+  --apricot-thread: #d9643c;
+
+  --group: #7481df;
+  --group-text: #4754a5;
+  --berry: #ac395e;
+  --berry-wash: #fde7ef;
+  /* Only for an admission that a scanner has committed. */
+  --admitted: #236344;
+
+  --font: 'Plus Jakarta Sans Variable', Arial, sans-serif;
+  --radius-panel: 20px;
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --shadow-panel: 0 4px 12px #3a407005;
+}
