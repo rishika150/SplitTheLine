@@ -9,4 +9,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "split-the-line"
 
-include(":core", ":verification")
+include(":core", ":sqlite-store", ":verification")
