@@ -4,8 +4,8 @@ Can a volunteer hand over a ticket queue to another phone, with no network, with
 being admitted twice?
 
 This repository has the engine that decides it, and a simulator in which six scanners run that engine,
-lose messages and are restarted. A web page tells one story with it: the missing receipt. The engine runs
-on the JVM. There is no scanner app yet.
+lose messages and are restarted. On a web page, two of them can be tried, and a guided story shows what
+happens when a receipt goes missing. The engine runs on the JVM. There is no scanner app yet.
 
 ## Run the checks
 
@@ -45,9 +45,12 @@ npm ci
 npm run dev
 ```
 
-The page plays an offline handover in nine milestones and asks what a scanner should do when the receipt for
-it never comes. The same story can be seen as the observer, as either scanner and as the server, each with
-only what it can know. [The web page](docs/web.md) describes the story, the perspectives and playback.
+The page opens with two offline scanners and one ticket. Show it to either of them, or twice to the same one.
+
+From there, the guided story plays an offline handover in nine milestones and asks what a scanner should do
+when the receipt for it never comes. The same story can be seen as the observer, as either scanner and as
+the server, each with only what it can know. [The web page](docs/web.md) describes the board, the story, the
+perspectives and playback.
 
 The simulator can also be used without the page. This creates a guided run and plays its first milestone:
 
@@ -87,7 +90,7 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
   step fails, and the limits.
 - [Record formats](docs/protocol.md): every field of every record.
 - [The simulator and its API](docs/simulator.md): runs, perspectives, commands and limits.
-- [The web page](docs/web.md): the guided story, perspectives, playback, accessibility and its tests.
+- [The web page](docs/web.md): the scanner board, the guided story, perspectives, playback, accessibility and its tests.
 
 ## What the checks show
 
@@ -107,8 +110,8 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
   them after every milestone. Runs with different keys come to the same result. No perspective contains
   anything that its owner has no evidence for, in the response itself. Repeated, conflicting, outdated
   and simultaneous commands are told apart over real HTTP.
-- **Web page.** In Chromium and WebKit, against the real simulator: the whole story, the four
-  perspectives, playback at three speeds, interruptions, lost answers, two tabs, use by keyboard, and pages
+- **Web page.** In Chromium and WebKit, against the real simulator: the scanner board, the whole story, the
+  four perspectives, playback at three speeds, interruptions, lost answers, two tabs, use by keyboard, and pages
   from 320 to 1440 pixels. What is painted is checked every 40 ms of every transition for
   contradictions.
 - **QR transport.** Chains of up to 361 bytes come back byte for byte from a PNG at error correction
@@ -143,8 +146,10 @@ first gets in, and a device cannot tell that its storage was replaced by an olde
 | ZXing core | Tests | Apache-2.0 |
 | React | `web` | MIT |
 | Plus Jakarta Sans, from Fontsource | `web` | OFL-1.1 |
+| Space Grotesk Bold, in `web/public/fonts` | `web` | OFL-1.1 |
 | Vite, Vitest, Testing Library, jsdom, ESLint, typescript-eslint | Build and tests of `web` | MIT |
 | TypeScript, Playwright | Build and tests of `web` | Apache-2.0 |
 | axe-core | Tests of `web` | MPL-2.0 |
 
-The built page contains `licenses.md` with the full licences of the font and of React.
+The built page contains `licenses.md` with the full licences of Plus Jakarta Sans and of React, and
+`fonts/SpaceGrotesk-OFL.txt` with the one of Space Grotesk.

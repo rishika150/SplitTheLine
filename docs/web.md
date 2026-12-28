@@ -1,10 +1,42 @@
 # The web page
 
-One page that tells the story of the missing receipt. The [simulator](simulator.md) plays it with real
-scanner engines, and the page shows what they answered. Whether a ticket is valid, who holds a group and
-whether a transfer may happen is never worked out in the browser.
+A board with two scanners and a ticket to try them with, and a guided story about a receipt that goes
+missing. The [simulator](simulator.md) carries both out with real scanner engines, and the page shows what
+they answered. Whether a ticket is valid, who holds a group and whether a transfer may happen is never
+worked out in the browser.
 
 [How to start it](../README.md#run-the-simulator) is in the README.
+
+## The scanner board
+
+The page opens on it. A holds Blue 02, E is a spare, and neither has a network. Ticket 145 can be dragged to
+a scanner, a scanner can be tapped, and one button always offers what to do next.
+
+| What the scanner answers | When | What the board says |
+|---|---|---|
+| `WRONG_GROUP` | At E, whether 145 has been used or not | E refused it, and cannot tell whether it was used |
+| `ADMITTED` | At A, the first time | 145 is admitted. 1 used, 124 left |
+| `ALREADY_ADMITTED` | At A, every time after that | 145 was already used. The count stays |
+
+Nothing is shown or counted before the server has confirmed it. "Inspect" has the records behind the board:
+the tickets of the lane, each scan with the scanner's own code, and whether it is in its journal.
+
+The handover itself cannot be tried here yet. After the repeat, the button leads to the guided story, and
+says that this is another run.
+
+### Its run
+
+- Looking costs nothing. The board shows the guided run as recorded at the end of its first milestone, when
+  A and E are offline and nothing has been scanned. It does so only if the server says that everything in
+  that milestone went as expected.
+- The first scan makes a run of the visitor's own, as a copy up to that moment. The guided story stays where
+  it is, however far it has come.
+- "Restart" goes back to that moment and deletes the visitor's run. A reset of a copy would start with an
+  empty event instead, and would not know what it was a copy of.
+- So a browser has two runs at most. A session may have three. The tabs of a browser share both.
+- A request for a run has an ID that is stored before it is sent. If the answer is lost, the next attempt gets
+  the run that is there already, also after a refresh. So no run is left behind that nobody knows of. If the
+  visitor never comes back, the server removes it after 20 minutes without use.
 
 ## The guided demonstration
 
@@ -81,6 +113,9 @@ repeats or moves for more than five seconds.
   hidden from them.
 - Whoever asks for less motion gets the same texts and symbols without movement.
 - An outcome is told by words and a symbol, and by colour only on top of that.
+- The ticket never has to be dragged. A scanner is a button as well, and so is what to do next. On phones the
+  ticket is above the scanners, so that no finger covers where it goes.
+- A second press within 400 ms of an answer does nothing, and a key that is held down is one press.
 - On phones the playback controls stay at the bottom of the screen. They are at least 44 px high, leave room
   for the edges of the screen, and nothing with the focus stays behind them.
 
@@ -89,27 +124,33 @@ repeats or moves for more than five seconds.
 | Directory | Contents |
 |---|---|
 | `src/api` | Requests, and the types of the answers. Every answer is checked field by field when it arrives |
+| `src/sandbox` | The visitor's own run on the scanner board, and what has been scanned in it |
 | `src/story` | Which run this is, how far it has come, which moment and whose view is shown, and playback |
 | `src/text` | Turns a view into the words and symbols that are shown for it |
 | `src/motion` | When something changes, and how that is painted |
 | `src/components` | How it looks |
 | `e2e` | Tests in real browsers against the real server |
 
-`Story` lives outside of React. Components can be created twice or thrown away without creating or losing
+`#story` in the address opens the story, and everything else the board. Both are one document.
+
+`Story` and `Sandbox` live outside of React. Components can be created twice or thrown away without creating or losing
 a run.
 
 ## When something goes wrong
 
-The ID of a command follows from its milestone. A second click, a second tab and a second attempt after a
+The ID of a command follows from its milestone, or from the step and the scan. A second click, a second tab and a second attempt after a
 lost answer all send the same command, and the server carries it out once. An answer that belongs to a run
 that was replaced in the meantime, or to a view that nobody is waiting for any more, is dropped.
 
 | What happened | What the page does |
 |---|---|
-| No answer, or one that is not the simulator's | Keeps the run and offers to try again with the same command |
+| No answer, or one that is not the simulator's | Keeps the run and offers to try again with the same request, which has the same ID |
 | The run has expired before the page was opened again | Starts a new one and says so |
 | The run has gone while it was open | Says so and offers a new one |
+| The guided run has gone before the first scan on the board | Copies a new one. There was nothing to lose |
+| A run has used all of its steps | Says so and offers a new one |
 | Another tab has started a new run | Shows that one and says so |
+| Another tab has scanned something | Finds out with the next scan, which is not carried out, and shows where the run is |
 | The run is not at the step that the page expected | Asks the server where it is |
 | Too many runs | Says so and offers to try again |
 
@@ -138,7 +179,7 @@ pixels at milestones 3 and 4.
 
 | | How it is tested |
 |---|---|
-| Story, perspectives, playback, two tabs, refresh, a deleted run, an answer that got lost | Real simulator |
+| Board, story, perspectives, playback, two tabs, refresh, a deleted run, an answer that got lost, a session without a free place | Real simulator |
 | No server, expired run, limit reached, server error, outdated step, failed milestone | Answers replaced in the browser |
 | Hidden tab, bars of a phone's browser, edges of its screen | Imitated |
 | Phones | Chromium and WebKit at nine sizes, upright and on their side |
@@ -147,7 +188,8 @@ pixels at milestones 3 and 4.
 
 - WebKit is the engine of Safari and not Safari itself. No physical phone and no screen reader was used.
 - Playwright's WebKit 27.2 on macOS 26.5 delivered mouse events to the wrong place on every page, also an
-  empty one. There the tests use the keyboard. The mouse is tested in Chromium.
+  empty one. There the tests use the keyboard. The mouse, and a finger that carries the ticket, are tested in
+  Chromium.
 - The automatic accessibility check finds only some kinds of problems.
 - Nobody outside of the project has tried the page yet.
 - The page shows a simulation. What the design itself assumes, and what it cannot prevent, is in
