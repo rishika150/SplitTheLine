@@ -16,6 +16,11 @@ and runs on Android 10 and later.
 ./gradlew :scanner:assembleDebug
 ```
 
+`:scanner:assembleTrial` builds it as it would be released, signed with this computer's debug key, for
+[a trial with real phones](phone-trial.md). `:scanner:assembleRelease` leaves it unsigned. The key for a real release has
+to be made and kept by whoever publishes the app, and is not part of this repository. The app is about 33 MB, because
+it brings camera libraries for four kinds of processors and is not shrunk.
+
 ## Set up phones for a made-up event
 
 [The organizer](organizer.md) makes events for phones. For trying the app alone, `organizer-fixture` is enough. It is
@@ -158,7 +163,7 @@ because two emulators run at the same time.
 
 - **A real camera.** An emulator's camera sees a perfect picture. Reading a dense code from another phone's
   screen, with glare, movement and little light, is a different matter, and has not been tried.
-- **Speed on a phone.** No time that an emulator needs says anything about it.
+- **Speed on a phone.** No time that an emulator needs says anything about it. [The trial](phone-trial.md) measures it.
 - **Secure hardware.** Emulators keep their keys in software. The app shows which of the two a phone uses.
 - **Loss of power.** Killing a process is not the same.
 - **Radios.** The emulators were in airplane mode. Two phones in airplane mode have not been tried.

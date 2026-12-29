@@ -152,7 +152,9 @@ same visitor can open all of them.
 The server has only what was uploaded. It checks that each entry follows the last one and that signed
 messages in it verify. A journal is `PARTIAL` until the scanner has closed and signed its end, and coverage
 is complete once it has six signed ends. It lists what the journals say, and tickets that appear in more
-than one. It does not reconcile them, and `reconciliation` says so.
+than one. `reconciliation` compares the journals in the same way as [the organizer](organizer.md) does. It is
+`INCOMPLETE` until nothing is missing, then `RECONCILED`, and `CONTRADICTORY` if they cannot all be true. The
+simulator's scanners are honest, so only its tests ever see the last one. A recorded demonstration shows it.
 
 ## The monitor
 
@@ -231,6 +233,7 @@ An error has a stable `code`, sometimes a more precise `reason`, and a `message`
 | New simulations in any 60 seconds | 60 | The whole server process | `demo.creations-per-minute` |
 | Steps | 300 | One run | `demo.steps` |
 | Time without a request | 20 minutes | One run | `demo.idle` |
+| Time without a request once all 40 places are taken | 2 minutes | The run that was not used for longest | `demo.idle-when-full` |
 | Request body | 4 KB | One request | `demo.largest-request` |
 
 These are cautious choices for a demonstration. They say nothing about what a server could carry.

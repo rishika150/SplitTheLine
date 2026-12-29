@@ -5,7 +5,7 @@ about a receipt that goes missing. The [simulator](simulator.md) carries them ou
 and the page shows what they answered. Whether a ticket is valid, who holds a group and whether a transfer may happen is never
 worked out in the browser.
 
-[How to start it](../README.md#run-the-simulator) is in the README.
+[How to start it](../README.md#try-it) is in the README.
 
 ## The scanner board
 
@@ -116,7 +116,7 @@ over. The suggestion can be ignored, and the server judges every action again.
   may have three. The tabs of a browser share them.
 - A request for a run has an ID that is stored before it is sent. If the answer is lost, the next attempt gets
   the run that is there already, also after a refresh. So no run is left behind that nobody knows of. If the
-  visitor never comes back, the server removes it after 20 minutes without use.
+  visitor never comes back, the server removes it after 20 minutes without use, or after two while every place is taken.
 - If the session is full all the same, the page removes copies that no page shows, and tries once more.
 
 ## The guided demonstration
@@ -157,8 +157,8 @@ expected there has happened. Otherwise the page lists what was different, and st
   lost and one that arrives look the same to E, movement and time included.
 - Unknown is not zero. Before any upload the server's view says "Usage unknown".
 - After its restart, A has forgotten that it refused a ticket. Refusals are in no journal.
-- The end keeps three things apart: what the observer saw, what the server has, and that the journals have
-  not been reconciled. The simulator does not do that.
+- The end keeps three things apart: what the observer saw, what the server has, and whether the journals that it
+  has agree with each other.
 
 Green is for an admission that a scanner has written down. Having a lane is violet and called "Lane active", so
 that it is not taken for an answer to the ticket that was just refused. Batteries are
@@ -241,8 +241,8 @@ more, is dropped.
 | Too many runs | Says so and offers to try again |
 
 The page and the API share one origin. In development Vite passes `/v1` on to the simulator, at
-`SIMULATOR_URL` if that is set. There is no CORS rule, and a deployment needs a server in front that does
-the same.
+`SIMULATOR_URL` if that is set. There is no CORS rule. In [a deployment](deployment.md) the page's own server
+does the same.
 
 ## Tests
 
@@ -273,7 +273,7 @@ pixels at milestones 3 and 4.
 ## Limits
 
 - Forgeries are prepared by the server. That shows how the engine answers these 17, and is no search for others.
-- Journals can be uploaded, and nothing is reconciled. What a gap in them would mean is not shown.
+- The server says whether the journals add up, and not what each gap in them would mean. The organizer's page does.
 - Recorded demonstrations are checked by the tests, and cannot be varied on the page.
 - Failures happen between two actions, never at the same moment as one.
 - WebKit is the engine of Safari and not Safari itself. No physical phone and no screen reader was used.

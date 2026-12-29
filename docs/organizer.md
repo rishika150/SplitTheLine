@@ -25,6 +25,8 @@ npm run organizer
 Then open `http://127.0.0.1:5174`. The first account needs a code from `build/organizer/keys/setup-code.txt`, because
 otherwise whoever opened the page first would own the installation.
 
+[Docker Compose](deployment.md) starts the service, its page and a PostgreSQL with a password.
+
 With a database of your own, start the jar with `--spring.datasource.url`, a user, a password, and
 `--organizer.directory` for its key file. Flyway creates the tables. Only one server may run at a time, because it
 keeps challenges in memory.
@@ -47,6 +49,11 @@ afterwards, the result is worked out again at once:
   number, that this no longer holds, and which phone's evidence ended it. So does the list of events.
 
 Every conclusion is kept, with what ended it, and not even the database lets anybody change that.
+
+**When everything is over, an event can be removed.** Under "Records", save everything as a file and choose that file
+again. The service compares it with what there is at that moment, so an old or cut-off copy is not enough. Then the
+journals, the tickets and the key that signed them are deleted for good. What stays is that there was an event with this
+ID, when it was removed, and the digest of the saved file. An event that is still open cannot be removed.
 
 A phone shows that it is ready with its first evidence: one signed journal entry in a code. That is also the first
 proof that it has the private half of the key it was registered with.
@@ -127,7 +134,8 @@ They never count as admissions and never affect the result.
   method, the address and the body of the request.
 - The key that signs an event is stored encrypted. What it is encrypted with is a file outside the database. If that
   file is lost, the server does not start, rather than making a new one.
-- Triggers in the database refuse to change or remove evidence, tickets, uploads and sealed events.
+- Triggers in the database refuse to change or remove evidence, tickets, uploads and sealed events. The only way
+  around them is the removal of a whole event after it is over.
 
 ## Tests
 
@@ -152,4 +160,4 @@ cd web && npm test && npm run organizer:e2e
 - **Refused scans** are what phones report. They could leave some out.
 - **Times** are this server's. When something happened at a door is not known.
 - The page has not been used by an organizer at a real event, and evidence has not been handed in from a real phone.
-- There is no way yet to change a password, add a second person, or delete an event after it was sealed.
+- There is no way yet to change a password or to add a second person.
