@@ -42,6 +42,7 @@ All of them are below `/v1/demo/runs`.
 | `GET /{run}/views/{perspective}?step=&since=` | | What `observer`, `server` or a scanner such as `A` has at a step, or now |
 | `GET /{run}/trace?perspective=&step=&after=&since=` | | The events that a perspective noticed. `after` is for the observer only |
 | `GET /{run}/steps` | | Every action with what it changed |
+| `GET /{run}/records?perspective=&step=` | | The signed records that a perspective has at a step, read from their bytes and checked again |
 | `POST /{run}/replay` | | Whether the same actions come to the same result with new scanners |
 
 `docs/examples` has a real request and response for each kind. A test asks the running server for them
@@ -79,11 +80,25 @@ Commands of one run take effect one after the other, in the order in which they 
 | `LOSE` | `scanner` | Gone for good, with its storage |
 | `CLOSE` | `scanner` | The scanner finishes the event |
 | `UPLOAD` | `scanner` | Sends the server what it does not have of the scanner's journal |
+| `SHOW_FORGED` | `scanner`, `forgery`, and `ticket` or `group` | Holds a prepared forgery in front of a scanner |
 
 A **refused scan** is an ordinary result with status 200, for example
 [a ticket at the wrong scanner](examples/refused-scan.json). An action that the simulated world does not
 allow, such as switching on a scanner that is running, is not carried out and
 [answered with an error](examples/impossible-action.json).
+
+## Forged records
+
+`SHOW_FORGED` takes the name of a forgery. There are 17, listed under `choices` in
+[the actions](examples/actions.json): tickets, requests, grants and receipts that were changed, cut short, signed
+by somebody else, made for another event, or sent to somebody who did not ask. The simulator makes the bytes
+from the state of the run and gives them to the scanner like any other code. The scanner's engine refuses
+them, and [the answer](examples/forged-receipt.json) has its reason. Nobody can send bytes of their own, and no
+key ever leaves the server.
+
+A test shows every forgery to every scanner at every point of a handover, and after a second one. None of them changes a record.
+Forgeries that would contradict a grant that was accepted before are not possible here, because a scanner
+writes such a conflict down. That case is in the [recorded demonstrations](#recorded-files).
 
 ## When messages and scanners are lost
 
@@ -121,7 +136,12 @@ At the lost receipt, compare [the observer](examples/lost-receipt-observer.json)
 [the server](examples/lost-receipt-server.json). E holds Blue 02. A knows that it has given it up and
 that no receipt has come. The server knows the manifest.
 
-A refused scan is in the observer's trace, and in the scanner's view until that scanner is restarted. It is
+`records` gives the signed records in the same way, with their fields, sizes, SHA-256 digests and the result of
+checking them again. [The observer](examples/records-of-observer.json) has every code and every forgery that
+was shown. [A scanner](examples/records-of-A.json) has those in its own journal, and the server those that were
+uploaded.
+
+A refused scan is in the observer's trace, with its reason under `rejected`, and in the scanner's view until that scanner is restarted. It is
 in no journal. `journalSequence` is null for everything that a scanner did not write down.
 
 Changing the perspective is a way of looking. It does not protect one person's data from another's. The
@@ -172,6 +192,20 @@ tests compare this with what the engines do when everything that could still hel
 Each milestone gives commands and then compares what can be observed with what was expected. Both are in
 the observer's view. If one does not match, the milestone fails, the run stops there, and the difference
 stays on show.
+
+## Recorded files
+
+`docs/recorded` has two files that the web page shows without a server. Tests write them down again each
+time and fail if anything in them is different.
+
+| File | Contents | Compared by |
+|---|---|---|
+| `guided-story.json` | The observer's view and events at each of the nine milestones | `ExamplesTest` in `server` |
+| `demonstrations.json` | Nine traces: three unsafe designs next to the real engine, a write that fails, a commit with an unknown outcome, a process killed on either side of a commit, damaged records, and a sender that signs two grants | `RecordedDemonstrationsTest` in `verification` |
+
+The unsafe designs are in the tests of `verification`. Neither the simulator nor the engine can be switched to
+one of them. A killed process is not a loss of power, and the traces do not show what a phone's storage keeps
+then.
 
 ## Errors
 

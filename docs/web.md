@@ -1,8 +1,8 @@
 # The web page
 
-A board with two scanners and a ticket to try them with, and a guided story about a receipt that goes
-missing. The [simulator](simulator.md) carries both out with real scanner engines, and the page shows what
-they answered. Whether a ticket is valid, who holds a group and whether a transfer may happen is never
+A board with two scanners and a ticket to try them with, the whole entrance with all six, and a guided story
+about a receipt that goes missing. The [simulator](simulator.md) carries them out with real scanner engines,
+and the page shows what they answered. Whether a ticket is valid, who holds a group and whether a transfer may happen is never
 worked out in the browser.
 
 [How to start it](../README.md#run-the-simulator) is in the README.
@@ -21,6 +21,7 @@ dragged to a scanner, a scanner can be tapped, and one button always suggests wh
 | 5 | Shows the handover code to E | E admits the lane, and knows that 145 is used |
 | 6 | Shows the receipt to A | A knows that E has it. Nothing else changes |
 | 7 | Tries copies of 145 and 146 at both | Each of them gets in once |
+| 8 | Hands the lane on from E to F in the same way | F has it. There is no handover left after that |
 
 Nothing is shown or counted before the server has confirmed it. Under what is in the middle, another ticket or
 the code can be taken instead. Ticket 12 belongs to A's other lane, which goes on all the time.
@@ -33,7 +34,8 @@ After the first scan, "What could go wrong?" offers a point of the handover and 
   What happens if a scanner is stopped in the middle of writing something down is not part of the page. That is
   what the process-kill tests are for.
 - **Scanners:** restart, switch off and on, lose for good, connect to the server and disconnect.
-- **Codes:** nobody reads it, it is read two actions later, another spare reads it, the old one is shown again.
+- **Codes:** nobody reads it, it is read two actions later, another scanner reads it, the old one is shown again,
+  a forged one is shown instead.
 
 At the present point the failure happens in the present run. At another one the page starts again and takes the
 ordinary steps up to there. Each of them is an action of its own, and is in the history.
@@ -55,11 +57,47 @@ replaced by the other one, F.
 Each action is a step on a slider. Looking back reads what was recorded. "Continue from here" makes a copy that
 ends there and goes on in it. "Restart" goes back to the start, also from such a copy.
 
+After either of them there are two endings, and "Compare endings" shows them side by side: where the two went
+apart, and what became of the lanes that differ. The earlier run itself is gone by then. The page keeps only
+what the server had said about it.
+
 ### Inspect
 
-The observer's records: every event with the scanner's own code, whether it is in a journal, and the size and
-state of each signed code. A, the spare and the server have a page of their own there, which is loaded for them
-alone. A's journal has A's own numbers, and nothing in it tells whether E has read the code.
+The observer's records, in sections:
+
+- **What happened:** every event with the scanner's own code, and whether it is in a journal.
+- **Refused scans:** which ticket, where, why, and whether it had been used before.
+- **Signed records:** the fields of each code and forgery, its size and digest, and what the server's check of it
+  says.
+- **What was done:** every action. "Do all of it again" lets the server repeat them with new scanners and new keys,
+  and says whether the outcome is the same.
+
+The scanners and the server have a page of their own there, which is loaded for them alone. A's journal has A's
+own numbers, and nothing in it tells whether E has read the code.
+
+## The whole entrance
+
+`#entrance` shows the same run with everything in it: six scanners, eight lanes and tickets 1 to 1,000.
+
+- A ticket, a code or a forgery is chosen under "Hold out", and a tap on a scanner shows it there.
+- **Handover** lets either spare ask any scanner for the chosen lane. Several can ask, and a person decides whom
+  to release it to. The page does not hide requests that cannot work, such as a third handover. It says why not.
+- **Scanners** restarts, switches off, loses, connects, closes and uploads any of the six.
+- **Codes** lists every code of the run, to be held out again, wasted or shown later.
+
+If a lane has stopped for good, it says so, and what to do with the people who wait in it.
+
+## Without a simulator
+
+`#recorded` and `#walkthrough` need no server. Both say at the top that they are recorded and not live, and have
+nothing that could be carried out.
+
+- **Recorded demonstrations:** unsafe designs next to the real engine, storage that fails, and processes that are
+  killed. These cannot happen in the live simulator. Each one says what it does not show.
+- **The walkthrough:** the guided story in words, from a real run.
+
+If the simulator does not answer, the page says so and links to the walkthrough. It never puts recorded results
+in the place of live ones.
 
 ### What the page works out itself
 
@@ -122,7 +160,8 @@ expected there has happened. Otherwise the page lists what was different, and st
 - The end keeps three things apart: what the observer saw, what the server has, and that the journals have
   not been reconciled. The simulator does not do that.
 
-Green is for an admission that a scanner has written down. Being allowed to admit is violet. Batteries are
+Green is for an admission that a scanner has written down. Having a lane is violet and called "Lane active", so
+that it is not taken for an answer to the ticket that was just refused. Batteries are
 part of the story and labelled as simulated.
 
 ## Playback
@@ -172,9 +211,11 @@ repeats or moves for more than five seconds.
 | `src/text` | Turns a view into the words and symbols that are shown for it |
 | `src/motion` | When something changes, and how that is painted |
 | `src/components` | How it looks |
+| `src/recorded` | The recorded files from `docs/recorded`, with their types |
 | `e2e` | Tests in real browsers against the real server |
 
-`#story` in the address opens the story, and everything else the board. Both are one document.
+`#story`, `#entrance`, `#recorded` and `#walkthrough` in the address open those pages, and everything else the
+board. All are one document.
 
 `Story` and `Sandbox` live outside of React. Components can be created twice or thrown away without creating
 or losing a run.
@@ -224,16 +265,16 @@ pixels at milestones 3 and 4.
 
 | | How it is tested |
 |---|---|
-| Board, all 30 failures at the six points, codes, looking back, story, perspectives, playback, two tabs, refresh, a deleted run, an answer that got lost, a session without a free place | Real simulator |
+| Board, second handover, all 30 failures at the six points, codes, whole entrance, all 17 forgeries, looking back, comparing, repeating, story, perspectives, playback, two tabs, refresh, a deleted run, an answer that got lost, a session without a free place | Real simulator |
 | No server, expired run, limit reached, server error, outdated step, failed milestone | Answers replaced in the browser |
 | Hidden tab, bars of a phone's browser, edges of its screen | Imitated |
 | Phones | Chromium and WebKit at nine sizes, upright and on their side |
 
 ## Limits
 
-- On the board, Blue 02 is handed over once, from A to E or F. That a lane can go on to a second spare and no
-  further is shown by the tests of the engine. Forged tickets and codes are tested there too, and cannot be made
-  on the page.
+- Forgeries are prepared by the server. That shows how the engine answers these 17, and is no search for others.
+- Journals can be uploaded, and nothing is reconciled. What a gap in them would mean is not shown.
+- Recorded demonstrations are checked by the tests, and cannot be varied on the page.
 - Failures happen between two actions, never at the same moment as one.
 - WebKit is the engine of Safari and not Safari itself. No physical phone and no screen reader was used.
 - Playwright's WebKit 27.2 on macOS 26.5 delivered mouse events to the wrong place on every page, also an
