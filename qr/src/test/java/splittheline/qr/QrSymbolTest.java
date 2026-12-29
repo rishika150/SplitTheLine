@@ -45,6 +45,51 @@ class QrSymbolTest {
         assertArrayEquals(payload, read(QrSymbol.of(payload), 6, 0));
     }
 
+    /**
+     * As a camera sees them: turned by a quarter, and scaled to something that is no whole number. A ticket
+     * that was overlooked at one distance stopped a whole event on an emulator.
+     */
+    @Test
+    void aSecondLookFindsWhatTheFirstOneOverlooks() {
+        int samples = 400;
+        int overlookedOnce = 0;
+        int overlooked = 0;
+        for (int seed = 0; seed < samples; seed++) {
+            byte[] payload = new byte[109];
+            new Random(seed).nextBytes(payload);
+            byte[] picture = turnedAndScaled(QrSymbol.of(payload), 6.6);
+            QrReader reader = new QrReader();
+            overlookedOnce += reader.readOnce(picture, SIDE, SIDE, SIDE) == null ? 1 : 0;
+            byte[] read = reader.read(picture, SIDE, SIDE, SIDE);
+            overlooked += read == null ? 1 : 0;
+            if (read != null) {
+                assertArrayEquals(payload, read);
+            }
+        }
+        assertTrue(overlookedOnce > 0, "the first look has become better, so this may not be needed");
+        assertEquals(0, overlooked);
+    }
+
+    private static final int SIDE = 720;
+
+    private static byte[] turnedAndScaled(QrSymbol symbol, double pixelsPerModule) {
+        double start = (SIDE - symbol.size() * pixelsPerModule) / 2;
+        byte[] picture = new byte[SIDE * SIDE];
+        for (int y = 0; y < SIDE; y++) {
+            for (int x = 0; x < SIDE; x++) {
+                // The average of nine points, as a lens would blend them.
+                int light = 0;
+                for (int i = 0; i < 9; i++) {
+                    double column = (y + (i / 3 - 1) / 3.0 - start) / pixelsPerModule;
+                    double row = (SIDE - 1 - x + (i % 3 - 1) / 3.0 - start) / pixelsPerModule;
+                    light += symbol.isDark((int) Math.floor(column), (int) Math.floor(row)) ? 0 : 28;
+                }
+                picture[y * SIDE + x] = (byte) light;
+            }
+        }
+        return picture;
+    }
+
     /** Cameras pad their rows. */
     @Test
     void rowsMayBeLongerThanThePicture() {

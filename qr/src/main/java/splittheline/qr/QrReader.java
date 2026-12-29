@@ -15,6 +15,10 @@ import java.util.Map;
 /**
  * Finds one QR symbol in a picture and returns its exact bytes. Nothing is ever converted to text.
  * It says nothing about what the bytes are. That is for the records that they claim to be.
+ *
+ * <p>ZXing overlooks about one in a hundred valid symbols. Which ones depends on the pattern and on its
+ * size in the picture, so somebody who holds still would wait in vain. Whatever is not found is looked for
+ * once more in the same picture at half its size, where other symbols are the difficult ones.
  */
 public final class QrReader {
     private static final Map<DecodeHintType, Object> HINTS = Map.of(
@@ -29,6 +33,29 @@ public final class QrReader {
      * @return null if there is no symbol, it cannot be read, or it is not one run of bytes
      */
     public byte[] read(byte[] luminance, int rowStride, int width, int height) {
+        byte[] payload = readOnce(luminance, rowStride, width, height);
+        return payload != null || width < 2 || height < 2 ? payload
+                : readOnce(half(luminance, rowStride, width, height), width / 2, width / 2, height / 2);
+    }
+
+    /** Each pixel is the average of four. */
+    private static byte[] half(byte[] luminance, int rowStride, int width, int height) {
+        byte[] half = new byte[(width / 2) * (height / 2)];
+        int to = 0;
+        for (int y = 0; y + 1 < height; y += 2) {
+            for (int x = 0; x + 1 < width; x += 2) {
+                int from = y * rowStride + x;
+                half[to++] = (byte) ((Byte.toUnsignedInt(luminance[from])
+                        + Byte.toUnsignedInt(luminance[from + 1])
+                        + Byte.toUnsignedInt(luminance[from + rowStride])
+                        + Byte.toUnsignedInt(luminance[from + rowStride + 1])) / 4);
+            }
+        }
+        return half;
+    }
+
+    /** One look, as another reader would take it. */
+    byte[] readOnce(byte[] luminance, int rowStride, int width, int height) {
         BinaryBitmap picture = new BinaryBitmap(new HybridBinarizer(new PlanarYUVLuminanceSource(
                 luminance, rowStride, height, 0, 0, width, height, false)));
         try {

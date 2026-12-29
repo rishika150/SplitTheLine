@@ -81,7 +81,8 @@ public final class QrSymbol {
 
     private boolean canBeRead(byte[] payload) {
         int size = (size() + 2 * QUIET_ZONE) * PIXELS_PER_MODULE_IN_CHECK;
-        byte[] read = new QrReader().read(
+        // Other readers may be less patient than ours.
+        byte[] read = new QrReader().readOnce(
                 luminance(PIXELS_PER_MODULE_IN_CHECK), size, size, size);
         return Arrays.equals(payload, read);
     }
