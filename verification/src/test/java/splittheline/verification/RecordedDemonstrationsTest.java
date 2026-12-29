@@ -14,7 +14,9 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,6 +33,10 @@ import splittheline.core.scanner.LocalSnapshot;
 import splittheline.core.scanner.Outcome;
 import splittheline.core.scanner.RecoveryException;
 import splittheline.core.scanner.ScannerStore;
+import splittheline.reconciliation.DeviceEvidence;
+import splittheline.reconciliation.Incident;
+import splittheline.reconciliation.Reconciliation;
+import splittheline.reconciliation.Report;
 import splittheline.verification.FaultyStore.Fault;
 import splittheline.verification.InterruptedCommands.StopAt;
 import splittheline.verification.model.UnsafeStore;
@@ -38,7 +44,7 @@ import splittheline.verification.model.UnsafeStore.Design;
 
 /**
  * Writes down what happens in cases that no live simulator offers: unsafe designs, failing storage, a
- * killed process, damaged records and a dishonest sender. The recordings are in
+ * killed process, damaged records, a dishonest sender and storage from a backup. The recordings are in
  * {@code docs/recorded/demonstrations.json}, and this fails if they are not what happens now. A new
  * version is written to {@code build/demonstrations.json}.
  */
@@ -66,6 +72,7 @@ class RecordedDemonstrationsTest {
         recordings.add(killed(StopAt.AFTER_COMMIT));
         recordings.add(damagedRecords());
         recordings.add(aConflictingGrant());
+        recordings.add(anOlderCopy());
 
         String all = "[\n" + String.join(",\n", recordings) + "\n]\n";
         Files.writeString(Path.of("build", "demonstrations.json"), all);
@@ -184,6 +191,46 @@ class RecordedDemonstrationsTest {
         }
     }
 
+    /**
+     * The limit of the design. A phone cannot tell that its whole storage is an older copy, so a ticket
+     * gets in twice. Afterwards the journals show it, and neither of them is believed over the other.
+     */
+    private String anOlderCopy() throws Exception {
+        try (Phones phones = new Phones(Venue.northLawn(), directory)) {
+            Recorder recorder = new Recorder(phones);
+            Phone a = phones.get(A);
+            recorder.take(new Do("ADMIT", A, 145));
+            recorder.take(new Do("REQUEST", E, A));
+            a.close();
+            byte[] older = Files.readAllBytes(a.file);
+            a.restart();
+            recorder.take(new Do("EXPORT", A, E));
+            recorder.take(new Do("IMPORT", E, 0));
+            assertEquals(Outcome.ADMITTED, recorder.take(new Do("ADMIT", E, 146)));
+            a.close();
+            Files.write(a.file, older);
+            a.restart();
+            recorder.write("RESTART", A, "", "OLDER_COPY", null);
+            assertEquals(Outcome.ADMITTED, recorder.take(new Do("ADMIT", A, 146)));
+            assertEquals(2, recorder.letIn(146));
+
+            Map<Integer, DeviceEvidence> evidence = new HashMap<>();
+            for (int device : List.of(A, E)) {
+                assertEquals(Outcome.CLOSED, phones.get(device).finish().outcome());
+                evidence.put(device, phones.get(device).evidence());
+            }
+            Report report = Reconciliation.of(phones.venue.manifest(), evidence);
+            assertEquals(Report.Status.CONTRADICTORY, report.status());
+            assertEquals(1, report.totals().admittedAgain());
+            assertEquals(2, report.incidents().stream()
+                    .filter(incident -> incident.kind() == Incident.Kind.DUPLICATE_ADMISSION)
+                    .findFirst().orElseThrow().evidence().size(), "both records are kept");
+            recorder.write("COMPARE", A, "", null, report.status().name(),
+                    Incident.Kind.DUPLICATE_ADMISSION.name());
+            return recording("OLDER_COPY", "CONFLICTING_HISTORY", run("REAL", recorder.steps()));
+        }
+    }
+
     /** @param other the source of a request, the recipient of a grant, a ticket, or nothing */
     private record Do(String command, int device, int other) {}
 
@@ -244,6 +291,13 @@ class RecordedDemonstrationsTest {
 
         void write(String command, int device, String more, String fault, Decision decision)
                 throws Exception {
+            write(command, device, more, fault,
+                    decision == null ? null : decision.outcome().name(),
+                    decision == null ? null : decision.detail().map(Enum::name).orElse(null));
+        }
+
+        void write(String command, int device, String more, String fault, String answer,
+                String detail) throws Exception {
             List<String> records = new ArrayList<>();
             for (int id : involved) {
                 LocalSnapshot snapshot = phones.get(id).snapshot();
@@ -261,10 +315,7 @@ class RecordedDemonstrationsTest {
                         + String.join(", ", used) + "], \"journal\": " + snapshot.journalLength()
                         + "}");
             }
-            add(command, device, more, fault,
-                    decision == null ? null : decision.outcome().name(),
-                    decision == null ? null : decision.detail().map(Enum::name).orElse(null),
-                    "{" + String.join(", ", records) + "}");
+            add(command, device, more, fault, answer, detail, "{" + String.join(", ", records) + "}");
         }
 
         void add(String command, int device, String more, String fault, String answer,

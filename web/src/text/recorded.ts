@@ -76,6 +76,14 @@ const TOLD: Readonly<Record<string, Told>> = {
       'E keeps to the first code and refuses the second one. It writes it down as evidence, and 146 stays used.',
     limit: 'It shows that one scanner notices this. If two different ones each get a code, only their journals show it later.',
   },
+  OLDER_COPY: {
+    title: 'A phone is put back to an older copy',
+    idea: 'A has given the lane away. Then all of its storage is replaced by a copy from before that.',
+    shows:
+      'A cannot tell, has the lane again, and lets 146 in a second time. When both have finished, their journals contradict each other. Both are kept, and nobody can call the event complete.',
+    limit:
+      'This is a limit of the design. Comparing the journals finds the second entry afterwards and does not prevent it. It is only found if both journals arrive.',
+  },
 };
 
 const KINDS: Readonly<Record<Demonstration['kind'], string>> = {
@@ -83,6 +91,7 @@ const KINDS: Readonly<Record<Demonstration['kind'], string>> = {
   STORAGE: 'Storage failure',
   PROCESS: 'Stopped process',
   DISHONEST_SENDER: 'Dishonest sender',
+  CONFLICTING_HISTORY: 'Limit of the design',
 };
 
 export const demonstrationText = ({ id, kind }: Demonstration): Told & { kind: string } => ({
@@ -96,6 +105,7 @@ const FAULTS: Readonly<Record<string, string>> = {
   KILLED_BEFORE_COMMIT: 'The process is ended before the commit, and started again.',
   KILLED_AFTER_COMMIT: 'The process is ended after the commit, and started again.',
   USED_TICKETS_CLEARED: 'The used tickets were wiped out of the file before.',
+  OLDER_COPY: 'Its storage is an older copy now.',
   SECOND_CONTRADICTORY_GRANT: 'The code is another one, with other used tickets.',
 };
 
@@ -107,6 +117,7 @@ export function stepText({ do: command, scanner, ticket, other, fault }: Recorde
     EXPORT: `${scanner} releases the lane to ${other ?? ''}`,
     IMPORT: `${scanner} reads the handover code`,
     RESTART: `Restart ${scanner}`,
+    COMPARE: 'Both finish, and the server compares their journals',
   }[command];
   return [`${what ?? command}.`, fault === null ? null : FAULTS[fault]].filter(Boolean).join(' ');
 }
@@ -119,6 +130,7 @@ const DONE: Readonly<Record<string, string>> = {
   ALREADY_EXPORTED: 'Released before. The same code again',
   ALREADY_IMPORTED: 'Read before. Nothing changes',
   REFUSED_TO_START: 'It does not start',
+  CONTRADICTORY: 'They contradict each other. 146 is in both',
 };
 
 export const answerText = ({ answer, detail }: RecordedStep): string =>

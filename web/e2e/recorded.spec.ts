@@ -18,7 +18,7 @@ test('without a simulator there is a walkthrough that says what it is', async ({
   await expect(main).toContainText('No. A stays locked, because silence cannot tell it');
   await expect(main).toContainText('Two tickets admitted. No duplicates.');
   await page.getByRole('link', { name: 'Recorded demonstrations' }).press('Enter');
-  await expect(main.getByRole('table')).toHaveCount(12);
+  await expect(main.getByRole('table')).toHaveCount(13);
   demo.complaints.length = 0; // Every request was refused on purpose.
 });
 

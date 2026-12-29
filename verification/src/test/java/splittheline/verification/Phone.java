@@ -4,8 +4,10 @@ import java.nio.file.Path;
 import java.security.PublicKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 import splittheline.core.Bytes;
+import splittheline.core.FinalHead;
 import splittheline.core.JournalEntry;
 import splittheline.core.RecordSigner;
 import splittheline.core.Venue;
@@ -18,6 +20,7 @@ import splittheline.core.scanner.RecoveryException;
 import splittheline.core.scanner.Scanner;
 import splittheline.core.scanner.ScannerStore;
 import splittheline.core.scanner.StoreException;
+import splittheline.reconciliation.DeviceEvidence;
 import splittheline.sqlite.SqliteScannerStore;
 
 /** The real engine on its own real database file. Phones share nothing but the bytes passed on. */
@@ -103,6 +106,13 @@ final class Phone implements AutoCloseable {
 
     Decision acknowledge(Bytes receipt) {
         return scanner.execute(new Command.Acknowledge(receipt));
+    }
+
+    /** Everything it could hand in: its journal, and the signed end if it has finished. */
+    DeviceEvidence evidence() throws Exception {
+        Optional<Bytes> head = snapshot().finalHead();
+        return new DeviceEvidence(scanner.journalAfter(0),
+                head.isEmpty() ? List.of() : List.of(FinalHead.decode(head.get().toByteArray())));
     }
 
     Decision finish() {

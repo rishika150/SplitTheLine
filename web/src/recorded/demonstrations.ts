@@ -41,7 +41,7 @@ const step = (value: unknown, path: string) => {
 
 const demonstration = object({
   id: string,
-  kind: oneOf('UNSAFE_DESIGN', 'STORAGE', 'PROCESS', 'DISHONEST_SENDER'),
+  kind: oneOf('UNSAFE_DESIGN', 'STORAGE', 'PROCESS', 'DISHONEST_SENDER', 'CONFLICTING_HISTORY'),
   runs: list(object({ engine: oneOf('UNSAFE', 'REAL'), steps: list(step) })),
 });
 export type Demonstration = Decoded<typeof demonstration>;

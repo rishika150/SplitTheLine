@@ -192,5 +192,29 @@
          "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 6}}}
       ]}
     ]
+  },
+  {
+    "id": "OLDER_COPY",
+    "kind": "CONFLICTING_HISTORY",
+    "runs": [
+      {"engine": "REAL", "steps": [
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}},
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "EXPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 146, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145, 146], "journal": 5}}},
+        {"do": "RESTART", "scanner": "A", "fault": "OLDER_COPY", "answer": null, "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}, "E": {"lane": "ACTIVE", "used": [145, 146], "journal": 5}}},
+        {"do": "ADMIT", "scanner": "A", "ticket": 146, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145, 146], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145, 146], "journal": 5}}},
+        {"do": "COMPARE", "scanner": "A", "fault": null, "answer": "CONTRADICTORY", "detail": "DUPLICATE_ADMISSION",
+         "records": {"A": {"lane": "ACTIVE", "used": [145, 146], "journal": 5}, "E": {"lane": "ACTIVE", "used": [145, 146], "journal": 6}}}
+      ]}
+    ]
   }
 ]

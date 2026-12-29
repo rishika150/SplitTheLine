@@ -168,7 +168,7 @@ describe('two endings', () => {
 
 describe('the recorded demonstrations', () => {
   it('each have a title, what they show and what they do not', () => {
-    expect(DEMONSTRATIONS).toHaveLength(9);
+    expect(DEMONSTRATIONS).toHaveLength(10);
     for (const one of DEMONSTRATIONS) {
       const { title, idea, shows, limit } = demonstrationText(one);
       expect(title).not.toBe(one.id);
@@ -202,6 +202,16 @@ describe('the recorded demonstrations', () => {
         expect(run(id, 'REAL').some(isDouble)).toBe(false);
       }
     }
+  });
+
+  it('show the limit of the design as what it is', () => {
+    const steps = run('OLDER_COPY', 'REAL');
+    expect(entries('OLDER_COPY', 'REAL')).toBe(3);
+    expect(steps.some(isDouble)).toBe(true);
+    const last = steps.at(-1);
+    expect(last && answerText(last)).toContain('contradict');
+    const copy = DEMONSTRATIONS.find(({ id }) => id === 'OLDER_COPY');
+    expect(copy && demonstrationText(copy).limit).toContain('does not prevent it');
   });
 
   it('do not mistake a stopped process for a loss of power', () => {
