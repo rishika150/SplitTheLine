@@ -2,6 +2,9 @@ package splittheline.reconciliation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryPoolMXBean;
+import java.lang.management.MemoryType;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -61,6 +64,8 @@ class LargeEventTest {
         }
 
         List<Long> millis = new ArrayList<>();
+        List<MemoryPoolMXBean> heap = ManagementFactory.getMemoryPoolMXBeans().stream()
+                .filter(pool -> pool.getType() == MemoryType.HEAP).toList();
         long most = 0;
         for (int run = 0; run < RUNS; run++) {
             Map<Integer, DeviceEvidence> shuffled = new HashMap<>();
@@ -70,11 +75,11 @@ class LargeEventTest {
                 Collections.shuffle(entries, random);
                 shuffled.put(device, new DeviceEvidence(entries, one.finalHeads()));
             });
+            heap.forEach(MemoryPoolMXBean::resetPeakUsage);
             long before = System.nanoTime();
             Report report = Reconciliation.of(manifest, shuffled);
             millis.add((System.nanoTime() - before) / 1_000_000);
-            Runtime memory = Runtime.getRuntime();
-            most = Math.max(most, memory.totalMemory() - memory.freeMemory());
+            most = Math.max(most, heap.stream().mapToLong(pool -> pool.getPeakUsage().getUsed()).sum());
 
             assertEquals(List.of(), report.incidents());
             assertEquals(Status.RECONCILED, report.status());
@@ -89,7 +94,7 @@ class LargeEventTest {
             }
         }
         System.out.printf("evidence: %d tickets, %d admitted, %d lanes, %d handovers, %d entries;"
-                        + " milliseconds per run %s, heap in use %d MB%n",
+                        + " milliseconds per run %s, at most %d MB of heap, with the evidence and garbage%n",
                 TICKETS, admittedBy.size(), manifest.groups().size(), HANDED_OVER,
                 journals.values().stream().mapToInt(List::size).sum(), millis, most >> 20);
     }
