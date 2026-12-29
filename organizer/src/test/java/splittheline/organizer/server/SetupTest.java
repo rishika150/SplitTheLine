@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,15 +56,35 @@ class SetupTest {
         }
     }
 
+    /** It has to say so when the database is gone, and may not say why. */
+    @Test
+    void healthDependsOnTheDatabase() throws Exception {
+        EmbeddedPostgres postgres = EmbeddedPostgres.builder().start();
+        try (var running = start("--spring.datasource.url="
+                + postgres.getJdbcUrl("postgres", "postgres"),
+                "--spring.datasource.hikari.connection-timeout=500")) {
+            Browser browser = new Browser(
+                    running.getEnvironment().getRequiredProperty("local.server.port", Integer.class));
+            assertEquals(200, browser.get("/health").status());
+            postgres.close();
+            Browser.Answer down = browser.get("/health");
+            assertEquals(503, down.status());
+            assertEquals("DOWN", down.json().path("status").asString());
+            assertEquals(1, down.json().size());
+        }
+    }
+
     private static String setUp(Browser browser, String code, String password) throws Exception {
         Browser.Answer answer = browser.post(
                 "/v1/setup", Map.of("code", code, "name", "First", "password", password));
         return answer.status() == 204 ? "" : answer.code();
     }
 
-    private ConfigurableApplicationContext start(String url) {
+    private ConfigurableApplicationContext start(String... database) {
+        List<String> all = new ArrayList<>(List.of(database));
+        all.addAll(List.of("--server.port=0", "--organizer.directory=" + directory,
+                "--spring.datasource.hikari.maximum-pool-size=3", "--logging.level.root=off"));
         return new SpringApplicationBuilder(OrganizerApplication.class).registerShutdownHook(false)
-                .run("--server.port=0", "--organizer.directory=" + directory, url,
-                        "--spring.datasource.hikari.maximum-pool-size=3", "--logging.level.root=off");
+                .run(all.toArray(String[]::new));
     }
 }

@@ -61,6 +61,8 @@ class IsolationTest {
         byte[] body = isRaw ? new byte[] {1} : address.method().equals("PUT")
                 ? Browser.JSON.writeValueAsBytes(Fair.plan("Not mine"))
                 : address.path().endsWith("/notes") ? "{\"text\":\"x\"}".getBytes()
+                : address.path().endsWith("/removal")
+                        ? ("{\"export\":\"" + "0".repeat(64) + "\"}").getBytes()
                 : "{\"without\":[]}".getBytes();
         HttpRequest.Builder request = browser.request(address.of(event))
                 .header("Content-Type", isRaw ? "application/octet-stream" : "application/json")
@@ -129,7 +131,7 @@ class IsolationTest {
                         }
                     });
                 }));
-        assertEquals(List.of("GET /v1/events/{id}/phone-manifest", "GET /v1/session",
+        assertEquals(List.of("GET /health", "GET /v1/events/{id}/phone-manifest", "GET /v1/session",
                 "POST /v1/enrollments", "POST /v1/events/{id}/challenges",
                 "POST /v1/events/{id}/evidence", "POST /v1/setup"), open.stream().sorted().toList());
     }

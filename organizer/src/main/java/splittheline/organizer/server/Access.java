@@ -66,7 +66,7 @@ class Access {
     @Order(2)
     SecurityFilterChain people(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.GET, SESSION).permitAll()
+                        .requestMatchers(HttpMethod.GET, SESSION, Health.PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, "/v1/setup").permitAll()
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa())
