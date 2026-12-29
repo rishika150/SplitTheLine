@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two lines that cross and go on, on the 108 dp canvas of an adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.4"
+        android:scaleY="1.4"
+        android:translateX="26"
+        android:translateY="31.600">
+        <path
+            android:pathData="M0,25h9C20,25 19,7 31,7h9"
+            android:strokeWidth="4.5"
+            android:strokeColor="#C3B1FF" />
+        <path
+            android:pathData="M0,7h9q5,0 8,5m6,8q3,5 8,5h9"
+            android:strokeWidth="4.5"
+            android:strokeColor="#FFBE86" />
+    </group>
+</vector>
