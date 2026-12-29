@@ -1,0 +1,112 @@
+.text {
+  max-width: 860px;
+  word-spacing: 0.06em;
+}
+
+.text h1 {
+  font-size: clamp(26px, 4vw, 44px);
+  letter-spacing: -0.05em;
+  line-height: 1.15;
+}
+
+.text h1:focus {
+  outline: none;
+}
+
+.text p.recorded {
+  margin: 14px 0 28px;
+  padding: 13px 16px;
+  border: 1px dashed var(--iris-edge);
+  border-radius: var(--radius-control);
+  background: var(--iris-wash);
+  color: var(--ink);
+}
+
+.text h2 {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+.part {
+  padding: 22px 0 26px;
+  border-top: 1px solid var(--line);
+}
+
+.part p {
+  margin-top: 8px;
+}
+
+.opening {
+  margin-bottom: 24px;
+}
+
+.kind {
+  color: var(--iris-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.part .shows {
+  color: var(--ink);
+}
+
+.part .limit {
+  font-size: 14px;
+}
+
+.run {
+  margin-top: 18px;
+}
+
+.run h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-control);
+}
+
+.scroll:focus-visible {
+  outline: 3px solid var(--focus);
+}
+
+.run table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.run th,
+.run td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.run th {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.run tbody tr {
+  border-top: 1px solid var(--line-soft);
+}
+
+.run tr[data-wrong='true'] td {
+  background: var(--berry-wash);
+  color: var(--ink);
+}
+
+.facts {
+  margin-top: 10px;
+  padding-left: 20px;
+  list-style: disc;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.7;
+}

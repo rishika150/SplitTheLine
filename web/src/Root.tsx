@@ -7,11 +7,15 @@ import type { Story } from './story/store.ts';
 
 // Most visitors begin with the board, and should not have to wait for the rest.
 const EntrancePage = lazy(() => import('./EntrancePage.tsx'));
+const RecordedPage = lazy(() => import('./RecordedPage.tsx'));
+const WalkthroughPage = lazy(() => import('./WalkthroughPage.tsx'));
 
 const TITLES: Readonly<Record<PageName, string>> = {
   board: 'Admission simulator',
   story: 'The missing receipt',
   entrance: 'The whole entrance',
+  recorded: 'Recorded demonstrations',
+  walkthrough: 'The walkthrough',
 };
 
 export function Root({ story, sandbox }: { story: Story; sandbox: Sandbox }) {
@@ -22,6 +26,8 @@ export function Root({ story, sandbox }: { story: Story; sandbox: Sandbox }) {
     if (page !== 'story') {
       // Nothing plays on where nobody can see it.
       story.rest();
+    }
+    if (page === 'board' || page === 'entrance') {
       void sandbox.open();
     }
   }, [page, story, sandbox]);
@@ -39,6 +45,10 @@ export function Root({ story, sandbox }: { story: Story; sandbox: Sandbox }) {
         <App story={story} />
       ) : page === 'entrance' ? (
         <EntrancePage sandbox={sandbox} />
+      ) : page === 'recorded' ? (
+        <RecordedPage />
+      ) : page === 'walkthrough' ? (
+        <WalkthroughPage />
       ) : (
         <SandboxPage sandbox={sandbox} />
       )}

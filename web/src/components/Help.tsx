@@ -7,6 +7,8 @@ import styles from './Dialog.module.css';
 const MORE: readonly (readonly [PageName, string])[] = [
   ['story', 'Guided story'],
   ['entrance', 'Whole entrance'],
+  ['recorded', 'Recorded demonstrations'],
+  ['walkthrough', 'Text walkthrough'],
 ];
 
 export function Help({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
@@ -31,7 +33,8 @@ export function Help({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }
       </p>
       <p>
         The guided story is a separate run. The whole entrance shows all six scanners in the run that you
-        have here.
+        have here. The recorded demonstrations cannot be changed, and are what tests of the engine have
+        written down.
       </p>
       <p className={styles.links}>
         {MORE.map(([page, name]) => (

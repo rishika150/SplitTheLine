@@ -1,6 +1,9 @@
 import { type ReactNode, type RefObject, useEffect, useState } from 'react';
-import type { ScannerView, ServerView } from '../api/types.ts';
-import { type Moment, groupIn, handover, isAdmission } from '../sandbox/handover.ts';
+import type { ReplayView, ScannerView, ServerView, SignedRecord } from '../api/types.ts';
+import { type Moment, SCANNERS, groupIn, handover, isAdmission } from '../sandbox/handover.ts';
+import type { Done, Sandbox } from '../sandbox/store.ts';
+import { actionText } from '../text/actions.ts';
+import { explain, forgeryText, problemText } from '../text/reasons.ts';
 import { laneOf } from '../text/scanBoard.ts';
 import { STORY_GROUP, count } from '../text/words.ts';
 import { Dialog } from './Dialog.tsx';
@@ -10,11 +13,13 @@ interface Props {
   readonly dialog: RefObject<HTMLDialogElement | null>;
   readonly moment: Moment | null;
   readonly ownRun: boolean;
-  readonly records: (of: string, step: number) => Promise<ScannerView | ServerView | null>;
+  /** Whether all six scanners can be chosen, or only the two of the board. */
+  readonly everybody: boolean;
+  readonly sandbox: Sandbox;
 }
 
 /** The records behind the board, in the words of the server, and what each party has of its own. */
-export function Inspect({ dialog, moment, ownRun, records }: Props) {
+export function Inspect({ dialog, moment, ownRun, everybody, sandbox }: Props) {
   const [of, setOf] = useState('observer');
   if (moment === null) {
     return (
@@ -24,40 +29,45 @@ export function Inspect({ dialog, moment, ownRun, records }: Props) {
     );
   }
   const { from, to } = handover(moment);
-  const parties = [
-    ['observer', 'Observer'],
-    [from, from],
-    [to, to],
-    ['server', 'Server'],
-  ] as const;
-  const chosen = parties.some(([id]) => id === of) ? of : 'observer';
+  const parties = ['observer', ...(everybody ? SCANNERS : [from, to]), 'server'];
+  const chosen = parties.includes(of) ? of : 'observer';
   return (
-    <Dialog dialog={dialog} title={`${STORY_GROUP}, as recorded`}>
+    <Dialog dialog={dialog} title="As recorded">
       <div className={styles.parties} role="group" aria-label="Whose records">
-        {parties.map(([id, name]) => (
+        {parties.map((party) => (
           <button
-            key={id}
+            key={party}
             type="button"
-            aria-pressed={id === chosen}
+            aria-pressed={party === chosen}
             onClick={() => {
-              setOf(id);
+              setOf(party);
             }}
           >
-            {name}
+            {party === 'observer' ? 'Observer' : party === 'server' ? 'Server' : party}
           </button>
         ))}
       </div>
       {chosen === 'observer' ? (
-        <Everything moment={moment} ownRun={ownRun} />
+        <Everything moment={moment} ownRun={ownRun} sandbox={sandbox} />
       ) : (
-        <Own key={`${chosen} ${moment.step}`} of={chosen} step={moment.step} records={records} />
+        <Own key={`${chosen} ${moment.step}`} of={chosen} step={moment.step} sandbox={sandbox} />
       )}
     </Dialog>
   );
 }
 
-function Everything({ moment, ownRun }: { moment: Moment; ownRun: boolean }) {
-  const { view, events } = moment;
+function Everything({
+  moment,
+  ownRun,
+  sandbox,
+}: {
+  moment: Moment;
+  ownRun: boolean;
+  sandbox: Sandbox;
+}) {
+  const { view, events, step } = moment;
+  /** Counted as in the history, where the visitor's own first action is the first. */
+  const first = sandbox.getState().run?.origin?.step ?? 0;
   const lane = laneOf(view);
   const group = groupIn(view);
   if (lane === undefined || group === undefined) {
@@ -79,43 +89,10 @@ function Everything({ moment, ownRun }: { moment: Moment; ownRun: boolean }) {
         ))}
       </div>
       <p>
-        Tickets {lane.firstTicket}–{lane.lastTicket}. Used:{' '}
+        {STORY_GROUP}, tickets {lane.firstTicket}–{lane.lastTicket}. Used:{' '}
         <strong>{used.length === 0 ? 'none' : used.join(', ')}</strong>. Held by:{' '}
         <strong>{group.holder ?? 'nobody'}</strong>.
       </p>
-      {events.length > 0 && (
-        <Table
-          name="What happened"
-          columns={['Step', 'Scanner', 'Event', 'Answer', 'Journal']}
-          rows={events.map((event) => ({
-            key: event.sequence,
-            admitted: isAdmission(event),
-            cells: [
-              event.step,
-              event.ticket === null ? event.scanner : `${event.scanner ?? ''} · ${event.ticket}`,
-              <code key="kind">{event.kind}</code>,
-              <code key="answer">{event.outcome ?? event.reason ?? ''}</code>,
-              event.journalSequence === null ? 'not written' : `entry ${event.journalSequence}`,
-            ],
-          }))}
-        />
-      )}
-      {view.messages.length > 0 && (
-        <Table
-          name="Codes"
-          columns={['Code', 'Kind', 'Way', 'State', 'Signed bytes']}
-          rows={view.messages.map((message) => ({
-            key: message.id,
-            cells: [
-              message.id,
-              <code key="kind">{message.type}</code>,
-              `${message.from} → ${message.to}`,
-              <code key="state">{message.state}</code>,
-              message.size,
-            ],
-          }))}
-        />
-      )}
       <p>
         {count(admitted, 'admission')}, {count(rejected, 'refused scan')},{' '}
         {count(duplicateAdmissions, 'duplicate admission')}.{' '}
@@ -123,13 +100,244 @@ function Everything({ moment, ownRun }: { moment: Moment; ownRun: boolean }) {
           ? `An independent check found a broken rule: ${view.assessment.brokenRules.join(', ')}.`
           : 'An independent check of the rules found nothing wrong in what it could see. This is one example and no proof.'}
       </p>
+      {events.length > 0 && (
+        <Section title="What happened" open>
+          <Table
+            name="What happened"
+            columns={['Step', 'Scanner', 'Event', 'Answer', 'Journal']}
+            rows={events.map((event) => ({
+              key: event.sequence,
+              admitted: isAdmission(event),
+              cells: [
+                event.step - first,
+                event.ticket === null ? event.scanner : `${event.scanner ?? ''} · ${event.ticket}`,
+                <code key="kind">{event.kind}</code>,
+                <code key="answer">{event.outcome ?? event.reason ?? ''}</code>,
+                event.journalSequence === null ? 'not written' : `entry ${event.journalSequence}`,
+              ],
+            }))}
+          />
+        </Section>
+      )}
+      <Refused view={view} first={first} />
+      <Signed of="observer" step={step} sandbox={sandbox} />
+      {ownRun && events.length > 0 && <Again moment={moment} sandbox={sandbox} />}
     </>
   );
 }
 
+/** Why each scan was refused. Only the observer can tell which of them stopped a second entry. */
+function Refused({
+  view: { rejected },
+  first,
+}: {
+  view: Moment['view'];
+  first: number;
+}) {
+  if (rejected.length === 0) {
+    return null;
+  }
+  const copies = rejected.filter(({ usedBefore }) => usedBefore === true).length;
+  return (
+    <Section title={`Refused scans (${rejected.length})`}>
+      <p>
+        {copies === 0
+          ? 'None of these tickets had been used before.'
+          : `${copies} of ${rejected.length} had been used before, so letting them in would have been a second entry.`}{' '}
+        No scanner writes these down, and the server never hears of them.
+      </p>
+      <Table
+        name="Refused scans"
+        wraps
+        columns={['Step', 'Scan', 'Why', 'Used before']}
+        rows={rejected.map((one) => ({
+          key: one.event,
+          cells: [
+            one.step - first,
+            `${one.ticket} at ${one.scanner}`,
+            one.forgery === null
+              ? explain(one.outcome, one.reason)
+              : `${forgeryText(one.forgery).label}. ${explain(one.outcome, one.reason)}`,
+            one.usedBefore === null ? 'not genuine' : one.usedBefore ? 'yes' : 'no',
+          ],
+        }))}
+      />
+    </Section>
+  );
+}
+
+const FIELDS: Readonly<Record<string, string>> = {
+  thisEvent: 'Event',
+  otherEvent: 'Event (another one)',
+  ticket: 'Ticket',
+  group: 'Lane',
+  transfer: 'Handover number',
+  from: 'From',
+  to: 'To',
+  nonce: 'Request number',
+  parent: 'Follows',
+  usedTickets: 'Used tickets',
+  grant: 'Confirms',
+};
+
+const TYPES = {
+  TICKET: 'Ticket',
+  REQUEST: 'Request',
+  GRANT: 'Handover code',
+  RECEIPT: 'Receipt',
+} as const;
+
+/** What is signed, in words. Digests are long, so their beginning has to do. */
+function Signed({ of, step, sandbox }: { of: string; step: number; sandbox: Sandbox }) {
+  const [records, setRecords] = useState<readonly SignedRecord[] | 'none' | null>(null);
+  return (
+    <Section
+      title="Signed records"
+      onOpen={() => {
+        void sandbox.signed(of, step).then((found) => {
+          setRecords(found ?? 'none');
+        });
+      }}
+    >
+      {records === null || records === 'none' ? (
+        <p>{records === null ? 'Reading the records.' : 'The simulator did not answer.'}</p>
+      ) : records.length === 0 ? (
+        <p>There are none here.</p>
+      ) : (
+        <>
+          <p>
+            The server has read these from their bytes, and has checked them again with the code that the
+            scanners use. They have no secrets in them.
+          </p>
+          <ul className={styles.records}>
+            {records.map((record, index) => (
+              <li key={index} data-valid={record.valid}>
+                <h3>
+                  {record.forgery === null ? TYPES[record.type] : forgeryText(record.forgery).label}
+                  {record.message !== null && ` ${record.message}`}
+                  {record.entry !== null && `, journal entry ${record.entry}`}
+                </h3>
+                <p>
+                  {count(record.size, 'byte')}.{' '}
+                  <strong>{record.valid ? 'Valid.' : 'Not valid.'}</strong>{' '}
+                  {problemText(record.problem)}
+                </p>
+                {record.parts.map((part) => (
+                  <dl key={part.digest}>
+                    <div>
+                      <dt>Signed as</dt>
+                      <dd>{part.signer}</dd>
+                    </div>
+                    <div>
+                      <dt>SHA-256</dt>
+                      <dd>
+                        <code>{short(part.digest)}</code>
+                      </dd>
+                    </div>
+                    {part.fields.map(({ name, value }) => (
+                      <div key={name}>
+                        <dt>{FIELDS[name] ?? name}</dt>
+                        <dd>{fieldValue(value)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Section>
+  );
+}
+
+const short = (hex: string) => (hex.length > 20 ? `${hex.slice(0, 16)}…` : hex);
+
+/** Only the first handover follows nothing, and has zeros there. */
+const fieldValue = (value: string): ReactNode =>
+  value === ''
+    ? 'none'
+    : /^0{32,}$/.test(value)
+      ? 'nothing'
+      : /^[0-9a-f]{32,}$/.test(value)
+        ? <code>{short(value)}</code>
+        : value;
+
+/** The same actions once more, by new scanners. It takes no place of its own and changes nothing here. */
+function Again({ moment, sandbox }: { moment: Moment; sandbox: Sandbox }) {
+  const [done, setDone] = useState<readonly Done[] | null>(null);
+  const [result, setResult] = useState<ReplayView | 'busy' | 'none' | null>(null);
+  return (
+    <Section
+      title="What was done"
+      onOpen={() => {
+        void sandbox.done().then(setDone);
+      }}
+    >
+      <ol className={styles.done}>
+        {done?.map(({ step, action }) => <li key={step}>{actionText(action, moment.view)}</li>)}
+      </ol>
+      <button
+        type="button"
+        aria-disabled={result === 'busy'}
+        onClick={() => {
+          if (result !== 'busy') {
+            setResult('busy');
+            void sandbox.replay().then((found) => {
+              setResult(found ?? 'none');
+            });
+          }
+        }}
+      >
+        Do all of it again
+      </button>
+      <p role="status">
+        {result === null
+          ? 'New scanners with new keys carry out the same actions, and the answers are compared.'
+          : result === 'busy'
+            ? 'New scanners are doing it.'
+            : result === 'none'
+              ? 'The simulator did not answer.'
+              : result.equivalent
+                ? `Done. ${count(result.steps, 'action')} and ${count(result.events, 'event')} from the very beginning, and everything came out the same. Only keys, signatures and digests are new.`
+                : `It came out differently: ${result.differences.join('; ')}`}
+      </p>
+    </Section>
+  );
+}
+
+/** Closed at first, so that nobody has to read all of it. */
+function Section({
+  title,
+  open = false,
+  onOpen,
+  children,
+}: {
+  title: string;
+  open?: boolean;
+  onOpen?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      className={styles.section}
+      open={open}
+      onToggle={(event) => {
+        if (event.currentTarget.open) {
+          onOpen?.();
+        }
+      }}
+    >
+      <summary>{title}</summary>
+      {children}
+    </details>
+  );
+}
+
 /** Loaded for this party alone, so that nothing of the observer's can slip into it. */
-function Own({ of, step, records }: { of: string; step: number; records: Props['records'] }) {
+function Own({ of, step, sandbox }: { of: string; step: number; sandbox: Sandbox }) {
   const [view, setView] = useState<ScannerView | ServerView | 'none' | null>(null);
+  const { records } = sandbox;
   useEffect(() => {
     let current = true;
     void records(of, step).then((found) => {
@@ -147,7 +355,12 @@ function Own({ of, step, records }: { of: string; step: number; records: Props['
   if (view === 'none') {
     return <p>The simulator did not answer.</p>;
   }
-  return 'evidence' in view ? <OfServer view={view} /> : <OfScanner view={view} />;
+  return (
+    <>
+      {'evidence' in view ? <OfServer view={view} /> : <OfScanner view={view} />}
+      <Signed of={of} step={step} sandbox={sandbox} />
+    </>
+  );
 }
 
 const UNKNOWN: Readonly<Record<string, string>> = {
@@ -226,14 +439,17 @@ function Table({
   name,
   columns,
   rows,
+  wraps = false,
 }: {
   name: string;
+  /** For sentences. Everything else stays on one line and can be scrolled to. */
+  wraps?: boolean;
   columns: readonly string[];
   rows: readonly { key: string | number; admitted?: boolean; cells: readonly ReactNode[] }[];
 }) {
   return (
     <div className={styles.scroll} tabIndex={0} role="group" aria-label={name}>
-      <table className={styles.scans}>
+      <table className={styles.scans} data-wraps={wraps}>
         <thead>
           <tr>
             {columns.map((column) => (

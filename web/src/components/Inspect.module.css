@@ -63,12 +63,14 @@
 
 .parties {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin: 14px 0 4px;
 }
 
 .parties button {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 44px;
   padding: 0 8px;
 }
 
@@ -76,4 +78,121 @@
   border-color: var(--iris);
   background: var(--iris-pale);
   color: var(--ink);
+}
+
+.scans[data-wraps='true'] td {
+  min-width: 52px;
+  white-space: normal;
+  vertical-align: top;
+}
+
+.section {
+  border-top: 1px solid var(--line-control);
+}
+
+.section summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.section summary::before {
+  width: 20px;
+  color: var(--iris);
+  content: '+';
+  font-size: 18px;
+}
+
+.section[open] summary::before {
+  content: '–';
+}
+
+.section summary::-webkit-details-marker {
+  display: none;
+}
+
+.section summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.section[open] {
+  padding-bottom: 16px;
+}
+
+.section:last-of-type {
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line-control);
+}
+
+.records {
+  display: grid;
+  gap: 10px;
+}
+
+.section .records {
+  padding: 0;
+  list-style: none;
+}
+
+.records li {
+  padding: 12px 14px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-control);
+}
+
+.records li[data-valid='false'] {
+  border-color: var(--berry);
+}
+
+.records h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.records li p {
+  margin: 4px 0 8px;
+  font-size: 14px;
+}
+
+.records dl {
+  display: grid;
+  gap: 3px;
+}
+
+.records dl + dl {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.records dl div {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 13px;
+}
+
+.records dt {
+  color: var(--ink-soft);
+}
+
+.records dd {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.done {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0 0 14px;
+  padding-left: 26px;
+  list-style: decimal;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
 }

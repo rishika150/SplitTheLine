@@ -17,6 +17,7 @@ export function Frame({
   help,
   title,
   intro,
+  everybody = false,
   links,
   children,
 }: {
@@ -25,6 +26,8 @@ export function Frame({
   help: RefObject<HTMLDialogElement | null>;
   title: string;
   intro: ReactNode;
+  /** Whether records of all scanners can be looked at, and not only of the two on the board. */
+  everybody?: boolean;
   links: readonly { readonly page: PageName; readonly name: string }[];
   children: ReactNode;
 }) {
@@ -115,7 +118,8 @@ export function Frame({
         dialog={inspect}
         moment={past ?? now}
         ownRun={state.run !== null}
-        records={sandbox.records}
+        everybody={everybody}
+        sandbox={sandbox}
       />
     </>
   );

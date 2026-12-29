@@ -1,3 +1,4 @@
+import { linkTo } from '../routes.ts';
 import type { Notice, Problem } from '../story/store.ts';
 import styles from './Messages.module.css';
 
@@ -42,7 +43,15 @@ export function ProblemMessage({
   const { text, action, again } = PROBLEMS[problem.kind];
   return (
     <div className={styles.message} data-kind="problem" role="alert">
-      <p>{text}</p>
+      <p>
+        {text}
+        {problem.kind === 'unreachable' && (
+          <>
+            {' '}
+            <a href={linkTo('walkthrough')}>Read a recorded walkthrough</a> meanwhile.
+          </>
+        )}
+      </p>
       <button type="button" onClick={again ? onRetry : onRestart}>
         {action}
       </button>

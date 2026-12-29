@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** What follows the # in the address of each page. Everything else is the scanner board. */
-export const PAGES = ['board', 'story', 'entrance'] as const;
+export const PAGES = ['board', 'story', 'entrance', 'recorded', 'walkthrough'] as const;
 export type PageName = (typeof PAGES)[number];
 
 export const linkTo = (page: PageName): string => (page === 'board' ? '#' : `#${page}`);

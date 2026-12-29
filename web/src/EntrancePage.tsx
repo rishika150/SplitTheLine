@@ -21,7 +21,11 @@ export default function EntrancePage({ sandbox }: { sandbox: Sandbox }) {
       help={help}
       title="The whole entrance"
       intro="Six scanners, eight lanes, 1,000 tickets. Do anything, in any order."
-      links={[{ page: 'board', name: 'Back to the board' }]}
+      everybody
+      links={[
+        { page: 'board', name: 'Back to the board' },
+        { page: 'recorded', name: 'Recorded' },
+      ]}
     >
       <Entrance
         state={state}
