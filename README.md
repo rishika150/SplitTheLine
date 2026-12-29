@@ -3,13 +3,15 @@
 Can a volunteer hand over a ticket queue to another phone, with no network, without a copied ticket
 being admitted twice?
 
-This repository has the engine that decides it, and a simulator in which six scanners run that engine,
-lose messages and are restarted. On a web page all of them can be tried, and a guided story shows what
-happens when a receipt goes missing. The engine runs on the JVM. There is no scanner app yet.
+This repository has the engine that decides it, a simulator in which six scanners run that engine,
+lose messages and are restarted, and an Android app for the phone at the door. On a web page all of the
+simulated scanners can be tried, and a guided story shows what happens when a receipt goes missing. The same
+engine runs in the simulator and in the app. The app has run on emulators, and not yet on real phones.
 
 ## Run the checks
 
-You need JDK 21, and no Android SDK or Docker. Only the web page needs Node.
+You need JDK 21, and no Android SDK or Docker. Only the web page needs Node, and only the scanner app needs
+an Android SDK. Without one, Gradle leaves the app out and builds the rest.
 
 ```sh
 ./gradlew clean test
@@ -70,12 +72,21 @@ curl -b cookies -H 'Content-Type: application/json' -d '{"commandId":"milestone-
 [The simulator and its API](docs/simulator.md) describes the rest, with example responses that are
 checked against the running server.
 
+## Run the scanner app
+
+With an Android SDK, `./gradlew :scanner:assembleDebug` builds the app. [The scanner app](docs/scanner.md)
+describes how to set up phones for a made-up event, what a volunteer sees, and how a handover between emulators is
+played through their screens and cameras.
+
 ## What is here
 
 | Module | Contents |
 |---|---|
 | `core` | Records, signatures, the rules of a handover, and `Scanner`, which carries out commands for one device. No dependencies. Compiled for Java 17 so that Android can use it |
 | `sqlite-store` | Keeps one device's records in one SQLite file |
+| `scanner` | The Android app, in Kotlin: camera, screens, Room and Android Keystore around the same engine |
+| `qr` | Exact bytes to QR symbols and back, with ZXing. Shared by the app and the computer |
+| `organizer-fixture` | Makes a made-up event with tickets for real phones, until there is an organizer |
 | `simulator` | Six virtual scanners, each with the real engine and a database of its own, the messages between them, failures, perspectives and the guided story |
 | `server` | The simulator over HTTP, with Spring Boot |
 | `web` | The page, in React and TypeScript. It shows what the server answers and decides nothing about tickets |
@@ -96,6 +107,8 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
   step fails, and the limits.
 - [Record formats](docs/protocol.md): every field of every record.
 - [The simulator and its API](docs/simulator.md): runs, perspectives, commands and limits.
+- [The scanner app](docs/scanner.md): what a volunteer sees, setting up phones, storage and keys, tests and
+  what is still open.
 - [The web page](docs/web.md): the scanner board, the whole entrance, the guided story, recorded
   demonstrations, accessibility and its tests.
 
@@ -129,10 +142,16 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
   bytes. Drawing the same bytes with a different standard QR mask fixed every case, so a sender should
   check its own symbol before showing it. Other readers may behave differently.
 
+- **Scanner app.** On emulators with Android 10 and 17, Room and Android Keystore keys come to the same account
+  of one long history as SQLite and Java keys, line by line. Every command of a handover was killed on either side
+  of its commit. A lane went from A to E to F through the screens and cameras of three emulators, with a lost
+  receipt, killed apps and a phone that was switched off. The JVM then opened the three databases and verified
+  every signature in them.
+
 ## What they do not show
 
-- Nothing has run on Android. Keystore signing, Room and the bundled barcode reader are untested.
-- Decoding a generated image is not evidence that a phone camera can read it from a screen.
+- The app has not run on a real phone. An emulator's camera sees a perfect picture, which is not evidence that a
+  phone can read a code from another phone's screen. Speed and secure hardware are open for the same reason.
 - Killing a process is not a power cut. On macOS, SQLite's `synchronous=FULL` uses `fsync`, which does
   not force the drive to empty its own cache.
 - Generated tests cover many cases inside their bounds. They are not a proof.
@@ -152,13 +171,20 @@ first gets in, and a device cannot tell that its storage was replaced by an olde
 | Logback | `server`, through Spring Boot | EPL-2.0 or LGPL-2.1 |
 | Jakarta Annotations | `server`, through Spring Boot | EPL-2.0 or GPL-2.0 with the Classpath Exception |
 | JUnit | Tests | EPL-2.0 |
-| ZXing core | Tests | Apache-2.0 |
+| ZXing core | `qr`, and with it `scanner` and `organizer-fixture` | Apache-2.0 |
+| AndroidX: Activity, CameraX, Compose, Lifecycle, Room | `scanner` | Apache-2.0 |
+| Kotlin and its coroutines | `scanner` | Apache-2.0 |
+| Media3, Guava, Dagger, AutoValue, Jakarta Inject, JSpecify, Error Prone, J2ObjC and FindBugs annotations | `scanner`, through CameraX | Apache-2.0 |
+| Checker Framework qualifiers | `scanner`, through Guava | MIT |
+| Android Gradle plugin, KSP | Build of `scanner` | Apache-2.0 |
+| AndroidX Test, JUnit 4 | Tests of `scanner` | Apache-2.0, EPL-1.0 |
 | React | `web` | MIT |
-| Plus Jakarta Sans, from Fontsource | `web` | OFL-1.1 |
-| Space Grotesk Bold, in `web/public/fonts` | `web` | OFL-1.1 |
+| Plus Jakarta Sans, from Fontsource | `web`, and as a TTF in `scanner` | OFL-1.1 |
+| Space Grotesk Bold | `web`, `scanner` | OFL-1.1 |
 | Vite, Vitest, Testing Library, jsdom, ESLint, typescript-eslint | Build and tests of `web` | MIT |
 | TypeScript, Playwright | Build and tests of `web` | Apache-2.0 |
 | axe-core | Tests of `web` | MPL-2.0 |
 
 The built page contains `licenses.md` with the full licences of Plus Jakarta Sans and of React, and
-`fonts/SpaceGrotesk-OFL.txt` with the one of Space Grotesk.
+`fonts/SpaceGrotesk-OFL.txt` with the one of Space Grotesk. The app has the licences of both fonts in
+`assets/licenses`.
