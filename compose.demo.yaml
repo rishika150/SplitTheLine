@@ -34,6 +34,8 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 128m
+    # Half of one processor core, so that a flood of requests leaves something for the rest of the computer.
+    cpus: 0.5
     pids_limit: 100
     restart: unless-stopped
 

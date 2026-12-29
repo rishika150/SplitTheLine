@@ -46,11 +46,16 @@ COPY --from=jars /src/organizer/build/libs/organizer.jar app.jar
 EXPOSE 8090
 
 # The released program was built with an older Go and has known vulnerabilities from it. This is the same version, built
-# with the present Go and with two libraries that have been fixed since.
+# with the present Go and with newer versions of some libraries. All but the one of OpenTelemetry are those that Caddy's
+# own main branch uses by now. Drop these lines once a release contains them.
 FROM caddy:2.11.9-builder-alpine@sha256:9b3b78b3c3217d80a9c3b1ed0bef225f88a08b13b6ab49d2acb9c25236ce2d8b AS caddy
 RUN XCADDY_SETCAP=0 xcaddy build v2.11.9 --output /caddy \
-        --replace golang.org/x/net=golang.org/x/net@v0.64.0 \
-        --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2 \
+        --replace github.com/smallstep/certificates=github.com/smallstep/certificates@v0.31.0 \
+        --replace go.step.sm/crypto=go.step.sm/crypto@v0.96.0 \
+        --replace github.com/go-chi/chi/v5=github.com/go-chi/chi/v5@v5.5.0 \
+        --replace go.opentelemetry.io/otel/sdk/log=go.opentelemetry.io/otel/sdk/log@v1.47.0 \
+        --replace golang.org/x/net=golang.org/x/net@v0.65.0 \
+        --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.3 \
     && mkdir -m 700 /empty
 
 # Nothing else is in it: no shell, no tools, no packages that would have to be kept up to date.

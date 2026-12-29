@@ -40,7 +40,7 @@ Vite. That way needs JDK 21 and Node, and no database of your own.
 
 | Container | From outside | Memory | Keeps |
 |---|---|---|---|
-| Page server, one for each product | Yes, on this computer only | 128 MB | Nothing |
+| Page server, one for each product | Yes, on this computer only | 128 MB, and half a processor core | Nothing |
 | Simulator | No | 768 MB | Nothing. Its storage is in memory and at most 256 MB |
 | Organizer | No | 1 GB | The key file, in the volume `keys` |
 | PostgreSQL | No | 512 MB | Everything else, in the volume `database` |
@@ -71,20 +71,23 @@ visitor belongs to which, and nothing here needs that many places.
 
 **A restart ends every run.** The page then starts a new one and says so. Nothing has to be backed up.
 
-**Against floods** put something in front that sees addresses, such as a firewall or a proxy with a limit for each of
-them. The service has limits for everybody together. It cannot tell one visitor with many cookies from many visitors.
+**Against floods** the page server may not use more than half a processor core and 128 MB, so the rest of the computer
+goes on. That protects the computer, and not the visitors. For them, put something in front that sees addresses, such as a
+firewall or a proxy with a limit for each of them. The service has limits for everybody together. It cannot tell one
+visitor with many cookies from many visitors.
 
 **Going back** to an earlier version means building and starting that commit. For the organizer, restore the database and
 the key file of the same moment, and never put a phone back to an older copy of its data.
 
 **Build again every month** or when something serious becomes known, with `--pull --no-cache`. An image that was built once
-only gets older. On 30 December 2026 a scan with Grype 0.124 found nothing that a distribution had fixed already:
+only gets older. On 30 December 2026 scans with Grype 0.124 and, for Caddy, with govulncheck 1.11 found nothing critical or
+high in any image, and nothing for which there is a fix:
 
 | Image | Left | Why |
 |---|---|---|
 | Database | Nothing | |
+| Page servers | Nothing | Caddy is built here with newer versions of some libraries. The released 2.11.9 still contains `go-jose` 3, which has a known high finding and no fix. Caddy's main branch has replaced it since |
 | Simulator, organizer | 55 medium, 7 low | Ubuntu has no fix for them yet. Java uses its C library, and nothing uses the rest. The services run without any right and cannot open a connection to the outside |
-| Page servers | 1 high, 6 medium | Parts of Caddy that are not used here: its own certificate authority and tracing. The high one has no fix |
 
 ## Settings
 
