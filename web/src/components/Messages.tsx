@@ -20,7 +20,7 @@ const PROBLEMS: Readonly<Record<Problem['kind'], { text: string; action: string;
       again: false,
     },
     ended: {
-      text: 'This simulation is not there any more. They are removed after 20 minutes without use.',
+      text: 'This simulation is not there any more. They are removed after 20 minutes without use, or sooner while many people are here.',
       action: 'Start a new one',
       again: false,
     },

@@ -13,4 +13,4 @@ import org.springframework.util.unit.DataSize;
 @ConfigurationProperties("demo")
 public record DemoSettings(
         Path storage, int runs, int runsPerSession, int creationsPerMinute, int steps,
-        Duration idle, DataSize largestRequest, Duration sweep) {}
+        Duration idle, Duration idleWhenFull, DataSize largestRequest, Duration sweep) {}

@@ -10,6 +10,8 @@ import java.nio.file.StandardOpenOption;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
+import splittheline.core.scanner.StoreException;
+import splittheline.sqlite.SqliteScannerStore;
 
 /**
  * The directory that holds every run's databases while it lives. It belongs to one process at a time.
@@ -46,6 +48,24 @@ final class Workspace implements AutoCloseable {
         return Files.createTempDirectory(root, RUN_PREFIX);
     }
 
+    /** Whether a database can be made here and written to. Being able to write a file is not enough. */
+    void check() throws IOException, StoreException {
+        Path directory = newDirectory();
+        try (SqliteScannerStore store = SqliteScannerStore.open(directory.resolve("check.db"))) {
+            store.read(tx -> tx.enrollment());
+        } finally {
+            delete(directory);
+        }
+    }
+
+    private static void delete(Path directory) throws IOException {
+        try (Stream<Path> files = Files.walk(directory)) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                Files.delete(file);
+            }
+        }
+    }
+
     private void deleteLeftovers() throws IOException {
         List<Path> leftovers;
         try (Stream<Path> children = Files.list(root)) {
@@ -53,11 +73,7 @@ final class Workspace implements AutoCloseable {
                     && child.getFileName().toString().startsWith(RUN_PREFIX)).toList();
         }
         for (Path leftover : leftovers) {
-            try (Stream<Path> files = Files.walk(leftover)) {
-                for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
-                    Files.delete(file);
-                }
-            }
+            delete(leftover);
         }
     }
 

@@ -29,7 +29,8 @@ class DemoConfiguration {
     @Bean(destroyMethod = "close")
     Runs runs(DemoSettings settings, Clock clock) throws IOException {
         RunLimits limits = new RunLimits(settings.runs(), settings.runsPerSession(),
-                settings.creationsPerMinute(), settings.steps(), settings.idle());
+                settings.creationsPerMinute(), settings.steps(), settings.idle(),
+                settings.idleWhenFull());
         // A shortened ID is enough to follow a run in the log, and not enough to look for it.
         return new Runs(settings.storage(), limits, clock, (run, scanner, failure, cause) ->
                 LOG.warn("run {} scanner {} {}", run.substring(0, Math.min(ID_SHOWN, run.length())),

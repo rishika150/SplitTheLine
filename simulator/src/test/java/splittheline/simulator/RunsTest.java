@@ -44,7 +44,7 @@ class RunsTest {
     @BeforeEach
     void open() throws Exception {
         storage = directory.resolve("storage");
-        runs = open(new RunLimits(4, 2, 100, 300, IDLE));
+        runs = open(new RunLimits(4, 2, 100, 300, IDLE, IDLE));
     }
 
     private Runs open(RunLimits limits) throws IOException {
@@ -249,7 +249,7 @@ class RunsTest {
     @Test
     void theSameResetManyTimesAtOnceReplacesOnce() throws Exception {
         runs.close();
-        runs = open(new RunLimits(4, 3, 10_000, 300, IDLE));
+        runs = open(new RunLimits(4, 3, 10_000, 300, IDLE, IDLE));
         String story = runs.create("me", Mode.GUIDED, null).id();
         runs.find("me", story).advance("command-1", 0);
         String current = runs.branch("me", story, 3, null).id();
@@ -339,11 +339,41 @@ class RunsTest {
         create("us");
     }
 
+    /** A program that makes runs and leaves them must not keep everybody out for the whole idle time. */
+    @Test
+    void aRunThatNobodyUsesMakesRoomOnceEverythingIsTaken() throws Exception {
+        runs.close();
+        runs = open(new RunLimits(3, 2, 100, 300, IDLE, Duration.ofMinutes(2)));
+        String oldest = create("one").describe().id();
+        clock.advance(Duration.ofSeconds(1));
+        String abandoned = create("two").describe().id();
+        clock.advance(Duration.ofSeconds(1));
+        String other = create("three").describe().id();
+        clock.advance(Duration.ofSeconds(117));
+        assertEquals("TOO_MANY_RUNS", refused(Code.LIMIT_REACHED, () -> create("me")).reason());
+        runs.find("one", oldest);
+
+        clock.advance(Duration.ofSeconds(2));
+        create("me");
+
+        assertEquals(oldest, runs.find("one", oldest).describe().id(), "it is in use");
+        assertEquals(other, runs.find("three", other).describe().id(), "it is a little newer");
+        refused(Code.RUN_EXPIRED, () -> runs.find("two", abandoned));
+        assertEquals(3, runs.count());
+        assertEquals("TOO_MANY_RUNS", refused(Code.LIMIT_REACHED, () -> create("us")).reason());
+    }
+
+    @Test
+    void itSaysWhetherItsStorageWorks() throws Exception {
+        assertTrue(runs.isWorking());
+        assertEquals(List.of(), directories(), "the check clears up after itself");
+    }
+
     /** Dropping the cookie must not be a way around the limits. */
     @Test
     void thereAreOnlySoManyNewRunsAMinute() throws Exception {
         runs.close();
-        runs = open(new RunLimits(4, 2, 3, 300, IDLE));
+        runs = open(new RunLimits(4, 2, 3, 300, IDLE, IDLE));
         for (int i = 0; i < 3; i++) {
             runs.dispose("visitor" + i, create("visitor" + i).describe().id());
         }
@@ -358,7 +388,7 @@ class RunsTest {
     @Test
     void resettingBranchingAndReplayingCountAsNewRuns() throws Exception {
         runs.close();
-        runs = open(new RunLimits(4, 3, 4, 300, IDLE));
+        runs = open(new RunLimits(4, 3, 4, 300, IDLE, IDLE));
         String first = create("me").describe().id();
         String branch = runs.branch("me", first, 1, null).id();
         runs.replay("me", first);
@@ -390,7 +420,7 @@ class RunsTest {
     @Test
     void aBranchBringsItsStepsWithIt() throws Exception {
         runs.close();
-        runs = open(new RunLimits(4, 2, 100, 3, IDLE));
+        runs = open(new RunLimits(4, 2, 100, 3, IDLE, IDLE));
         Run run = create("me");
         scan(run, 1);
         scan(run, 2);
@@ -405,7 +435,7 @@ class RunsTest {
     @Test
     void simultaneousResetsLeaveOneRun() throws Exception {
         runs.close();
-        runs = open(new RunLimits(10, 5, 1_000, 300, IDLE));
+        runs = open(new RunLimits(10, 5, 1_000, 300, IDLE, IDLE));
         ExecutorService threads = Executors.newFixedThreadPool(3);
         try {
             for (int round = 0; round < 15; round++) {

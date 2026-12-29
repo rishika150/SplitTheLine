@@ -35,6 +35,8 @@ class RequestGuard extends OncePerRequestFilter {
             throws ServletException, IOException {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         response.setHeader("X-Content-Type-Options", "nosniff");
+        // Nothing here is a page. A browser that is led to an answer has nothing to load for it.
+        response.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
         if (request.getContentLengthLong() > largestRequest) {
             refuse(response, HttpStatus.CONTENT_TOO_LARGE, "REQUEST_TOO_LARGE",
                     "a request body has at most " + largestRequest + " bytes");

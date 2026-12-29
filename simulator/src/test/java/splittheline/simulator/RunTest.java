@@ -55,7 +55,8 @@ class RunTest {
     @BeforeEach
     void open() throws Exception {
         runs = new Runs(directory.resolve("runs"),
-                new RunLimits(20, 20, 1_000, 40, Duration.ofMinutes(20)), clock,
+                new RunLimits(20, 20, 1_000, 40, Duration.ofMinutes(20),
+                        Duration.ofMinutes(2)), clock,
                 (run, scanner, failure, cause) -> failures.add(failure));
     }
 

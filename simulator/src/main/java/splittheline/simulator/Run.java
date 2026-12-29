@@ -65,7 +65,8 @@ public final class Run {
     private final Map<String, Handled> handled = new HashMap<>();
     private final List<Played> played = new ArrayList<>();
     private Status status = Status.ACTIVE;
-    private Instant lastUsed;
+    /** Read without waiting for a command that is being carried out. */
+    private volatile Instant lastUsed;
 
     Run(String id, Mode mode, RunView.Origin origin, RunLimits limits, Clock clock, Diagnostics diagnostics,
             Simulation simulation) {
@@ -366,6 +367,10 @@ public final class Run {
 
     synchronized boolean isIdle() {
         return !clock.instant().isBefore(lastUsed.plus(limits.idle()));
+    }
+
+    Instant lastUsed() {
+        return lastUsed;
     }
 
     /** Waits for a command in progress, then gives everything back. */

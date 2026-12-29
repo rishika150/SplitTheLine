@@ -42,6 +42,11 @@ final class Browser {
         return send(request(path).GET());
     }
 
+    /** Outside of the runs, whose address the other methods begin with. */
+    Answer at(String path) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(base).resolve(path)).GET());
+    }
+
     Answer post(String path, String body) throws Exception {
         return send(request(path).header("Content-Type", "application/json")
                 .POST(body == null ? BodyPublishers.noBody() : BodyPublishers.ofString(body)));

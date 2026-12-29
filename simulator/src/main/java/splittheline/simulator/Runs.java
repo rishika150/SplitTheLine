@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import splittheline.core.scanner.StoreException;
 import splittheline.simulator.Run.Mode;
 import splittheline.simulator.SimulatorException.Code;
 import splittheline.simulator.view.ReplayView;
@@ -163,6 +165,9 @@ public final class Runs implements AutoCloseable {
             return new Result(other, false);
         }
         Slot slot = new Slot(owner, requestId, request, new CompletableFuture<>());
+        if (request.replaced() == null) {
+            makeRoom();
+        }
         String id = reserve(slot, request.replaced());
         if (id == null) {
             // The same request has arrived twice at once, and the other one was a little quicker.
@@ -315,7 +320,7 @@ public final class Runs implements AutoCloseable {
         if (run == null || run.isIdle()) {
             expire(runId);
             throw new SimulatorException(Code.RUN_EXPIRED,
-                    "the run was not used for " + limits.idle().toMinutes() + " minutes");
+                    "the run was not used for too long");
         }
         run.touch();
         return run;
@@ -347,6 +352,27 @@ public final class Runs implements AutoCloseable {
         return removed;
     }
 
+    /** If every place is taken, the run that was not used for longest goes, unless that is not long. */
+    private void makeRoom() {
+        Map<String, Run> all = new HashMap<>();
+        synchronized (this) {
+            if (slots.size() < limits.runs()) {
+                return;
+            }
+            slots.forEach((id, slot) -> {
+                if (slot.run() != null) {
+                    all.put(id, slot.run());
+                }
+            });
+        }
+        Map<String, Instant> used = new HashMap<>();
+        all.forEach((id, run) -> used.put(id, run.lastUsed()));
+        Instant longAgo = clock.instant().minus(limits.idleWhenFull());
+        used.entrySet().stream().min(Map.Entry.comparingByValue())
+                .filter(oldest -> !oldest.getValue().isAfter(longAgo))
+                .ifPresent(oldest -> expire(oldest.getKey()));
+    }
+
     private void expire(String runId) {
         Slot slot;
         synchronized (this) {
@@ -369,6 +395,18 @@ public final class Runs implements AutoCloseable {
                     .map(Slot::run).toList();
         }
         return own.stream().filter(run -> !run.isIdle()).map(Run::describe).toList();
+    }
+
+    /** Whether a new run could keep its records. It says nothing about free places. */
+    public boolean isWorking() {
+        try {
+            workspace.check();
+            return true;
+        } catch (IOException | StoreException | RuntimeException | LinkageError e) {
+            diagnostics.failed("health", null, "STORAGE", e instanceof Exception cause
+                    ? cause : new IllegalStateException(e));
+            return false;
+        }
     }
 
     public synchronized int count() {

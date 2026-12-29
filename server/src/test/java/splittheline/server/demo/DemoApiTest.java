@@ -403,6 +403,7 @@ class DemoApiTest extends DemoServerTest {
         assertEquals(60, settings.creationsPerMinute());
         assertEquals(300, settings.steps());
         assertEquals(Duration.ofMinutes(20), settings.idle());
+        assertEquals(Duration.ofMinutes(2), settings.idleWhenFull());
         assertEquals(4_096, settings.largestRequest().toBytes());
     }
 
@@ -425,5 +426,15 @@ class DemoApiTest extends DemoServerTest {
         for (String inside : List.of("Exception", "splittheline", "java.", ".db", "SQL")) {
             assertFalse(answer.body().contains(inside), answer.body());
         }
+    }
+
+    /** What watches the server learns that it works, and nothing else. No answer is a page. */
+    @Test
+    void healthSaysOnlyThatItWorks() throws Exception {
+        Browser.Answer health = new Browser(port).at("/health");
+        assertEquals(200, health.status());
+        assertEquals("{\"status\":\"UP\"}", health.body());
+        assertEquals("default-src 'none'; frame-ancestors 'none'",
+                health.response().headers().firstValue("Content-Security-Policy").orElseThrow());
     }
 }

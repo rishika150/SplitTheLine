@@ -6,5 +6,6 @@ demo:
   creations-per-minute: 60
   steps: 300
   idle: 20m
+  idle-when-full: 2m
   largest-request: 4KB
   sweep: 30s
