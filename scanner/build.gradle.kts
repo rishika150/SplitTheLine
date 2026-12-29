@@ -18,6 +18,16 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildTypes {
+        // As it would be released, and signed with this computer's own debug key, so that a phone takes it for a
+        // trial. A real release needs a key that nobody can find here.
+        create("trial") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -62,6 +72,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.room.runtime)
+    constraints {
+        implementation(libs.guava) { because("CameraX asks for one with a known vulnerability") }
+    }
     ksp(libs.androidx.room.compiler)
 
     testImplementation(testFixtures(project(":core")))
