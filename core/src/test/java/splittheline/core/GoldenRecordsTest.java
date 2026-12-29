@@ -34,6 +34,7 @@ class GoldenRecordsTest {
     @Test
     void manifest() throws Exception {
         assertArrayEquals(bytes("manifest.digest"), manifest.digest());
+        assertEquals("CF7E BCF0 24B0 01A9 B335", Fingerprint.of(manifest));
         assertEquals(UUID.fromString("00112233-4455-6677-8899-aabbccddeeff"), manifest.eventId());
         assertEquals(251, manifest.ticketCount());
         assertEquals(2, manifest.maxTransfers());
