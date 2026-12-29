@@ -17,8 +17,8 @@ import splittheline.core.scanner.StoreTransaction;
  * Three tempting designs that are wrong. They exist only here, to show that the checks notice them.
  * Each also has to work around the database, which would otherwise refuse to go along.
  */
-final class UnsafeStore implements ScannerStore {
-    enum Design {
+public final class UnsafeStore implements ScannerStore {
+    public enum Design {
         /** Takes a group back if no receipt has arrived. */
         RESTORE_WITHOUT_RECEIPT,
         /** Starts a received group with no used tickets. */
@@ -30,7 +30,7 @@ final class UnsafeStore implements ScannerStore {
     private final ScannerStore store;
     private final Design design;
 
-    UnsafeStore(ScannerStore store, Design design) {
+    public UnsafeStore(ScannerStore store, Design design) {
         this.store = store;
         this.design = design;
     }

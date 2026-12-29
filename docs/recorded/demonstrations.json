@@ -1,0 +1,196 @@
+[
+  {
+    "id": "RESTORE_WITHOUT_RECEIPT",
+    "kind": "UNSAFE_DESIGN",
+    "runs": [
+      {"engine": "UNSAFE", "steps": [
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 2}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "EXPORTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 146, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 5}}},
+        {"do": "ADMIT", "scanner": "A", "ticket": 146, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 4}, "E": {"lane": "ACTIVE", "used": [146], "journal": 5}}}
+      ]},
+      {"engine": "REAL", "steps": [
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 2}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "EXPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 146, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 5}}},
+        {"do": "ADMIT", "scanner": "A", "ticket": 146, "fault": null, "answer": "TRANSFER_PENDING", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 5}}}
+      ]}
+    ]
+  },
+  {
+    "id": "FORGET_USED_TICKETS",
+    "kind": "UNSAFE_DESIGN",
+    "runs": [
+      {"engine": "UNSAFE", "steps": [
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}},
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "EXPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 145, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145], "journal": 5}}}
+      ]},
+      {"engine": "REAL", "steps": [
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}},
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "EXPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 145, "fault": null, "answer": "ALREADY_ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145], "journal": 4}}}
+      ]}
+    ]
+  },
+  {
+    "id": "REAPPLY_GRANTS",
+    "kind": "UNSAFE_DESIGN",
+    "runs": [
+      {"engine": "UNSAFE", "steps": [
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 2}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "EXPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 146, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 5}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [], "journal": 5}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 146, "fault": null, "answer": "STORAGE_FAILURE", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [], "journal": 5}}}
+      ]},
+      {"engine": "REAL", "steps": [
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 2}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "EXPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 146, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 5}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "ALREADY_IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 5}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 146, "fault": null, "answer": "ALREADY_ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 5}}}
+      ]}
+    ]
+  },
+  {
+    "id": "WRITE_FAILS",
+    "kind": "STORAGE",
+    "runs": [
+      {"engine": "REAL", "steps": [
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": "WRITE_FAILS", "answer": "STORAGE_FAILURE", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 2}}},
+        {"do": "RESTART", "scanner": "A", "fault": null, "answer": null, "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 2}}},
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}}
+      ]}
+    ]
+  },
+  {
+    "id": "COMMIT_UNKNOWN",
+    "kind": "STORAGE",
+    "runs": [
+      {"engine": "REAL", "steps": [
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": "ANSWER_LOST_AFTER_COMMIT", "answer": "OUTCOME_UNCERTAIN", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}},
+        {"do": "RESTART", "scanner": "A", "fault": null, "answer": null, "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}},
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": null, "answer": "ALREADY_ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}}
+      ]}
+    ]
+  },
+  {
+    "id": "KILLED_BEFORE_COMMIT",
+    "kind": "PROCESS",
+    "runs": [
+      {"engine": "REAL", "steps": [
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}},
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": "KILLED_BEFORE_COMMIT", "answer": null, "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "EXPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 145, "fault": null, "answer": "ALREADY_ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145], "journal": 4}}}
+      ]}
+    ]
+  },
+  {
+    "id": "KILLED_AFTER_COMMIT",
+    "kind": "PROCESS",
+    "runs": [
+      {"engine": "REAL", "steps": [
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}},
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": "KILLED_AFTER_COMMIT", "answer": null, "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "ALREADY_EXPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 145, "fault": null, "answer": "ALREADY_ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [145], "journal": 4}, "E": {"lane": "ACTIVE", "used": [145], "journal": 4}}}
+      ]}
+    ]
+  },
+  {
+    "id": "DAMAGED_RECORDS",
+    "kind": "STORAGE",
+    "runs": [
+      {"engine": "REAL", "steps": [
+        {"do": "ADMIT", "scanner": "A", "ticket": 145, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [145], "journal": 3}}},
+        {"do": "RESTART", "scanner": "A", "fault": "USED_TICKETS_CLEARED", "answer": "REFUSED_TO_START", "detail": "STATE_MISMATCH",
+         "records": null}
+      ]}
+    ]
+  },
+  {
+    "id": "CONFLICTING_GRANT",
+    "kind": "DISHONEST_SENDER",
+    "runs": [
+      {"engine": "REAL", "steps": [
+        {"do": "REQUEST", "scanner": "E", "from": "A", "fault": null, "answer": "REQUESTED", "detail": null,
+         "records": {"A": {"lane": "ACTIVE", "used": [], "journal": 2}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "EXPORT", "scanner": "A", "to": "E", "fault": null, "answer": "EXPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "REQUESTED", "used": [], "journal": 3}}},
+        {"do": "IMPORT", "scanner": "E", "fault": null, "answer": "IMPORTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [], "journal": 4}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 146, "fault": null, "answer": "ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 5}}},
+        {"do": "IMPORT", "scanner": "E", "fault": "SECOND_CONTRADICTORY_GRANT", "answer": "CONFLICTING_GRANT", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 6}}},
+        {"do": "ADMIT", "scanner": "E", "ticket": 146, "fault": null, "answer": "ALREADY_ADMITTED", "detail": null,
+         "records": {"A": {"lane": "SENT_UNCONFIRMED", "used": [], "journal": 3}, "E": {"lane": "ACTIVE", "used": [146], "journal": 6}}}
+      ]}
+    ]
+  }
+]

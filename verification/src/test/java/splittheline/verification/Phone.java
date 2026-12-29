@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.security.PublicKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import splittheline.core.Bytes;
 import splittheline.core.JournalEntry;
 import splittheline.core.RecordSigner;
@@ -15,6 +16,7 @@ import splittheline.core.scanner.NonceSource;
 import splittheline.core.scanner.Outcome;
 import splittheline.core.scanner.RecoveryException;
 import splittheline.core.scanner.Scanner;
+import splittheline.core.scanner.ScannerStore;
 import splittheline.core.scanner.StoreException;
 import splittheline.sqlite.SqliteScannerStore;
 
@@ -59,6 +61,12 @@ final class Phone implements AutoCloseable {
 
     private void failed(Outcome failure, Exception cause) {
         causes.add(cause);
+    }
+
+    /** From here on the engine works through this, on the same file. */
+    void use(UnaryOperator<ScannerStore> storage) throws RecoveryException {
+        store = new FaultyStore(storage.apply(database));
+        scanner = Scanner.open(store, signer, NonceSource.secure(), this::failed);
     }
 
     /** Forgets everything in memory and continues from the file alone. */

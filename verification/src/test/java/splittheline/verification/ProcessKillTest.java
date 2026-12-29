@@ -188,7 +188,7 @@ class ProcessKillTest {
         return after;
     }
 
-    private static void killAt(StopAt stopAt, Phone phone, Command command) throws Exception {
+    static void killAt(StopAt stopAt, Phone phone, Command command) throws Exception {
         phone.close();
         try (Child child = new Child(phone, stopAt)) {
             child.send(command);
