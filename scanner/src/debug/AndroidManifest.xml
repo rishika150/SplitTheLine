@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Killed by the tests on either side of a commit. Release builds do not contain it. -->
+        <service
+            android:name=".InterruptedCommands"
+            android:exported="false"
+            android:process=":interrupted" />
+    </application>
+</manifest>
