@@ -99,9 +99,15 @@ class Phone:
             self.shell(f"input text {PIN}; input keyevent ENTER; sleep 1.5")
 
     def open(self):
-        # A system that has only just started may refuse at first.
-        wait(f"the app opens on {self.name}", 60, lambda: "Status: ok" in self.shell(
-            f"am start -W -n {APP}/.MainActivity", check=False))
+        # Until somebody has unlocked a phone that has just started, Android says that there is no such app. The
+        # first attempt to unlock it may have come before the lock screen was ready for it.
+        def opens():
+            if "Status: ok" in self.shell(f"am start -W -n {APP}/.MainActivity", check=False):
+                return True
+            self.unlock()
+            return False
+
+        wait(f"the app opens on {self.name}", 60, opens)
 
     def stop(self):
         """Switched off properly, as somebody would."""
@@ -157,6 +163,13 @@ class Phone:
                 left, top, right, bottom = boxes[0]
                 self.shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}")
                 return
+            if text != "Unlock" and any(found == "Locked" for found, _ in nodes):
+                # Nobody has used the app for two minutes. A volunteer would unlock it and go on.
+                print(f"  {self.name}  had locked itself")
+                self.tap("Unlock")
+                time.sleep(2)
+                self.shell(f"input text {PIN}; input keyevent ENTER")
+                wait(f"{self.name} is unlocked", 30, lambda: "Locked" not in self.texts())
         self.picture("unexpected")
         raise SystemExit(f"FAILED: {self.name} has nothing to tap that says {text!r}: {self.texts()}")
 
