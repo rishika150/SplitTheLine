@@ -10,7 +10,7 @@ import { Icon } from './Icon.tsx';
 import { Inspect } from './Inspect.tsx';
 import { NoticeMessage, ProblemMessage } from './Messages.tsx';
 
-/** What is around the scanners: one run, its history and its records. */
+/** What the board and the whole entrance have in common: one run, its history and its records. */
 export function Frame({
   sandbox,
   state,

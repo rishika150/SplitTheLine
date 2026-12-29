@@ -7,7 +7,7 @@ import type { Sandbox } from './sandbox/store.ts';
 export function SandboxPage({ sandbox }: { sandbox: Sandbox }) {
   const state = useSyncExternalStore(sandbox.subscribe, sandbox.getState);
   const help = useRef<HTMLDialogElement>(null);
-  const { now } = state;
+  const { now, run } = state;
   const battery = now?.view.scanners.find(({ name }) => name === 'A')?.simulatedBattery ?? null;
   return (
     <Frame
@@ -21,7 +21,11 @@ export function SandboxPage({ sandbox }: { sandbox: Sandbox }) {
           letting a ticket through twice.
         </>
       }
-      links={[{ page: 'story', name: 'Guided story' }]}
+      links={[
+        { page: 'story', name: 'Guided story' },
+        // Whoever has done something here may want to do more.
+        ...(run === null ? [] : [{ page: 'entrance', name: 'Whole entrance' } as const]),
+      ]}
     >
       <ScanBoard
         state={state}

@@ -93,6 +93,10 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+.loading {
+  padding: 40px 6%;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

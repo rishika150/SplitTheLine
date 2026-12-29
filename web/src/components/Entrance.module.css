@@ -1,0 +1,303 @@
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  padding: 14px 20px 0;
+}
+
+.lanes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 54px;
+  padding: 4px;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.lanes strong {
+  font: 700 14px var(--font-heading);
+}
+
+.lanes span {
+  font-size: 12px;
+}
+
+.lanes button[aria-pressed='true'] {
+  border-color: var(--iris);
+  background: var(--iris-pale);
+  color: var(--ink);
+}
+
+/* Said in words as well. */
+.lanes button[data-state='STOPPED'] {
+  border-style: dashed;
+  border-color: var(--berry);
+}
+
+.lanes button[data-state='STOPPED'] span,
+.lanes button[data-state='PAUSED'] span {
+  color: var(--berry);
+}
+
+.line {
+  padding: 12px 28px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.line strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 14px;
+  padding: 16px 28px 4px;
+}
+
+.hand p {
+  flex: 1 1 230px;
+  min-height: 44px;
+  align-content: center;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.hand select,
+.hand input,
+.fields select {
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: 650 15px var(--font);
+}
+
+/* Safari gives its own select a fixed height, which is too small for a finger. */
+.hand select,
+.fields select {
+  appearance: none;
+  padding-right: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position:
+    right 18px center,
+    right 13px center;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  text-overflow: ellipsis;
+}
+
+.hand select {
+  width: 290px;
+  max-width: 100%;
+}
+
+.hand input {
+  width: 104px;
+}
+
+.hand input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hand input[aria-invalid='true'] {
+  border-color: var(--berry);
+}
+
+.scanners {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 28px 22px;
+}
+
+.scanners[data-past='true'] {
+  background: repeating-linear-gradient(135deg, #ffffff06 0 1px, transparent 1px 9px);
+}
+
+/* Six of them have to fit, so everything on them is smaller than on the board. */
+.scanners > section {
+  gap: 3px;
+  padding: 13px 16px;
+}
+
+.scanners > section p[class*='letter'] {
+  margin: 0 0 4px;
+  font-size: 38px;
+}
+
+.scanners > section p[class*='status'] {
+  padding-top: 8px;
+  font-size: 17px;
+}
+
+.scanners > section p[class*='note'] {
+  min-height: 0;
+}
+
+.scanners > section p[class*='answer'] {
+  top: 47px;
+  right: 16px;
+}
+
+.also {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.more {
+  border-top: 1px solid var(--line);
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 16px 28px 0;
+}
+
+.tabs button[aria-pressed='true'] {
+  border-color: var(--iris);
+  background: var(--iris-pale);
+  color: var(--ink);
+}
+
+.panel {
+  display: grid;
+  gap: 14px;
+  padding: 16px 28px 22px;
+}
+
+.panel p {
+  max-width: 76ch;
+  font-size: 14px;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.fields select {
+  min-width: 84px;
+}
+
+.fields button {
+  min-height: 46px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.list li > span {
+  flex: 1 1 260px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 16px 28px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.summary dt {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.summary dd {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+@media (max-width: 720px) {
+  .lanes {
+    grid-template-columns: repeat(4, 1fr);
+    padding: 12px 12px 0;
+  }
+
+  .line,
+  .hand,
+  .tabs,
+  .panel,
+  .summary {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .hand select {
+    width: 100%;
+  }
+
+  .hand .field:first-child {
+    flex: 1 1 200px;
+  }
+
+  .scanners {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 14px 12px;
+  }
+
+  .scanners > section {
+    padding: 10px 12px;
+  }
+
+  .scanners > section p[class*='answer'] {
+    top: 40px;
+    right: 10px;
+  }
+
+  .summary {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .tabs button {
+    flex: 1;
+    padding: 6px;
+  }
+}

@@ -1,6 +1,13 @@
 import type { RefObject } from 'react';
+import { type PageName, linkTo } from '../routes.ts';
 import { TICKET } from '../sandbox/handover.ts';
 import { Dialog } from './Dialog.tsx';
+import styles from './Dialog.module.css';
+
+const MORE: readonly (readonly [PageName, string])[] = [
+  ['story', 'Guided story'],
+  ['entrance', 'Whole entrance'],
+];
 
 export function Help({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
   return (
@@ -23,8 +30,21 @@ export function Help({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }
         tickets, the failures and the battery levels are simulated. No phone was measured.
       </p>
       <p>
-        The guided story tells one such handover step by step. It is a separate run, and what you do here
-        does not change it.
+        The guided story is a separate run. The whole entrance shows all six scanners in the run that you
+        have here.
+      </p>
+      <p className={styles.links}>
+        {MORE.map(([page, name]) => (
+          <a
+            key={page}
+            href={linkTo(page)}
+            onClick={() => {
+              dialog.current?.close();
+            }}
+          >
+            {name}
+          </a>
+        ))}
       </p>
     </Dialog>
   );
