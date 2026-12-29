@@ -35,6 +35,8 @@ record TraceEvent(
         GRANT_COMMITTED,
         GRANT_SHOWN_AGAIN,
         TRANSFER_REFUSED,
+        /** Somebody shows a record that is not genuine. The next event is the scanner's answer. */
+        FORGERY_SHOWN,
         MESSAGE_PRESENTED,
         MESSAGE_READ,
         MESSAGE_DROPPED,

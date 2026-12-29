@@ -25,7 +25,10 @@ class AvailabilityTest {
 
     @TempDir Path directory;
 
-    /** One failure at each of the six points of a handover from A to E. */
+    /**
+     * One failure at each of the six points of a handover from A to E, and again of the one after that,
+     * from E to F. The second one is no different, except that nobody is left to take a lost spare's place.
+     */
     @ParameterizedTest(name = "{1} {2} at point {0}")
     @CsvSource({
         "0, RESTART, A, AVAILABLE,", "0, RESTART, E, AVAILABLE,",
@@ -50,9 +53,20 @@ class AvailabilityTest {
     void oneFailureDuringAHandover(
             int point, String failure, String scanner, String state, String cause)
             throws Exception {
+        for (List<String> pair : List.of(List.of("A", "E"), List.of("E", "F"))) {
+            fails(pair.get(0), pair.get(1), point, failure,
+                    scanner.equals("A") ? pair.get(0) : pair.get(1), state, cause);
+        }
+    }
+
+    private void fails(String from, String to, int point, String failure, String scanner,
+            String state, String cause) throws Exception {
         try (World world = new World(directory)) {
             world.scan("A", 145);
-            handOverUpTo(world, point);
+            if (from.equals("E")) {
+                world.handOver(BLUE_02, "A", "E");
+            }
+            handOverUpTo(world, point, from, to);
             world.perform(switch (failure) {
                 case "RESTART" -> new Action.Restart(scanner);
                 case "POWER_OFF" -> new Action.PowerOff(scanner);
@@ -206,13 +220,13 @@ class AvailabilityTest {
         }
     }
 
-    private static void handOverUpTo(World world, int point) {
-        String request = point >= 1 ? world.request("E", BLUE_02, "A") : null;
+    private static void handOverUpTo(World world, int point, String from, String to) {
+        String request = point >= 1 ? world.request(to, BLUE_02, from) : null;
         if (point >= 2) {
             world.deliver(request);
         }
         if (point >= 3) {
-            world.perform(new Action.CommitTransfer("A", request));
+            world.perform(new Action.CommitTransfer(from, request));
         }
         if (point >= 4) {
             world.deliver(world.newest(Message.Type.GRANT));

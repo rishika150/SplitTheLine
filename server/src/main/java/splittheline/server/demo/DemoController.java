@@ -23,6 +23,7 @@ import splittheline.simulator.SimulatorException.Code;
 import splittheline.simulator.view.ActionView;
 import splittheline.simulator.view.ActionsView;
 import splittheline.simulator.view.CommandView;
+import splittheline.simulator.view.RecordsView;
 import splittheline.simulator.view.ReplayView;
 import splittheline.simulator.view.RunView;
 import splittheline.simulator.view.StepView;
@@ -163,6 +164,19 @@ class DemoController {
         }
         return perspective.equals(SERVER)
                 ? found.serverTrace(step, since) : found.scannerTrace(perspective, step, since);
+    }
+
+    /** The signed records that a perspective has, in readable fields. */
+    @GetMapping("/{run}/records")
+    RecordsView records(@PathVariable String run,
+            @RequestParam(defaultValue = OBSERVER) String perspective,
+            @RequestParam(required = false) Integer step, HttpServletRequest request) {
+        Run found = find(run, request);
+        return switch (perspective) {
+            case OBSERVER -> found.observerRecords(step);
+            case SERVER -> found.serverRecords(step);
+            default -> found.scannerRecords(perspective, step);
+        };
     }
 
     @PostMapping("/{run}/replay")

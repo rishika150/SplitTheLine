@@ -152,10 +152,21 @@ final class Projection {
     }
 
     private static List<ObserverView.Rejection> rejections(List<TraceEvent> events) {
-        return events.stream().filter(event -> event.kind() == Kind.SCAN_REJECTED)
-                .map(event -> new ObserverView.Rejection(event.sequence(), event.step(),
-                        event.scanner(), event.ticket(), event.group(), event.outcome()))
-                .toList();
+        List<ObserverView.Rejection> rejections = new ArrayList<>();
+        Set<Long> used = new HashSet<>();
+        String forgery = null;
+        for (TraceEvent event : events) {
+            if (event.kind() == Kind.SCAN_ADMITTED) {
+                used.add(event.ticket());
+            } else if (event.kind() == Kind.SCAN_REJECTED) {
+                rejections.add(new ObserverView.Rejection(event.sequence(), event.step(),
+                        event.scanner(), event.ticket(), event.group(), event.outcome(),
+                        event.reason(), forgery,
+                        forgery == null ? used.contains(event.ticket()) : null));
+            }
+            forgery = event.kind() == Kind.FORGERY_SHOWN ? event.reason() : null;
+        }
+        return rejections;
     }
 
     private ObserverView.Monitor monitor() {
@@ -423,7 +434,7 @@ final class Projection {
         return simulation.manifest().group(group).label();
     }
 
-    private static GrantChain chainIn(JournalEntry entry) {
+    static GrantChain chainIn(JournalEntry entry) {
         try {
             return GrantChain.decode(entry.body().toByteArray());
         } catch (ProtocolException e) {

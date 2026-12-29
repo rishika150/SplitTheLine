@@ -2,6 +2,10 @@ actions: object
 actions.accepted: boolean
 actions.choices: object
 actions.choices.firstTicket: integer
+actions.choices.forgeries: array
+actions.choices.forgeries[]: object
+actions.choices.forgeries[].kind: string
+actions.choices.forgeries[].name: string
 actions.choices.groups: array
 actions.choices.groups[]: string
 actions.choices.lastTicket: integer
@@ -12,6 +16,7 @@ actions.options: array
 actions.options[]: object
 actions.options[].action: object
 actions.options[].action.actions: integer | null
+actions.options[].action.forgery: null
 actions.options[].action.from: null
 actions.options[].action.group: null
 actions.options[].action.message: null | string
@@ -162,11 +167,14 @@ observer.perspective: string
 observer.rejected: array
 observer.rejected[]: object
 observer.rejected[].event: integer
+observer.rejected[].forgery: null | string
 observer.rejected[].group: string
 observer.rejected[].outcome: string
+observer.rejected[].reason: null | string
 observer.rejected[].scanner: string
 observer.rejected[].step: integer
 observer.rejected[].ticket: integer
+observer.rejected[].usedBefore: boolean | null
 observer.scanners: array
 observer.scanners[]: object
 observer.scanners[].connected: boolean
@@ -251,6 +259,25 @@ observer.totals.duplicateAdmissions: integer
 observer.totals.failed: integer
 observer.totals.rejected: integer
 observer.totals.transfers: integer
+records: object
+records.perspective: string
+records.records: array
+records.records[]: object
+records.records[].entry: integer | null
+records.records[].forgery: null | string
+records.records[].message: null | string
+records.records[].parts: array
+records.records[].parts[]: object
+records.records[].parts[].digest: string
+records.records[].parts[].fields: array
+records.records[].parts[].fields[]: object
+records.records[].parts[].fields[].name: string
+records.records[].parts[].fields[].value: string
+records.records[].parts[].signer: string
+records.records[].problem: null | string
+records.records[].size: integer
+records.records[].type: string
+records.records[].valid: boolean
 replay: object
 replay.differences: array
 replay.equivalent: boolean
@@ -413,6 +440,7 @@ steps.steps: array
 steps.steps[]: object
 steps.steps[].action: object
 steps.steps[].action.actions: integer | null
+steps.steps[].action.forgery: null | string
 steps.steps[].action.from: null | string
 steps.steps[].action.group: null | string
 steps.steps[].action.message: null | string

@@ -304,6 +304,34 @@ class DemoApiTest extends DemoServerTest {
                 "it took the group over and made a receipt");
     }
 
+    /** A client names one of the prepared records. There is no way to bring one along. */
+    @Test
+    void onlyPreparedForgeriesCanBeShown() throws Exception {
+        String run = browser.create("SANDBOX");
+        String show = "{\"type\":\"SHOW_FORGED\",\"scanner\":\"A\",\"forgery\":\"TICKET_HOMEMADE\","
+                + "\"ticket\":145}";
+        Answer refused = browser.command(run, show);
+        assertEquals(200, refused.status(), refused.body());
+        assertEquals("INVALID_TICKET",
+                refused.json().path("events").path(1).path("outcome").asString());
+        assertEquals("BAD_SIGNATURE",
+                refused.json().path("events").path(1).path("reason").asString());
+        assertEquals("ADMITTED", browser.command(run, scan("A", 145)).json()
+                .path("events").path(0).path("outcome").asString(), "the genuine one still works");
+
+        for (String wrong : List.of(show.replace("TICKET_HOMEMADE", "MY_OWN"),
+                show.replace("145", "1001"), show.replace("145", "\"AQEB\""),
+                show.replace("}", ",\"group\":\"Blue 02\"}"),
+                show.replace("}", ",\"message\":\"AQEB\"}"),
+                show.replace("TICKET_HOMEMADE", "GRANT_OTHER_EVENT"))) {
+            expect(400, "INVALID_REQUEST", browser.command(run, wrong));
+        }
+        expect(409, "ACTION_NOT_POSSIBLE", browser.command(run, "{\"type\":\"SHOW_FORGED\","
+                + "\"scanner\":\"E\",\"forgery\":\"GRANT_CHANGED_TICKETS\",\"group\":\"Blue 02\"}"));
+        expect(403, "RUN_ACCESS_DENIED", withRunOfItsOwn().get(run + "/records"));
+        expect(400, "INVALID_REQUEST", browser.get(run + "/records?perspective=Z"));
+    }
+
     @Test
     void aSessionHasOnlySoManyRuns() throws Exception {
         for (int i = 0; i < 3; i++) {

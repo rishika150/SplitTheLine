@@ -365,28 +365,40 @@
       "scanner" : "E",
       "ticket" : 145,
       "group" : "Blue 02",
-      "outcome" : "WRONG_GROUP"
+      "outcome" : "WRONG_GROUP",
+      "reason" : null,
+      "forgery" : null,
+      "usedBefore" : true
     }, {
       "event" : 28,
       "step" : 11,
       "scanner" : "E",
       "ticket" : 145,
       "group" : "Blue 02",
-      "outcome" : "ALREADY_ADMITTED"
+      "outcome" : "ALREADY_ADMITTED",
+      "reason" : null,
+      "forgery" : null,
+      "usedBefore" : true
     }, {
       "event" : 29,
       "step" : 12,
       "scanner" : "A",
       "ticket" : 146,
       "group" : "Blue 02",
-      "outcome" : "TRANSFER_PENDING"
+      "outcome" : "TRANSFER_PENDING",
+      "reason" : null,
+      "forgery" : null,
+      "usedBefore" : false
     }, {
       "event" : 35,
       "step" : 16,
       "scanner" : "E",
       "ticket" : 146,
       "group" : "Blue 02",
-      "outcome" : "ALREADY_ADMITTED"
+      "outcome" : "ALREADY_ADMITTED",
+      "reason" : null,
+      "forgery" : null,
+      "usedBefore" : true
     } ],
     "server" : {
       "perspective" : "SERVER",

@@ -15,7 +15,10 @@ public enum Obstacle {
     RECIPIENT_CANNOT_READ("the scanner that should read it is not running"),
     SAME_SCANNER("a scanner cannot read its own screen"),
     REQUEST_NOT_READ("the scanner has not read this request since it was started"),
-    NOT_A_REQUEST("only a request can be answered with a transfer");
+    NOT_A_REQUEST("only a request can be answered with a transfer"),
+    NO_GRANT_YET("there is no genuine grant of this group that could be changed"),
+    GRANT_ACCEPTED_ALREADY("this scanner has accepted a genuine grant of this group, and another one"
+            + " would be a conflict");
 
     private final String explanation;
 

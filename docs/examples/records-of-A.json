@@ -1,0 +1,46 @@
+{
+  "request" : "GET /v1/demo/runs/RUN/records?perspective=A",
+  "body" : null,
+  "status" : 200,
+  "response" : {
+    "perspective" : "A",
+    "records" : [ {
+      "type" : "GRANT",
+      "message" : null,
+      "entry" : 4,
+      "forgery" : null,
+      "size" : 180,
+      "parts" : [ {
+        "digest" : "DIGEST",
+        "signer" : "A",
+        "fields" : [ {
+          "name" : "thisEvent",
+          "value" : "DIGEST"
+        }, {
+          "name" : "group",
+          "value" : "Blue 02"
+        }, {
+          "name" : "transfer",
+          "value" : "1"
+        }, {
+          "name" : "from",
+          "value" : "A"
+        }, {
+          "name" : "to",
+          "value" : "E"
+        }, {
+          "name" : "nonce",
+          "value" : "NONCE"
+        }, {
+          "name" : "parent",
+          "value" : "DIGEST"
+        }, {
+          "name" : "usedTickets",
+          "value" : "145"
+        } ]
+      } ],
+      "valid" : true,
+      "problem" : null
+    } ]
+  }
+}

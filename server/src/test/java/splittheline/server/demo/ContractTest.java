@@ -40,7 +40,10 @@ class ContractTest extends DemoServerTest {
             "{\"type\":\"DELAY\",\"message\":\"m2\",\"actions\":2}",
             scan("B", 251), on("POWER_OFF", "B"), on("LOSE", "C"),
             "{\"type\":\"DELIVER\",\"message\":\"m2\",\"to\":\"F\"}", on("CLOSE", "D"),
-            on("UPLOAD", "D")
+            on("UPLOAD", "D"),
+            "{\"type\":\"SHOW_FORGED\",\"scanner\":\"A\",\"forgery\":\"TICKET_HOMEMADE\",\"ticket\":146}",
+            "{\"type\":\"SHOW_FORGED\",\"scanner\":\"E\",\"forgery\":\"GRANT_CHANGED_TICKETS\","
+                    + "\"group\":\"Blue 02\"}"
         }) {
             collect("command", browser.command(sandbox, action).json());
             look(sandbox);
@@ -72,6 +75,10 @@ class ContractTest extends DemoServerTest {
         collect("trace", browser.get(run + "/trace").json());
         collect("localTrace", browser.get(run + "/trace?perspective=A").json());
         collect("localTrace", browser.get(run + "/trace?perspective=server").json());
+        for (String perspective : new String[] {"observer", "A", "E", "server"}) {
+            collect("records",
+                    browser.get(run + "/records?perspective=" + perspective).json());
+        }
         collect("steps", browser.get(run + "/steps").json());
         collect("actions", browser.get(run + "/actions").json());
     }

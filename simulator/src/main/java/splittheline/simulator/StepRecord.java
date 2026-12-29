@@ -10,16 +10,18 @@ import splittheline.core.scanner.LocalSnapshot;
  *
  * @param action null for the state before the first action
  * @param lastEvent sequence of the last trace event so far
+ * @param forged records that were shown and are not genuine
  * @param paths for each group that has moved, its holders in order
  */
 record StepRecord(
         int step, Action action, int lastEvent, Map<Integer, Observed> scanners,
-        List<Message> messages, Map<String, List<String>> paths, EvidenceInbox inbox,
+        List<Message> messages, List<Forgery.Shown> forged, Map<String, List<String>> paths, EvidenceInbox inbox,
         CorrectnessMonitor.Report report) {
 
     StepRecord {
         scanners = Map.copyOf(scanners);
         messages = List.copyOf(messages);
+        forged = List.copyOf(forged);
         paths = Map.copyOf(paths);
     }
 

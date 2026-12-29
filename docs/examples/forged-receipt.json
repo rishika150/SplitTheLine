@@ -1,0 +1,63 @@
+{
+  "request" : "POST /v1/demo/runs/RUN/commands",
+  "body" : {
+    "commandId" : "example-2",
+    "expectedStep" : 9,
+    "action" : {
+      "type" : "SHOW_FORGED",
+      "scanner" : "A",
+      "forgery" : "RECEIPT_SIGNED_BY_ANOTHER",
+      "group" : "Blue 02"
+    }
+  },
+  "status" : 200,
+  "response" : {
+    "commandId" : "example-2",
+    "fromStep" : 9,
+    "run" : {
+      "id" : "RUN",
+      "mode" : "SANDBOX",
+      "status" : "ACTIVE",
+      "step" : 10,
+      "stepLimit" : 300,
+      "milestone" : null,
+      "milestones" : null,
+      "origin" : {
+        "run" : "STORY",
+        "step" : 8
+      },
+      "expiresAt" : "2026-01-01T12:20:00Z"
+    },
+    "events" : [ {
+      "sequence" : 23,
+      "step" : 10,
+      "kind" : "FORGERY_SHOWN",
+      "scanner" : "A",
+      "group" : "Blue 02",
+      "ticket" : null,
+      "message" : null,
+      "other" : null,
+      "outcome" : null,
+      "reason" : "RECEIPT_SIGNED_BY_ANOTHER",
+      "causedBy" : null,
+      "before" : null,
+      "after" : null,
+      "journalSequence" : null
+    }, {
+      "sequence" : 24,
+      "step" : 10,
+      "kind" : "RECEIPT_REFUSED",
+      "scanner" : "A",
+      "group" : "Blue 02",
+      "ticket" : null,
+      "message" : null,
+      "other" : null,
+      "outcome" : "INVALID_MESSAGE",
+      "reason" : "BAD_SIGNATURE",
+      "causedBy" : 23,
+      "before" : "SENT_UNCONFIRMED",
+      "after" : "SENT_UNCONFIRMED",
+      "journalSequence" : null
+    } ]
+  }
+}

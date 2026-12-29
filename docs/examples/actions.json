@@ -10,7 +10,59 @@
       "lastTicket" : 1000,
       "groups" : [ "Blue 01", "Blue 02", "Blue 03", "Blue 04", "Blue 05", "Blue 06", "Blue 07", "Blue 08" ],
       "scanners" : [ "A", "B", "C", "D", "E", "F" ],
-      "longestDelay" : 20
+      "longestDelay" : 20,
+      "forgeries" : [ {
+        "name" : "TICKET_CHANGED_NUMBER",
+        "kind" : "TICKET"
+      }, {
+        "name" : "TICKET_HOMEMADE",
+        "kind" : "TICKET"
+      }, {
+        "name" : "TICKET_OTHER_EVENT",
+        "kind" : "TICKET"
+      }, {
+        "name" : "TICKET_CUT_SHORT",
+        "kind" : "TICKET"
+      }, {
+        "name" : "REQUEST_SIGNED_BY_ANOTHER",
+        "kind" : "REQUEST"
+      }, {
+        "name" : "REQUEST_UNKNOWN_DEVICE",
+        "kind" : "REQUEST"
+      }, {
+        "name" : "REQUEST_NOT_A_SPARE",
+        "kind" : "REQUEST"
+      }, {
+        "name" : "REQUEST_OTHER_EVENT",
+        "kind" : "REQUEST"
+      }, {
+        "name" : "GRANT_CHANGED_TICKETS",
+        "kind" : "GRANT"
+      }, {
+        "name" : "GRANT_SIGNED_BY_ANOTHER",
+        "kind" : "GRANT"
+      }, {
+        "name" : "GRANT_NOT_ASKED_FOR",
+        "kind" : "GRANT"
+      }, {
+        "name" : "GRANT_WITHOUT_HISTORY",
+        "kind" : "GRANT"
+      }, {
+        "name" : "GRANT_OTHER_EVENT",
+        "kind" : "GRANT"
+      }, {
+        "name" : "GRANT_IS_A_TICKET",
+        "kind" : "GRANT"
+      }, {
+        "name" : "RECEIPT_SIGNED_BY_ANOTHER",
+        "kind" : "RECEIPT"
+      }, {
+        "name" : "RECEIPT_UNKNOWN_GRANT",
+        "kind" : "RECEIPT"
+      }, {
+        "name" : "RECEIPT_OTHER_EVENT",
+        "kind" : "RECEIPT"
+      } ]
     },
     "options" : [ {
       "action" : {
@@ -21,7 +73,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -34,7 +87,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -47,7 +101,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "ALREADY_CONNECTED"
@@ -60,7 +115,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -73,7 +129,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -86,7 +143,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "SCANNER_RUNNING"
@@ -99,7 +157,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -112,7 +171,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -125,7 +185,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -138,7 +199,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -151,7 +213,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -164,7 +227,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "ALREADY_CONNECTED"
@@ -177,7 +241,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -190,7 +255,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -203,7 +269,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "SCANNER_RUNNING"
@@ -216,7 +283,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -229,7 +297,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -242,7 +311,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -255,7 +325,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -268,7 +339,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -281,7 +353,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "ALREADY_CONNECTED"
@@ -294,7 +367,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -307,7 +381,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -320,7 +395,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "SCANNER_RUNNING"
@@ -333,7 +409,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -346,7 +423,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -359,7 +437,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -372,7 +451,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -385,7 +465,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -398,7 +479,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "ALREADY_CONNECTED"
@@ -411,7 +493,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -424,7 +507,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -437,7 +521,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "SCANNER_RUNNING"
@@ -450,7 +535,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -463,7 +549,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -476,7 +563,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -489,7 +577,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -502,7 +591,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -515,7 +605,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -528,7 +619,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "ALREADY_CONNECTED"
@@ -541,7 +633,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -554,7 +647,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -567,7 +661,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "SCANNER_RUNNING"
@@ -580,7 +675,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -593,7 +689,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -606,7 +703,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -619,7 +717,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -632,7 +731,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -645,7 +745,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -658,7 +759,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "ALREADY_CONNECTED"
@@ -671,7 +773,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -684,7 +787,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -697,7 +801,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : false,
       "obstacle" : "SCANNER_RUNNING"
@@ -710,7 +815,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -723,7 +829,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null
@@ -736,7 +843,8 @@
         "from" : null,
         "message" : null,
         "to" : null,
-        "actions" : null
+        "actions" : null,
+        "forgery" : null
       },
       "possible" : true,
       "obstacle" : null

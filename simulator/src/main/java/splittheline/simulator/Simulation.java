@@ -68,6 +68,8 @@ final class Simulation implements AutoCloseable {
     private final Trace trace = new Trace();
     private final List<StepRecord> history = new ArrayList<>();
     private final Transport transport = new Transport();
+    private final Forger forger = new Forger(event);
+    private final List<Forgery.Shown> forged = new ArrayList<>();
     private final Map<Integer, Observed> observed = new TreeMap<>();
     private final Map<Integer, List<JournalEntry>> journals = new HashMap<>();
     private final Map<Integer, Integer> startedAfter = new HashMap<>();
@@ -146,6 +148,7 @@ final class Simulation implements AutoCloseable {
             case Action.CommitTransfer commit ->
                     commitTransfer(scanner(commit.scanner()), message(commit.message()));
             case Action.Deliver deliver -> deliver(message(deliver.message()), reader(deliver));
+            case Action.ShowForged show -> showForged(scanner(show.scanner()), show);
             case Action.Drop drop -> drop(message(drop.message()));
             case Action.Delay delay -> delay(message(delay.message()), delay.actions());
             case Action.Disconnect cut -> connect(scanner(cut.scanner()), false);
@@ -189,6 +192,20 @@ final class Simulation implements AutoCloseable {
                 yield when(reader.id() == message.from(), Obstacle.SAME_SCANNER)
                         .or(() -> cannotShow(message))
                         .or(() -> when(!reader.isRunning(), Obstacle.RECIPIENT_CANNOT_READ));
+            }
+            case Action.ShowForged show -> {
+                if (show.ticket() != null && !manifest.hasTicket(show.ticket())) {
+                    throw invalid("tickets are numbered from 1 to " + manifest.ticketCount());
+                }
+                VirtualScanner scanner = scanner(show.scanner());
+                TicketGroup group = show.group() == null ? null : group(show.group());
+                yield notRunning(scanner)
+                        .or(() -> when(show.forgery().needsGrant() && lastGrant(group) == null,
+                                Obstacle.NO_GRANT_YET))
+                        // It would be kept as evidence of a dishonest device. That is another story.
+                        .or(() -> when(show.forgery() == Forgery.GRANT_NOT_ASKED_FOR
+                                        && hasImported(scanner, group),
+                                Obstacle.GRANT_ACCEPTED_ALREADY));
             }
             case Action.Drop drop -> cannotShow(message(drop.message()));
             case Action.Delay delay -> {
@@ -239,6 +256,56 @@ final class Simulation implements AutoCloseable {
         describe(kind, scanner, group, answer).ticket(ticket).seenBy(scanner.name());
         observe(group.label(),
                 admitted ? new Entry(scanner.name(), group.label(), ticket) : null, null);
+    }
+
+    /** The engine gets the record like any other one. Nothing tells it that this one is not genuine. */
+    private void showForged(VirtualScanner scanner, Action.ShowForged show) throws StoreException {
+        Forgery forgery = show.forgery();
+        boolean isTicket = forgery.kind() == Forgery.Kind.TICKET;
+        TicketGroup group =
+                isTicket ? manifest.groupOfTicket(show.ticket()) : group(show.group());
+        Message genuine = lastGrant(group);
+        Bytes bytes = isTicket ? forger.ticket(forgery, show.ticket()) : forger.code(forgery,
+                group.index(), scanner.id(), genuine == null ? null : genuine.bytes());
+        Trace.Entry shown = trace.add(step, Kind.FORGERY_SHOWN).scanner(scanner.name())
+                .group(group.label()).reason(forgery.name());
+        if (isTicket) {
+            shown.ticket(show.ticket());
+        }
+        int cause = shown.seenByObserverOnly();
+        Answer answer = ask(scanner, group, switch (forgery.kind()) {
+            case TICKET -> new Command.Admit(bytes);
+            case REQUEST -> new Command.Export(bytes);
+            case GRANT -> new Command.Import(bytes);
+            case RECEIPT -> new Command.Acknowledge(bytes);
+        });
+        boolean done = answer.outcome().kind() == Outcome.Kind.DONE;
+        Kind kind = switch (forgery.kind()) {
+            case TICKET -> done ? Kind.SCAN_ADMITTED : Kind.SCAN_REJECTED;
+            case REQUEST -> done ? Kind.GRANT_COMMITTED : Kind.TRANSFER_REFUSED;
+            case GRANT -> done ? Kind.GRANT_IMPORTED : Kind.GRANT_REFUSED;
+            case RECEIPT -> done ? Kind.RECEIPT_RECEIVED : Kind.RECEIPT_REFUSED;
+        };
+        Trace.Entry entry = describe(kind, scanner, group, answer).causedBy(cause);
+        if (isTicket) {
+            entry.ticket(show.ticket());
+        }
+        entry.seenBy(scanner.name());
+        forged.add(new Forgery.Shown(forgery, scanner.id(), bytes, step, cause));
+        // The monitor would notice if it had changed anything at this scanner.
+        observe(group.label(), isTicket && done
+                ? new Entry(scanner.name(), group.label(), show.ticket()) : null, scanner.name());
+    }
+
+    private Message lastGrant(TicketGroup group) {
+        return transport.all().stream().filter(message -> message.type() == Message.Type.GRANT
+                && message.group() == group.index()).reduce((first, last) -> last).orElse(null);
+    }
+
+    private boolean hasImported(VirtualScanner scanner, TicketGroup group) {
+        return journals.get(scanner.id()).stream()
+                .filter(entry -> entry.kind() == JournalEntry.Kind.IMPORTED)
+                .anyMatch(entry -> Projection.chainIn(entry).last().group() == group.index());
     }
 
     private void requestTransfer(VirtualScanner scanner, TicketGroup group, VirtualScanner from)
@@ -584,7 +651,7 @@ final class Simulation implements AutoCloseable {
 
     private void record(Action action) {
         history.add(new StepRecord(step, action, trace.size(), observed,
-                transport.all(), paths, inbox, report));
+                transport.all(), forged, paths, inbox, report));
     }
 
     int step() {

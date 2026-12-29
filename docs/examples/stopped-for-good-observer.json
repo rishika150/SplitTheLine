@@ -333,7 +333,10 @@
       "scanner" : "E",
       "ticket" : 145,
       "group" : "Blue 02",
-      "outcome" : "WRONG_GROUP"
+      "outcome" : "WRONG_GROUP",
+      "reason" : null,
+      "forgery" : null,
+      "usedBefore" : true
     } ],
     "server" : {
       "perspective" : "SERVER",

@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import splittheline.core.Device;
 import splittheline.core.TicketGroup;
 import splittheline.simulator.GuidedScenario.Milestone;
@@ -17,6 +18,7 @@ import splittheline.simulator.view.ActionsView;
 import splittheline.simulator.view.CommandView;
 import splittheline.simulator.view.LocalTraceView;
 import splittheline.simulator.view.ObserverView;
+import splittheline.simulator.view.RecordsView;
 import splittheline.simulator.view.RunView;
 import splittheline.simulator.view.ScannerView;
 import splittheline.simulator.view.ServerView;
@@ -202,6 +204,19 @@ public final class Run {
         return new Projection(simulation, at(step)).serverTrace(since);
     }
 
+    /** The signed records that a perspective has, read and checked again by the protocol's own code. */
+    public synchronized RecordsView observerRecords(Integer step) {
+        return new RecordReader(simulation, at(step)).observer();
+    }
+
+    public synchronized RecordsView scannerRecords(String name, Integer step) {
+        return new RecordReader(simulation, at(step)).scanner(scannerId(name));
+    }
+
+    public synchronized RecordsView serverRecords(Integer step) {
+        return new RecordReader(simulation, at(step)).server();
+    }
+
     private ObserverView.Guide guide(StepRecord record) {
         if (mode != Mode.GUIDED) {
             return null;
@@ -309,7 +324,9 @@ public final class Run {
         return new ActionsView(simulation.latest().step(), accepted,
                 new ActionsView.Choices(1, simulation.manifest().ticketCount(),
                         simulation.manifest().groups().stream().map(TicketGroup::label).toList(),
-                        scanners, Simulation.LONGEST_DELAY), options);
+                        scanners, Simulation.LONGEST_DELAY, Stream.of(Forgery.values())
+                                .map(one -> new ActionsView.Forged(one.name(), one.kind().name()))
+                                .toList()), options);
     }
 
     /** An option whose ticket or group is still to be chosen. */

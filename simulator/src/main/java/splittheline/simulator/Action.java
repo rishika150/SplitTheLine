@@ -17,6 +17,13 @@ public sealed interface Action {
     /** The scanner gives a group up, in answer to a request that it has read. */
     record CommitTransfer(String scanner, String message) implements Action {}
 
+    /**
+     * Shows a scanner a record that is not genuine. The group is what a code is about, and null for a
+     * ticket. The ticket is the number on it, and null for a code.
+     */
+    record ShowForged(String scanner, Forgery forgery, String group, Long ticket)
+            implements Action {}
+
     /** One scanner's code is shown to another one's camera. Null means the intended recipient. */
     record Deliver(String message, String to) implements Action {}
 

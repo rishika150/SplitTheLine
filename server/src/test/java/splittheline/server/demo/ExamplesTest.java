@@ -1,6 +1,7 @@
 package splittheline.server.demo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static splittheline.server.demo.Browser.on;
 import static splittheline.server.demo.Browser.scan;
 
@@ -12,8 +13,10 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import splittheline.server.demo.Browser.Answer;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Asks the running server for every example in {@code docs/examples} and compares. Only the run's ID,
@@ -73,12 +76,46 @@ class ExamplesTest extends DemoServerTest {
         example("lose-the-recipient", "POST", "/commands", lose,
                 browser.post(copy + "/commands", lose), copy);
         show("stopped-for-good-observer", copy, "/views/observer");
+        String forged = command(2, 9, "{\"type\":\"SHOW_FORGED\",\"scanner\":\"A\","
+                + "\"forgery\":\"RECEIPT_SIGNED_BY_ANOTHER\",\"group\":\"Blue 02\"}");
+        example("forged-receipt", "POST", "/commands", forged,
+                browser.post(copy + "/commands", forged), copy);
+        show("records-of-observer", copy, "/records");
+        show("records-of-A", copy, "/records?perspective=A");
 
         assertEquals(List.of(), different, "compare build/examples with docs/examples");
         try (var documented = Files.list(DOCUMENTED); var actual = Files.list(ACTUAL)) {
             assertEquals(actual.map(Path::getFileName).sorted().toList(),
                     documented.map(Path::getFileName).sorted().toList());
         }
+    }
+
+    /**
+     * The whole guided story as the observer sees it, for when there is no server to play it. The page
+     * shows it as a recording. A new version is written to {@code build/guided-story.json}.
+     */
+    @Test
+    void theRecordedStoryIsReal() throws Exception {
+        String story = browser.create("GUIDED");
+        StringBuilder recorded = new StringBuilder("[\n");
+        int before = 0;
+        int lastEvent = 0;
+        for (int milestone = 1; milestone <= 9; milestone++) {
+            int step = browser.advance(story).json().path("run").path("step").asInt();
+            ObjectNode scene = Browser.JSON.createObjectNode();
+            scene.set("view", browser.get(story + "/views/observer").json());
+            JsonNode events = browser.get(story + "/trace?after=" + lastEvent).json().path("events");
+            scene.set("events", events);
+            lastEvent = events.get(events.size() - 1).path("sequence").asInt();
+            assertTrue(step > before);
+            before = step;
+            recorded.append(Browser.JSON.writeValueAsString(scene)
+                    .replaceAll("\"size\":\\d+", "\"size\":180"))
+                    .append(milestone < 9 ? ",\n" : "\n]\n");
+        }
+        Files.writeString(Path.of("build", "guided-story.json"), recorded);
+        assertEquals(Files.readString(Path.of("..", "docs", "recorded", "guided-story.json")),
+                recorded.toString(), "compare build/guided-story.json with docs/recorded");
     }
 
     private Answer advance(String run, int milestone, int step) throws Exception {
@@ -109,6 +146,7 @@ class ExamplesTest extends DemoServerTest {
                 .replace(run.substring(1), "RUN")
                 .replaceAll("\"run\" : \"[0-9a-f-]{36}\"", "\"run\" : \"STORY\"")
                 .replaceAll("\"[0-9a-f]{64}\"", "\"DIGEST\"")
+                .replaceAll("\"[0-9a-f]{32}\"", "\"NONCE\"")
                 .replaceAll("\"size\" : \\d+", "\"size\" : 180")
                 .replace(System.lineSeparator(), "\n") + "\n";
         Files.writeString(ACTUAL.resolve(name + ".json"), text);

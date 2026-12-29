@@ -56,9 +56,17 @@ public record ObserverView(
     public record Totals(
             int admitted, int duplicateAdmissions, int rejected, int failed, int transfers) {}
 
-    /** A refused scan. No scanner writes these down. */
+    /**
+     * A refused scan. No scanner writes these down.
+     *
+     * @param reason what exactly was wrong with the record, if that was why
+     * @param forgery what was shown, if it was not a genuine ticket
+     * @param usedBefore whether the ticket had been admitted anywhere by then. Only the observer can
+     *     tell, and only this makes a refusal one that stopped a second entry. Null for a forgery.
+     */
     public record Rejection(
-            int event, int step, String scanner, long ticket, String group, String outcome) {}
+            int event, int step, String scanner, long ticket, String group, String outcome,
+            String reason, String forgery, Boolean usedBefore) {}
 
     /** @param status VERIFIED, INSUFFICIENT_EVIDENCE or VIOLATED */
     public record Monitor(String status, List<Check> checks) {}

@@ -286,7 +286,8 @@ class PerspectiveTest {
                 .with(2, admitting(2, 145, 251), Optional.empty());
         StepRecord now = world.simulation.latest();
         StepRecord made = new StepRecord(now.step(), now.action(), now.lastEvent(),
-                now.scanners(), now.messages(), now.paths(), inbox, now.report());
+                now.scanners(), now.messages(), now.forged(), now.paths(), inbox,
+                now.report());
 
         ServerView server = new Projection(world.simulation, made).server();
 

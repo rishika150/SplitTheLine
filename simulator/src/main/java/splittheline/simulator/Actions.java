@@ -18,6 +18,8 @@ final class Actions {
                     "REQUEST_TRANSFER", a.scanner(), null, a.group(), a.from(), null, null, null);
             case Action.CommitTransfer a -> new ActionView(
                     "COMMIT_TRANSFER", a.scanner(), null, null, null, a.message(), null, null);
+            case Action.ShowForged a -> new ActionView("SHOW_FORGED", a.scanner(), a.ticket(),
+                    a.group(), null, null, null, null, a.forgery().name());
             case Action.Deliver a -> new ActionView(
                     "DELIVER", null, null, null, null, a.message(), a.to(), null);
             case Action.Drop a -> new ActionView(
@@ -51,6 +53,13 @@ final class Actions {
                     need(view.group(), "group"), need(view.from(), "from"));
             case "COMMIT_TRANSFER" -> new Action.CommitTransfer(
                     need(view.scanner(), "scanner"), need(view.message(), "message"));
+            case "SHOW_FORGED" -> {
+                Forgery forgery = forgery(need(view.forgery(), "forgery"));
+                boolean ticket = forgery.kind() == Forgery.Kind.TICKET;
+                yield new Action.ShowForged(need(view.scanner(), "scanner"), forgery,
+                        ticket ? null : need(view.group(), "group"),
+                        ticket ? need(view.ticket(), "ticket") : null);
+            }
             case "DELIVER" ->
                     new Action.Deliver(need(view.message(), "message"), view.to());
             case "DROP" -> new Action.Drop(need(view.message(), "message"));
@@ -74,9 +83,18 @@ final class Actions {
         return action;
     }
 
+    private static Forgery forgery(String name) {
+        for (Forgery forgery : Forgery.values()) {
+            if (forgery.name().equals(name)) {
+                return forgery;
+            }
+        }
+        throw new SimulatorException(Code.INVALID_REQUEST, "there is no such forgery");
+    }
+
     private static long fields(ActionView view) {
         return Stream.of(view.scanner(), view.ticket(), view.group(), view.from(), view.message(),
-                view.to(), view.actions()).filter(Objects::nonNull).count();
+                view.to(), view.actions(), view.forgery()).filter(Objects::nonNull).count();
     }
 
     private static <T> T need(T value, String field) {
