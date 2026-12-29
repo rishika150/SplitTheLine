@@ -99,7 +99,9 @@ class Phone:
             self.shell(f"input text {PIN}; input keyevent ENTER; sleep 1.5")
 
     def open(self):
-        self.shell(f"am start -W -n {APP}/.MainActivity")
+        # A system that has only just started may refuse at first.
+        wait(f"the app opens on {self.name}", 60, lambda: "Status: ok" in self.shell(
+            f"am start -W -n {APP}/.MainActivity", check=False))
 
     def stop(self):
         """Switched off properly, as somebody would."""
