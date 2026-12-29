@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: split-the-line-organizer
+  main:
+    banner-mode: "off"
+  jackson:
+    # A misspelt or unexpected field is an error and not a silent difference.
+    deserialization:
+      fail-on-unknown-properties: true
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
+  servlet:
+    multipart:
+      enabled: false
+
+server:
+  # Local only, unless somebody decides otherwise.
+  address: 127.0.0.1
+  port: 8090
+  shutdown: graceful
+  tomcat:
+    connection-timeout: 5s
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        name: organizer
+        http-only: true
+        same-site: strict
+
+organizer:
+  # Holds the key that encrypts the events' signing keys. Back it up apart from the database.
+  directory: ${ORGANIZER_DIRECTORY:}
+  largest-event: 100000
+  largest-body: 16MB
+  challenge-lifetime: 2m
+  pairing-lifetime: 10m
