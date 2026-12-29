@@ -3,7 +3,8 @@
   border-top: 1px solid var(--line);
 }
 
-.outcome table {
+.outcome table,
+.compared table {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
@@ -12,28 +13,34 @@
 }
 
 .outcome th,
-.outcome td {
+.outcome td,
+.compared th,
+.compared td {
   padding: 8px 12px 8px 0;
   overflow-wrap: anywhere;
   text-align: left;
   vertical-align: top;
 }
 
-.outcome th {
+.outcome th,
+.compared th {
   color: var(--ink-soft);
   font-weight: 600;
 }
 
-.outcome tbody tr {
+.outcome tbody tr,
+.compared tbody tr {
   border-top: 1px solid var(--line-soft);
 }
 
-.outcome td {
+.outcome td,
+.compared td {
   color: var(--ink-soft);
 }
 
 /* What is different now is also stronger, and not only in another colour. */
-.outcome [data-changed='true'] td:last-child {
+.outcome [data-changed='true'] td:last-child,
+.compared [data-changed='true'] td:last-child {
   color: var(--ink);
   font-weight: 750;
 }
@@ -51,7 +58,8 @@
     padding: 10px 15px 16px;
   }
 
-  .outcome table {
+  .outcome table,
+  .compared table {
     font-size: 13px;
   }
 
@@ -63,4 +71,8 @@
   .outcome p {
     font-size: 14px;
   }
+}
+
+.compared {
+  margin: 14px 0 20px;
 }

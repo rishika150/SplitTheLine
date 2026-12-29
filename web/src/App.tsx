@@ -14,6 +14,7 @@ import { Timeline } from './components/Timeline.tsx';
 import { earlier } from './motion/layers.tsx';
 import { turnOf } from './motion/plan.ts';
 import { useRate } from './motion/useRate.ts';
+import { linkTo } from './routes.ts';
 import type { Scene } from './story/scenes.ts';
 import { type Shown, type Story, motionRate } from './story/store.ts';
 import { type ScannerCard, scannerCard } from './text/cards.ts';
@@ -32,7 +33,7 @@ export function App({ story }: { story: Story }) {
   return (
     <>
       <Header>
-        <a href="#">Try it yourself</a>
+        <a href={linkTo('board')}>Try it yourself</a>
       </Header>
       <main className={styles.main} onFocus={uncover}>
         <div className={styles.top}>

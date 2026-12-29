@@ -159,6 +159,22 @@ export const observerView = object({
     }),
   ),
   messages: list(message),
+  /** Refused scans. No scanner writes these down. */
+  rejected: list(
+    object({
+      event: integer,
+      step: integer,
+      scanner: string,
+      ticket: integer,
+      group: nullable(string),
+      outcome: string,
+      reason: nullable(string),
+      /** What was shown, if it was no genuine ticket. */
+      forgery: nullable(string),
+      /** Whether it had been admitted anywhere by then. Only the observer can tell. */
+      usedBefore: nullable(boolean),
+    }),
+  ),
   totals: object({
     admitted: integer,
     duplicateAdmissions: integer,
@@ -235,6 +251,7 @@ const action = object({
   message: nullable(string),
   to: nullable(string),
   actions: nullable(integer),
+  forgery: nullable(string),
 });
 export type ActionView = Decoded<typeof action>;
 
@@ -242,9 +259,42 @@ export type ActionView = Decoded<typeof action>;
 export const actionsView = object({
   step: integer,
   accepted: boolean,
+  choices: object({
+    firstTicket: integer,
+    lastTicket: integer,
+    groups: list(string),
+    scanners: list(string),
+    longestDelay: integer,
+    forgeries: list(
+      object({ name: string, kind: oneOf('TICKET', 'REQUEST', 'GRANT', 'RECEIPT') }),
+    ),
+  }),
   options: list(object({ action, possible: boolean, obstacle: nullable(string) })),
 });
 export type ActionsView = Decoded<typeof actionsView>;
+
+const signedRecord = object({
+  type: oneOf('TICKET', 'REQUEST', 'GRANT', 'RECEIPT'),
+  message: nullable(string),
+  entry: nullable(integer),
+  forgery: nullable(string),
+  size: integer,
+  parts: list(
+    object({ digest: string, signer: string, fields: list(object({ name: string, value: string })) }),
+  ),
+  valid: boolean,
+  problem: nullable(string),
+});
+export type SignedRecord = Decoded<typeof signedRecord>;
+export const recordsView = object({ perspective: string, records: list(signedRecord) });
+
+export const replayView = object({
+  equivalent: boolean,
+  steps: integer,
+  events: integer,
+  differences: list(string),
+});
+export type ReplayView = Decoded<typeof replayView>;
 
 export const stepsView = object({ steps: list(object({ step: integer, action })) });
 export const runsView = object({ runs: list(runView) });

@@ -1,9 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
-/** What follows the # in the address of the guided story. Everything else is the scanner board. */
-export const STORY = 'story';
+/** What follows the # in the address of each page. Everything else is the scanner board. */
+export const PAGES = ['board', 'story'] as const;
+export type PageName = (typeof PAGES)[number];
 
-const inStory = () => location.hash === `#${STORY}`;
+export const linkTo = (page: PageName): string => (page === 'board' ? '#' : `#${page}`);
+
+const present = (): PageName =>
+  PAGES.find((page) => page !== 'board' && location.hash === `#${page}`) ?? 'board';
 
 const onChange = (listener: () => void) => {
   window.addEventListener('hashchange', listener);
@@ -12,5 +16,5 @@ const onChange = (listener: () => void) => {
   };
 };
 
-/** Both pages are one document, so that going to the other one needs nothing from the network. */
-export const useInStory = (): boolean => useSyncExternalStore(onChange, inStory);
+/** All pages are one document, so what the visitor has done stays when they go to another one. */
+export const usePage = (): PageName => useSyncExternalStore(onChange, present);

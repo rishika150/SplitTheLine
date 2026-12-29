@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { SandboxState } from '../sandbox/store.ts';
 import { tell } from '../text/scanBoard.ts';
 import styles from './History.module.css';
@@ -6,9 +7,11 @@ import styles from './History.module.css';
 export function History({
   state: { run, now, past, asking, loading },
   onLook,
+  children,
 }: {
   state: SandboxState;
   onLook: (step: number) => void;
+  children?: ReactNode;
 }) {
   if (run === null || now === null || now.events.length === 0) {
     return null;
@@ -37,6 +40,7 @@ export function History({
           onLook(event.target.valueAsNumber);
         }}
       />
+      {children}
     </div>
   );
 }

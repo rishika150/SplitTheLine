@@ -41,7 +41,7 @@ describe('what the board says', () => {
       connection: { text: 'Both offline', offline: true },
       title: 'Scan ticket 145',
       lanes: [
-        { role: 'Scanner', battery: 2, ready: true, status: 'Can admit', note: 'No tickets used', answer: null },
+        { role: 'Scanner', battery: 2, ready: true, status: 'Lane active', note: 'No tickets used', answer: null },
         { role: 'Spare', battery: 86, ready: false, status: 'Standby', note: 'No lane assigned', answer: null },
       ],
     });
@@ -78,11 +78,11 @@ describe('what the board says', () => {
     for (const change of [{ power: 'LOST' }, { power: 'OFF' }, { phase: 'CLOSED' }] as const) {
       const [a] = boardText(moment(view([], change))).lanes;
       expect(a?.ready).toBe(false);
-      expect(a?.status).not.toBe('Can admit');
+      expect(a?.status).not.toBe('Lane active');
     }
     expect(boardText(moment(examples.observer)).lanes).toMatchObject([
       { ready: false, status: 'Blue 02 released', note: 'No receipt yet · still admits Blue 01' },
-      { ready: true, status: 'Can admit' },
+      { ready: true, status: 'Lane active' },
     ]);
   });
 

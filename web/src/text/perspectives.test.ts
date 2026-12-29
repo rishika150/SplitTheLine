@@ -47,7 +47,7 @@ describe('at the lost receipt', () => {
       battery: 2,
     });
     expect(scannerCard(observer, 'E')).toMatchObject({
-      status: 'Can admit Blue 02',
+      status: 'Lane active · Blue 02',
       icon: 'admits',
       note: 'Knows 145 as used',
       battery: 86,
@@ -118,7 +118,7 @@ describe('a scanner', () => {
   });
 
   it.each([
-    [{ groups: [group('ACTIVE')] }, 'Can admit Blue 02', 'admits'],
+    [{ groups: [group('ACTIVE')] }, 'Lane active · Blue 02', 'admits'],
     [{ groups: [group('REQUESTED')] }, 'Asked for Blue 02', 'waiting'],
     [{ groups: [group('SENT_UNCONFIRMED')] }, 'Locked for Blue 02', 'locked'],
     [{ groups: [group('SENT_CONFIRMED')] }, 'Locked for Blue 02', 'locked'],

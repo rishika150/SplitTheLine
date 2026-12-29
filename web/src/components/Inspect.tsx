@@ -23,11 +23,11 @@ export function Inspect({ dialog, moment, ownRun, records }: Props) {
       </Dialog>
     );
   }
-  const { spare } = handover(moment);
+  const { from, to } = handover(moment);
   const parties = [
     ['observer', 'Observer'],
-    ['A', 'A'],
-    [spare, spare],
+    [from, from],
+    [to, to],
     ['server', 'Server'],
   ] as const;
   const chosen = parties.some(([id]) => id === of) ? of : 'observer';

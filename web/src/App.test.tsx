@@ -45,7 +45,7 @@ describe('the page', () => {
     render(<App story={story} />);
     const main = screen.getByRole('main');
     expect(within(main).getAllByText('Getting ready')).toHaveLength(2);
-    expect(main.textContent).not.toMatch(/145|146|admitted|Can admit|used/);
+    expect(main.textContent).not.toMatch(/145|146|admitted|Lane active|used/);
   });
 
   it('asks at the decision, and goes on after the safe answer', async () => {

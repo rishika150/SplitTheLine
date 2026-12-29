@@ -1,5 +1,13 @@
 import { type Action, NoAnswer, Refusal, type SimulatorApi } from '../api/client.ts';
-import type { ActionsView, RunView, ScannerView, ServerView } from '../api/types.ts';
+import type {
+  ActionView,
+  ActionsView,
+  ReplayView,
+  RunView,
+  ScannerView,
+  ServerView,
+  SignedRecord,
+} from '../api/types.ts';
 import {
   NoStart,
   type Notice,
@@ -15,6 +23,18 @@ const MILLIS_TO_SETTLE = 400;
 /** After this long without an answer, the page says what it is waiting for. */
 const MILLIS_UNTIL_SLOW = 400;
 
+/** One action of the visitor's own, with the step that it made. */
+export interface Done {
+  readonly step: number;
+  readonly action: ActionView;
+}
+
+/** A run that is over, kept without the run itself. */
+export interface Ending {
+  readonly done: readonly Done[];
+  readonly moment: Moment;
+}
+
 export interface SandboxState {
   /** The visitor's own run. There is none before the first action. */
   readonly run: RunView | null;
@@ -22,8 +42,12 @@ export interface SandboxState {
   readonly now: Moment | null;
   /** What can be done at present, by the server's account. Null as long as there is no run. */
   readonly options: ActionsView['options'] | null;
+  /** The lanes, scanners and prepared forgeries that there are. */
+  readonly choices: ActionsView['choices'] | null;
   /** The last moment before anything went wrong in this run, or null if nothing has. */
   readonly before: Moment | null;
+  /** How the visitor's last run had come out when this one took its place. */
+  readonly other: Ending | null;
   /** An earlier moment that the visitor looks at. Nothing can be done in it. */
   readonly past: Moment | null;
   /** What is shown is about to be replaced, so nothing can be done with it. */
@@ -43,7 +67,9 @@ const NOTHING: SandboxState = {
   run: null,
   now: null,
   options: null,
+  choices: null,
   before: null,
+  other: null,
   past: null,
   loading: false,
   asking: null,
@@ -72,6 +98,8 @@ interface Plan {
 /** Where an experiment is to happen, and what is to go wrong there. */
 export interface Experiment {
   readonly point: Point;
+  /** In the first handover of the lane, or in the second one. */
+  readonly leg: 1 | 2;
   readonly failure: (now: Moment) => Action | null;
 }
 
@@ -143,8 +171,8 @@ export class Sandbox {
     clearTimeout(this.settleTimer);
     this.moments.clear();
     this.glance++;
-    const { run, now, options, before } = this.state;
-    this.set({ ...NOTHING, run, now, options, before, loading: true });
+    const { run, now, options, choices, before, other } = this.state;
+    this.set({ ...NOTHING, run, now, options, choices, before, other, loading: true });
     const epoch = ++this.epoch;
     try {
       await work(epoch);
@@ -189,6 +217,20 @@ export class Sandbox {
     }
   }
 
+  /** Makes the visitor's own run without doing anything in it, for whoever wants to see all of it. */
+  begin(): Promise<void> {
+    if (!this.isFree() || this.state.run !== null) {
+      return Promise.resolve();
+    }
+    return this.attempt(async () => {
+      const { epoch } = this;
+      const run = this.state.run ?? (await this.makeRun(epoch));
+      if (run !== null) {
+        await this.show(run, epoch, null);
+      }
+    });
+  }
+
   /** Carries out one action. Whatever is pressed meanwhile, it happens once. */
   act(action: Action): Promise<void> {
     if (!this.isFree() || this.state.past !== null) {
@@ -207,7 +249,7 @@ export class Sandbox {
    * Starts again, takes the ordinary steps to a point, and lets something go wrong there. Each of them is
    * an action of its own, which the server carries out and the history shows.
    */
-  experiment({ point, failure }: Experiment): Promise<void> {
+  experiment({ point, leg, failure }: Experiment): Promise<void> {
     if (!this.isFree()) {
       return Promise.resolve();
     }
@@ -216,7 +258,7 @@ export class Sandbox {
     let over = false;
     const plan: Plan = {
       next: (now) => {
-        const step = arrived ? null : towards(now, point);
+        const step = arrived ? null : towards(now, point, leg);
         arrived ||= step === null;
         return step ?? (over ? null : failure(now));
       },
@@ -342,7 +384,7 @@ export class Sandbox {
 
   /** The view, the events and the options are all of one step, so they belong together. */
   private async show(run: RunView, epoch: number, notice: Notice | null): Promise<void> {
-    const [now, { options }] = await Promise.all([
+    const [now, { options, choices }] = await Promise.all([
       this.momentOf(run, run.step),
       this.api.actions(run.id),
     ]);
@@ -355,6 +397,7 @@ export class Sandbox {
       run,
       now,
       options,
+      choices,
       before,
       past: null,
       notice,
@@ -405,6 +448,46 @@ export class Sandbox {
     });
   }
 
+  /** Every action of the visitor's own so far, as the server has recorded it. */
+  readonly done = async (): Promise<readonly Done[] | null> => {
+    const { run } = this.state;
+    if (run === null) {
+      return [];
+    }
+    try {
+      return (await this.api.steps(run.id)).filter(({ step }) => step > (run.origin?.step ?? 0));
+    } catch {
+      return null;
+    }
+  };
+
+  /** Lets the server do all of it again with new scanners and new keys. Null if there is no answer. */
+  readonly replay = async (): Promise<ReplayView | null> => {
+    const { run } = this.state;
+    try {
+      return run && (await this.api.replay(run.id));
+    } catch {
+      return null;
+    }
+  };
+
+  /** The signed records of one party at a step, read and checked by the server. */
+  readonly signed = async (of: string, step: number): Promise<readonly SignedRecord[] | null> => {
+    const run = this.state.run?.id ?? this.beginning?.run;
+    try {
+      return run === undefined ? null : await this.api.records(run, of, step);
+    } catch {
+      return null;
+    }
+  };
+
+  /** Keeps how the present run has come out, before another one takes its place. */
+  private async ending(): Promise<Ending | null> {
+    const { now, other } = this.state;
+    const done = now !== null && now.events.length > 0 ? await this.done() : null;
+    return now !== null && done !== null ? { done, moment: now } : other;
+  }
+
   /** What a scanner or the server has at a step, in its own words and not in the observer's. */
   readonly records = async (
     of: string,
@@ -429,9 +512,10 @@ export class Sandbox {
     if (run === null || past === null || !this.isFree()) {
       return Promise.resolve();
     }
-    return this.attempt(() =>
-      this.replacing((epoch) =>
-        this.memory.exclusively(async () => {
+    return this.attempt(async () => {
+      await this.replacing(async (epoch) => {
+        const other = await this.ending();
+        await this.memory.exclusively(async () => {
           const copy = await this.withRoom(() =>
             this.api.branch(run.id, past.step, this.memory.request()),
           );
@@ -439,9 +523,10 @@ export class Sandbox {
           this.memory.write(copy.id);
           this.discard(run.id);
           await this.show(copy, epoch, null);
-        }),
-      ),
-    );
+          this.keep(other, epoch);
+        });
+      });
+    });
   }
 
   /** Back to the moment before the first scan, in a new run that takes the place of the old one. */
@@ -455,14 +540,16 @@ export class Sandbox {
       return this.load(null);
     }
     try {
-      await this.replacing((epoch) =>
-        this.memory.exclusively(async () => {
+      await this.replacing(async (epoch) => {
+        const other = await this.ending();
+        await this.memory.exclusively(async () => {
           const run = await this.api.reset(old, this.memory.request());
           this.memory.answered();
           this.memory.write(run.id);
           await this.show(run, epoch, null);
-        }),
-      );
+          this.keep(other, epoch);
+        });
+      });
     } catch (error) {
       if (!isGone(error)) {
         throw error;
@@ -470,6 +557,12 @@ export class Sandbox {
       this.memory.answered();
       this.memory.forget();
       await this.load(null);
+    }
+  }
+
+  private keep(other: Ending | null, epoch: number): void {
+    if (epoch === this.epoch) {
+      this.set({ other });
     }
   }
 

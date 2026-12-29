@@ -4,16 +4,20 @@ import {
   type ActionsView,
   type CommandView,
   type LocalEntry,
+  type ReplayView,
   type ObserverView,
   type RunView,
   type ScannerView,
   type ServerView,
+  type SignedRecord,
   type TraceEntry,
   actionsView,
   apiError,
   commandView,
   localTraceView,
   observerView,
+  recordsView,
+  replayView,
   runView,
   runsView,
   scannerView,
@@ -67,6 +71,10 @@ export interface SimulatorApi {
   act(run: string, commandId: string, expectedStep: number, action: Action): Promise<CommandView>;
   /** What is possible now, and what stands in the way of the rest. */
   actions(run: string): Promise<ActionsView>;
+  /** The signed records that a perspective has, read and checked again by the server. */
+  records(run: string, perspective: string, step: number): Promise<readonly SignedRecord[]>;
+  /** Does everything again with new scanners and new keys, and compares. The run stays as it is. */
+  replay(run: string): Promise<ReplayView>;
   /** Everything that this browser has. */
   list(): Promise<readonly RunView[]>;
   remove(run: string): Promise<void>;
@@ -138,6 +146,14 @@ export const simulatorApi: SimulatorApi = {
   act: (run, commandId, expectedStep, action) =>
     request(commandView, at(run, '/commands'), 'POST', { commandId, expectedStep, action }),
   actions: (run) => request(actionsView, at(run, '/actions')),
+  records: async (run, perspective, step) =>
+    (
+      await request(
+        recordsView,
+        at(run, `/records?perspective=${encodeURIComponent(perspective)}&step=${step}`),
+      )
+    ).records,
+  replay: (run) => request(replayView, at(run, '/replay'), 'POST'),
   list: async () => (await request(runsView, '')).runs,
   remove: (run) => request(nothing, at(run), 'DELETE'),
 };

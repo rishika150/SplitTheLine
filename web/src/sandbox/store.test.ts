@@ -286,7 +286,7 @@ describe('the sandbox', () => {
   });
 
   describe('an experiment', () => {
-    const lose = { point: 'before', failure: () => ({ type: 'LOSE', scanner: 'A' }) } as const;
+    const lose = { point: 'before', leg: 1, failure: () => ({ type: 'LOSE', scanner: 'A' }) } as const;
 
     it('starts again, and takes every step as an action of its own', async () => {
       await scan('E');
@@ -320,6 +320,67 @@ describe('the sandbox', () => {
         expect([...server.sandboxes.values()].map(({ events }) => events.length)).toEqual([2]);
       },
     );
+  });
+
+  describe('two endings', () => {
+    const kinds = () => sandbox.getState().other?.done.map(({ action }) => action.scanner);
+
+    it('keeps how the last run came out when another one takes its place', async () => {
+      await scan('E');
+      expect(kinds()).toBeUndefined();
+      await sandbox.restart();
+      expect(kinds()).toEqual(['E']);
+      // Starting again from the start says nothing new.
+      await sandbox.restart();
+      expect(kinds()).toEqual(['E']);
+      await scan('A');
+      await scan('A');
+      await wait();
+      await sandbox.look(4);
+      await sandbox.goOnFromHere();
+      expect(kinds()).toEqual(['A', 'A']);
+      expect(server.sandboxes.size).toBe(1);
+    });
+
+    it('lets nothing happen in the old run once another one is asked for', async () => {
+      await scan('A');
+      await wait();
+      const restarting = sandbox.restart();
+      // It still asks what was done, and must not look ready meanwhile.
+      expect(sandbox.getState().loading).toBe(true);
+      void sandbox.act({ type: 'SCAN', scanner: 'E', ticket: 145 });
+      await restarting;
+      expect(outcomes()).toEqual([]);
+      expect(kinds()).toEqual(['A']);
+    });
+
+    it('does without it if the server does not say what was done', async () => {
+      await scan('A');
+      server.fail('steps', 'lost-request');
+      await sandbox.restart();
+      expect(sandbox.getState()).toMatchObject({ other: null, problem: null });
+      expect(outcomes()).toEqual([]);
+    });
+  });
+
+  it('can make its run before anything is done in it', async () => {
+    await sandbox.begin();
+    await wait();
+    await sandbox.begin();
+    expect(server.count('branch')).toBe(1);
+    expect(outcomes()).toEqual([]);
+    expect(sandbox.getState().choices?.scanners).toHaveLength(6);
+    await scan('A');
+    expect(server.count('branch')).toBe(1);
+  });
+
+  it('repeats what was done without touching the run', async () => {
+    await scan('A');
+    expect(await sandbox.replay()).toMatchObject({ equivalent: true, steps: 1 });
+    server.fail('replay', 'lost-answer');
+    expect(await sandbox.replay()).toBeNull();
+    expect(sandbox.getState().problem).toBeNull();
+    expect(outcomes()).toEqual(['ADMITTED']);
   });
 
   describe('looking back', () => {

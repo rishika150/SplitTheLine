@@ -45,6 +45,13 @@
   margin-left: auto;
 }
 
+/* On the narrowest pages it gives its place to the connection. "Release" says it again. */
+@media (max-width: 480px) {
+  .moves {
+    display: none;
+  }
+}
+
 /* The ticket comes first for the keyboard and on phones. Here it is drawn between the scanners. */
 .board {
   position: relative;

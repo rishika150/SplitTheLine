@@ -14,12 +14,12 @@ const NAMES: Readonly<Record<Point, string>> = {
 };
 
 const ABOUT: Readonly<Record<Point, string>> = {
-  before: 'A holds the lane, and nobody has asked for it.',
-  asked: 'The spare shows its request, and A has not read it.',
-  read: 'A has read the request, and nothing has been released.',
-  released: 'A has released the lane, and the spare has not read the code.',
-  taken: 'The spare has the lane, and A has no receipt.',
-  confirmed: 'A has the receipt. The handover is complete.',
+  before: 'Nobody has asked for the lane.',
+  asked: 'The spare shows its request, and nobody has read it.',
+  read: 'The request has been read, and nothing has been released.',
+  released: 'The lane has been released, and the spare has not read the code.',
+  taken: 'The spare has the lane, and its receipt has not been read.',
+  confirmed: 'The receipt has been read. The handover is complete.',
 };
 
 /** Where in the handover, and what. Both are chosen by the visitor, and the scanners do the rest. */
@@ -36,14 +36,14 @@ export function Failures({
   onNow: (failure: Failure) => void;
   onElsewhere: (point: Point, failure: Failure) => void;
 }) {
-  const { point: here, spare } = handover(now);
+  const { point: here, from, to } = handover(now);
   const [chosen, setChosen] = useState<Point | null>(null);
   const point = chosen ?? here;
   const elsewhere = point !== here;
   const failures = elsewhere ? failuresAt(point) : failuresNow(now, options);
   const names: Readonly<Record<About, string>> = {
-    A: 'Scanner A',
-    spare: `Spare ${elsewhere ? 'E' : spare}`,
+    from: from === 'A' ? 'Scanner A' : `Spare ${from}`,
+    to: `Spare ${to}`,
     code: 'The code',
   };
   return (
@@ -72,7 +72,7 @@ export function Failures({
         {elsewhere && ' This starts again and takes the ordinary steps up to there.'}
       </p>
       <div className={styles.choices}>
-        {(['A', 'spare', 'code'] as const).map((about) => {
+        {(['from', 'to', 'code'] as const).map((about) => {
           const some = failures.filter((failure) => failure.about === about);
           return some.length === 0 ? null : (
             <div key={about} role="group" aria-label={names[about]}>

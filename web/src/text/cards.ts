@@ -88,7 +88,7 @@ function knownCard(scanner: Known, events: readonly LocalEntry[]): ScannerCard {
       return {
         ...base,
         icon: 'admits',
-        status: `Can admit ${STORY_GROUP}`,
+        status: `Lane active · ${STORY_GROUP}`,
         note: used.length === 0 ? 'No ticket used yet' : `Knows ${sentence(used)} as used`,
       };
     case 'REQUESTED':

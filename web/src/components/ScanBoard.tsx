@@ -1,6 +1,12 @@
 import { useId, useRef, useState } from 'react';
 import type { Action } from '../api/client.ts';
-import { type Moment, type Point, type ScannerName, TICKET, groupIn } from '../sandbox/handover.ts';
+import {
+  type Point,
+  type ScannerName,
+  TICKET,
+  handover,
+  isScanner,
+} from '../sandbox/handover.ts';
 import {
   type Failure,
   type Item,
@@ -13,11 +19,12 @@ import {
   sameItem,
 } from '../sandbox/moves.ts';
 import type { SandboxState } from '../sandbox/store.ts';
-import { type Lane, boardText, obstacleText } from '../text/scanBoard.ts';
+import { type Lane, boardText } from '../text/scanBoard.ts';
 import { STORY_GROUP } from '../text/words.ts';
 import { Failures } from './Failures.tsx';
 import { Icon } from './Icon.tsx';
 import { Outcome } from './Outcome.tsx';
+import { LaneCard, Said, faceOf, whatFor } from './Parts.tsx';
 import { Release } from './Release.tsx';
 import styles from './ScanBoard.module.css';
 import { useTicketDrag } from './useTicketDrag.ts';
@@ -35,12 +42,13 @@ interface Props {
 /** Two scanners, what one can hold out to them, and what the last one of them said. */
 export function ScanBoard(props: Props) {
   const { state, onAct, onExperiment, onRestart, onGoOn, onLook, onHelp } = props;
-  const { now, options, past, before, asking, slow, loading, settling, problem, obstacle } = state;
+  const { now, options, past, before, asking, loading, settling, problem } = state;
   const release = useRef<HTMLDialogElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<Item | null>(null);
   const failures = useId();
+  const request = now && handover(now).request;
   const shown = past ?? now;
   const text = shown && boardText(shown);
   const move = now && nextMove(now);
@@ -65,7 +73,7 @@ export function ScanBoard(props: Props) {
     }
   };
   const holdOut = (scanner: string) => {
-    if (now !== null && item !== null && isName(scanner)) {
+    if (now !== null && item !== null && isScanner(scanner)) {
       carryOut(handOver(item, scanner, now));
     }
   };
@@ -75,13 +83,7 @@ export function ScanBoard(props: Props) {
     toggle.current?.focus();
   };
   const drag = useTicketDrag(holdOut, onHelp);
-  const lanes = text?.lanes ?? [gettingReady('A'), gettingReady('E')];
-  const said = slow
-    ? { title: 'Waiting for an answer', note: 'There is no result yet.' }
-    : obstacle !== null
-      ? { title: 'That is not possible', note: `${obstacleText(obstacle)} Nothing has happened.` }
-      : (text ?? { title: 'Getting ready', note: 'The scanners are being set up.' });
-
+  const lanes = text?.lanes ?? [notReady('A', problem !== null), notReady('E', problem !== null)];
   return (
     <section
       className={styles.surface}
@@ -98,6 +100,7 @@ export function ScanBoard(props: Props) {
       <p className={styles.bar}>
         <strong>{STORY_GROUP}</strong>
         <span>{text?.tickets}</span>
+        {options !== null && <span className={styles.moves}>{text?.moves}</span>}
         {text !== null && (
           <span className={styles.connection}>
             <Icon name={text.connection.offline ? 'offline' : 'online'} size={18} />
@@ -150,13 +153,7 @@ export function ScanBoard(props: Props) {
         ))}
       </div>
       <div className={styles.lower}>
-        <div className={styles.message} role="status">
-          {/* The same answer again is a new one, for screen readers as well. */}
-          <div key={`${shown?.step ?? ''} ${obstacle ?? ''} ${slow}`}>
-            <h2>{said.title}</h2>
-            <p>{said.note}</p>
-          </div>
-        </div>
+        <Said state={state} told={text} moment={shown} />
         <div className={styles.actions}>
           {past !== null ? (
             <button
@@ -230,113 +227,14 @@ export function ScanBoard(props: Props) {
       <Release
         dialog={release}
         now={now}
+        request={request}
         onRelease={() => {
-          const request = move?.item.kind === 'code' ? move.item.code : requestIn(now);
           if (request !== null) {
-            onAct({ type: 'COMMIT_TRANSFER', scanner: 'A', message: request.id });
+            onAct({ type: 'COMMIT_TRANSFER', scanner: request.to, message: request.id });
           }
         }}
       />
     </section>
-  );
-}
-
-const isName = (name: string): name is ScannerName => ['A', 'E', 'F'].includes(name);
-
-const requestIn = (now: Moment | null) =>
-  now?.view.messages.findLast(({ type, group }) => type === 'REQUEST' && group === STORY_GROUP) ??
-  null;
-
-/** What is drawn in the middle. A number that was admitted already can only be a copy. */
-function faceOf(item: Item | null, moment: Moment | null) {
-  const [kind, value] =
-    item?.kind === 'code'
-      ? [{ REQUEST: 'Request', GRANT: 'Handover', RECEIPT: 'Receipt' }[item.code.type], `${item.code.from} → ${item.code.to}`]
-      : [
-          moment !== null &&
-          item !== null &&
-          groupIn(moment.view)?.admittedTickets.includes(item.ticket) === true
-            ? 'Copy of'
-            : 'Ticket',
-          String(item?.ticket ?? TICKET),
-        ];
-  return (
-    <>
-      <span>{kind}</span> <strong>{value}</strong>
-    </>
-  );
-}
-
-const whatFor = (item: Item, scanner: string): string =>
-  item.kind === 'ticket'
-    ? `Scan ticket ${item.ticket} at ${scanner}`
-    : `Show the ${nameOf(item.code)} to ${scanner}`;
-
-function LaneCard({
-  lane: { name, role, battery, ready, there, status, note, answer },
-  side,
-  blocked,
-  does,
-  onPress,
-}: {
-  lane: Lane;
-  side: 'left' | 'right';
-  blocked: boolean;
-  does: string | null;
-  onPress: (scanner: string) => void;
-}) {
-  return (
-    <section
-      className={styles.lane}
-      aria-label={`Scanner ${name}`}
-      data-side={side}
-      data-drop={there && does !== null ? name : undefined}
-      data-ready={ready}
-      data-there={there}
-    >
-      <p className={styles.device}>
-        <span>{role}</span>
-        {battery !== null && there && <Battery percent={battery} />}
-      </p>
-      <p className={styles.letter} aria-hidden="true">
-        {name}
-      </p>
-      {answer !== null && (
-        <p key={answer.id} className={styles.answer} data-tone={answer.tone}>
-          <Icon name={answer.tone === 'admitted' ? 'check' : 'cross'} size={13} />
-          {answer.text}
-        </p>
-      )}
-      <p className={styles.status}>{status}</p>
-      <p className={styles.note}>{note}</p>
-      {/* All of the card can be pressed. The words on it stay ordinary text. */}
-      {there && does !== null && (
-        <button
-          type="button"
-          className={styles.press}
-          aria-disabled={blocked}
-          onClick={() => {
-            onPress(name);
-          }}
-        >
-          <span className="visually-hidden">{does}</span>
-        </button>
-      )}
-    </section>
-  );
-}
-
-function Battery({ percent }: { percent: number }) {
-  return (
-    <span className={styles.battery} data-low={percent <= 20}>
-      <span className="visually-hidden">Simulated battery </span>
-      {percent}%
-      <svg aria-hidden="true" viewBox="0 0 24 12">
-        <rect x="1" y="1" width="19" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <rect x="3" y="3" width={Math.max(2, (15 * percent) / 100)} height="6" fill="currentColor" />
-        <path d="M23 4v4" stroke="currentColor" strokeWidth="2" />
-      </svg>
-    </span>
   );
 }
 
@@ -356,13 +254,13 @@ function Flow() {
   );
 }
 
-const gettingReady = (name: ScannerName): Lane => ({
+const notReady = (name: ScannerName, failed: boolean): Lane => ({
   name,
   role: name === 'A' ? 'Scanner' : 'Spare',
   battery: null,
   ready: false,
   there: true,
-  status: 'Getting ready',
+  status: failed ? 'Not ready' : 'Getting ready',
   note: 'No records yet',
   answer: null,
 });

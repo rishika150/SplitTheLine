@@ -263,7 +263,22 @@ export class FakeServer implements SimulatorApi {
   actions = (id: string) =>
     this.answer(`actions ${id}`, () => {
       const { from, events } = this.sandbox(id);
-      return { step: from + events.length, accepted: true, options: [] };
+      return {
+        step: from + events.length,
+        accepted: true,
+        choices: examples.actions.choices,
+        options: [],
+      };
+    });
+
+  records = (id: string, perspective: string, step: number) =>
+    this.answer(`records ${id} ${perspective} ${step}`, () => []);
+
+  replay = (id: string) =>
+    this.answer(`replay ${id}`, () => {
+      const own = this.sandboxes.get(id);
+      const events = own?.events.length ?? 0;
+      return { equivalent: true, steps: events, events, differences: [] };
     });
 
   list = () =>
@@ -271,7 +286,30 @@ export class FakeServer implements SimulatorApi {
 
   steps = (id: string) =>
     this.answer(`steps ${id}`, () => {
-      const empty = { scanner: null, ticket: null, group: null, from: null, message: null, to: null };
+      const empty = {
+        scanner: null,
+        ticket: null,
+        group: null,
+        from: null,
+        message: null,
+        to: null,
+        forgery: null,
+      };
+      const own = this.sandboxes.get(id);
+      if (own !== undefined) {
+        const action = { ...empty, actions: null };
+        const before = Array.from({ length: own.from }, (_, index) => ({
+          step: index + 1,
+          action: { ...action, type: 'OPEN_EVENT' },
+        }));
+        return [
+          ...before,
+          ...own.events.map(({ step, kind, scanner, ticket }) => ({
+            step,
+            action: { ...action, type: ticket === null ? kind : 'SCAN', scanner, ticket },
+          })),
+        ];
+      }
       return Array.from({ length: 31 }, (_, index) => ({
         step: index + 1,
         // The first upload of the real story is its 26th action.
