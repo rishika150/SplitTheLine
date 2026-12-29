@@ -1,0 +1,73 @@
+# The organizer with its page and PostgreSQL, for one computer. See docs/deployment.md.
+name: split-the-line
+
+services:
+  database:
+    build: { context: ., target: database }
+    environment:
+      POSTGRES_DB: organizer
+      POSTGRES_USER: organizer
+      POSTGRES_PASSWORD: ${ORGANIZER_DB_PASSWORD:?write one into .env first, see docs/deployment.md}
+    volumes: [database:/var/lib/postgresql]
+    networks: [data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, organizer, -d, organizer]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    restart: unless-stopped
+
+  organizer:
+    build: { context: ., target: organizer }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/organizer
+      SPRING_DATASOURCE_USERNAME: organizer
+      SPRING_DATASOURCE_PASSWORD: ${ORGANIZER_DB_PASSWORD:?}
+      # Only the page's server can reach it, so what that says about the original request can be believed.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    # Without this volume, no sealed event can be used any more. Back it up apart from the database.
+    volumes: [keys:/data]
+    networks: [data, inside]
+    depends_on: { database: { condition: service_healthy } }
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8090/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 200
+    restart: unless-stopped
+
+  page:
+    build: { context: ., target: organizer-page }
+    environment:
+      SERVICE: "organizer:8090"
+      # The organizer reads the codes of phones with this computer's camera. The simulator may not.
+      CAMERA: self
+    ports: ["127.0.0.1:${ORGANIZER_PORT:-8190}:8080"]
+    networks: [inside, outside]
+    depends_on: { organizer: { condition: service_healthy } }
+    read_only: true
+    tmpfs: ["/data:uid=10001,gid=10001", "/config:uid=10001,gid=10001"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 100
+    restart: unless-stopped
+
+networks:
+  # Nothing in these two can open a connection to the outside.
+  data: { internal: true }
+  inside: { internal: true }
+  outside: {}
+
+volumes:
+  database: {}
+  keys: {}

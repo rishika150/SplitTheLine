@@ -1,0 +1,12 @@
+# On top of compose.demo.yaml, for a server that everybody can reach. The page server gets a certificate by itself.
+#   SITE_ADDRESS=demo.example.org docker compose -f compose.demo.yaml -f compose.public.yaml up -d --build --wait
+services:
+  page:
+    environment: { SITE_ADDRESS: "${SITE_ADDRESS:?the name of the site, such as demo.example.org}" }
+    ports: !override ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    # Certificates have to outlive the container. There are only so many a week.
+    tmpfs: !override ["/config:uid=10001,gid=10001"]
+    volumes: ["certificates:/data"]
+
+volumes:
+  certificates: {}

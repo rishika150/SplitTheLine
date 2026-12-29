@@ -12,5 +12,5 @@ export default defineConfig({
   plugins: [react()],
   server: { host: '127.0.0.1', port: 5174, strictPort: true, proxy, fs: { allow: ['..'] } },
   preview: { host: '127.0.0.1', port: 4174, strictPort: true, proxy },
-  build: { outDir: '../dist-organizer', emptyOutDir: true, license: { fileName: 'licenses.md' } },
+  build: { outDir: '../dist-organizer', emptyOutDir: true, assetsInlineLimit: 0, license: { fileName: 'licenses.md' } },
 });

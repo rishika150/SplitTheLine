@@ -1,0 +1,43 @@
+# The public simulator with its page. It has no database, no volume, no secret and no network in common with the
+# organizer. See docs/deployment.md.
+name: split-the-line-demo
+
+services:
+  simulator:
+    build: { context: ., target: demo }
+    environment: { SERVER_FORWARD_HEADERS_STRATEGY: native }
+    networks: [inside]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+    read_only: true
+    # The databases of running simulations. They are gone with the container.
+    tmpfs: ["/tmp", "/data:uid=10001,gid=10001,mode=700,size=256m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 200
+    restart: unless-stopped
+
+  page:
+    build: { context: ., target: demo-page }
+    environment: { SERVICE: "simulator:8080", SITE_ADDRESS: "${SITE_ADDRESS:-:8080}" }
+    ports: ["127.0.0.1:${DEMO_PORT:-8180}:8080"]
+    networks: [inside, outside]
+    # Not only when the simulator is healthy. The walkthrough and the recordings work without it.
+    depends_on: [simulator]
+    read_only: true
+    tmpfs: ["/data:uid=10001,gid=10001", "/config:uid=10001,gid=10001"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 100
+    restart: unless-stopped
+
+networks:
+  # Nothing in it can open a connection to the outside.
+  inside: { internal: true }
+  outside: {}

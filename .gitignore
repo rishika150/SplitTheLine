@@ -10,6 +10,7 @@ web/playwright-report/
 
 # Machine-local configuration
 local.properties
+.env
 .idea/
 *.iml
 .DS_Store

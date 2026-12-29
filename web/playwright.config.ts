@@ -12,6 +12,9 @@ const backend = [
   '--demo.runs=500',
 ].join(' ');
 
+// The address of something that runs already, such as the containers of compose.demo.yaml.
+const running = process.env['E2E_URL'];
+
 /** Tests the production build against the real simulator. */
 export default defineConfig({
   testDir: 'e2e',
@@ -19,14 +22,14 @@ export default defineConfig({
   forbidOnly: true,
   workers: 4,
   reporter: [['list']],
-  use: { baseURL: `http://127.0.0.1:${PAGE}`, trace: 'retain-on-failure', actionTimeout: 5_000 },
+  use: { baseURL: running ?? `http://127.0.0.1:${PAGE}`, trace: 'retain-on-failure', actionTimeout: 5_000 },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     // Playwright's WebKit 27.2 on macOS 26.5 sends mouse events to the wrong place, on any page. Here
     // the tests use the keyboard, and Chromium covers the mouse.
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } },
   ],
-  webServer: [
+  webServer: running !== undefined ? [] : [
     {
       command: `./gradlew :server:bootRun --args='${backend}'`,
       cwd: '..',

@@ -12,6 +12,10 @@ if (process.env['TEST_WORKER_INDEX'] === undefined && process.env['E2E_KEEP'] ==
   rmSync(DIRECTORY, { recursive: true, force: true });
 }
 
+// The address of something that runs already, such as the containers of compose.yaml. Its setup code has to be where the
+// tests look for it, and E2E_KEEP leaves it there. See docs/testing.md.
+const running = process.env['E2E_URL'];
+
 /** Tests the production build of the workspace against the real service, with phones that run the real engine. */
 export default defineConfig({
   testDir: 'e2e-organizer',
@@ -21,12 +25,12 @@ export default defineConfig({
   forbidOnly: true,
   timeout: 90_000,
   reporter: [['list']],
-  use: { baseURL: `http://127.0.0.1:${PAGE}`, trace: 'retain-on-failure', actionTimeout: 10_000 },
+  use: { baseURL: running ?? `http://127.0.0.1:${PAGE}`, trace: 'retain-on-failure', actionTimeout: 10_000 },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } },
   ],
-  webServer: [
+  webServer: running !== undefined ? [] : [
     {
       command: `./gradlew :organizer-fixture:installDist :organizer:runLocally -Porganizer.local=${DIRECTORY} --args='--server.port=${SERVICE}'`,
       cwd: '..',

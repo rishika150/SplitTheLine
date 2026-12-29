@@ -20,6 +20,12 @@ export async function press(target: Locator) {
 
 /** Signs in through the page, and makes the first account if nobody has done that yet. */
 export async function signIn(page: Page) {
+  page.on('console', (message) => {
+    // The page server of a deployment has a strict one. Whatever it stops is missing for the organizer.
+    if (message.text().includes('Content Security Policy')) {
+      throw new Error(message.text());
+    }
+  });
   await page.goto('/');
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading).toBeVisible();
