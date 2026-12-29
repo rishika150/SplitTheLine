@@ -24,6 +24,8 @@ final class Refusal extends RuntimeException {
         PHONES_MISSING(HttpStatus.CONFLICT),
         PHONES_NOT_READY(HttpStatus.CONFLICT),
         NOT_RECONCILED(HttpStatus.CONFLICT),
+        /** The saved export is not what the event looks like now. */
+        EXPORT_OUT_OF_DATE(HttpStatus.CONFLICT),
         TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE),
         TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS);
 

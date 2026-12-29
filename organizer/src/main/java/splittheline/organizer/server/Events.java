@@ -9,11 +9,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.LongStream;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -169,6 +171,34 @@ class Events {
     void discard(UUID id, long organizer) {
         require(lock(id, organizer), Phase.DRAFT);
         sql.sql("DELETE FROM event WHERE id = :id").param("id", id).update();
+    }
+
+    /**
+     * Removes an event that is over, with everything about it and the key that signed its tickets.
+     *
+     * @param exportDigest of what the organizer has saved, which has to be everything that there is
+     * @param current the export as it would be now, asked for while nothing can be added to the event
+     */
+    @Transactional
+    void remove(UUID id, long organizer, byte[] exportDigest, Supplier<byte[]> current) {
+        Event event = lock(id, organizer);
+        if (event.phase() != Phase.CLOSING && event.phase() != Phase.CONCLUDED) {
+            throw new Refusal(Code.WRONG_PHASE, event.phase().name(), "the event is not over");
+        }
+        if (!Arrays.equals(Intake.sha256(current.get()), exportDigest)) {
+            throw new Refusal(Code.EXPORT_OUT_OF_DATE, "this is not the event's current export");
+        }
+        sql.sql("SELECT set_config('organizer.removing', :id, true)").param("id", id.toString())
+                .query(String.class).single();
+        for (String table : List.of("incident", "conclusion", "history", "refused_scan", "final_head",
+                "journal_entry", "submission", "ticket", "lane", "phone")) {
+            sql.sql("DELETE FROM " + table + " WHERE event_id = :id").param("id", id).update();
+        }
+        sql.sql("DELETE FROM event WHERE id = :id").param("id", id).update();
+        sql.sql("INSERT INTO removed_event (id, organizer_id, export_digest)"
+                        + " VALUES (:id, :organizer, :digest)")
+                .param("id", id).param("organizer", organizer).param("digest", exportDigest).update();
+        sql.sql("SELECT set_config('organizer.removing', '', true)").query(String.class).single();
     }
 
     /** Asks the protocol itself, with keys that are thrown away, so that sealing cannot fail later. */

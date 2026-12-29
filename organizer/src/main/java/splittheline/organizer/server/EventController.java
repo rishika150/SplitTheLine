@@ -51,6 +51,7 @@ import splittheline.organizer.server.Views.ReportView;
 import splittheline.qr.QrSymbol;
 import splittheline.reconciliation.DeviceEvidence;
 import splittheline.reconciliation.Report;
+import tools.jackson.databind.ObjectMapper;
 
 /** Everything that a signed-in person can do. Each method asks whose event it is. */
 @RestController
@@ -68,10 +69,11 @@ class EventController {
     private final Entries entries;
     private final Challenges challenges;
     private final OrganizerSettings settings;
+    private final ObjectMapper json;
 
     EventController(Organizers organizers, Attempts attempts, Events events, Intake intake,
             Investigation investigation, History history, Conclusions conclusions, Entries entries,
-            Challenges challenges, OrganizerSettings settings) {
+            Challenges challenges, OrganizerSettings settings, ObjectMapper json) {
         this.organizers = organizers;
         this.attempts = attempts;
         this.events = events;
@@ -82,6 +84,7 @@ class EventController {
         this.entries = entries;
         this.challenges = challenges;
         this.settings = settings;
+        this.json = json;
     }
 
     // Who
@@ -437,12 +440,35 @@ class EventController {
 
     record ExportedEntry(long sequence, String kind, String operationId, String body, String digest) {}
 
-    @GetMapping("/v1/events/{id}/export")
-    ResponseEntity<Export> export(
-            @AuthenticationPrincipal Organizer who, @PathVariable UUID id) throws ProtocolException {
+    @GetMapping(value = "/v1/events/{id}/export", produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<byte[]> export(@AuthenticationPrincipal Organizer who, @PathVariable UUID id) {
+        return attachment("event-" + id + ".json", exported(who, id));
+    }
+
+    /** @param export SHA-256 of the export that the organizer has saved, in hexadecimal */
+    record Removal(String export) {}
+
+    @PostMapping("/v1/events/{id}/removal")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void remove(@AuthenticationPrincipal Organizer who, @PathVariable UUID id,
+            @RequestBody Removal body) {
+        requireSealed(events.find(id, who.id()));
+        if (body.export() == null || !body.export().matches("[0-9a-f]{64}")) {
+            throw new Refusal(Code.INVALID_REQUEST, "save the export first, and say what its digest is");
+        }
+        events.remove(id, who.id(), HexFormat.of().parseHex(body.export()), () -> exported(who, id));
+    }
+
+    /** The same bytes as long as nothing has happened to the event. */
+    private byte[] exported(Organizer who, UUID id) {
         requireSealed(events.find(id, who.id()));
         HexFormat hex = HexFormat.of();
-        EventView event = sealed(id, who.id());
+        EventView event;
+        try {
+            event = sealed(id, who.id());
+        } catch (ProtocolException e) {
+            throw new IllegalStateException("a stored record cannot be read", e);
+        }
         List<ExportedJournal> journals = intake.evidence(id).entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
                 .map(one -> new ExportedJournal(Events.nameOf(one.getKey()),
@@ -456,10 +482,7 @@ class EventController {
                         one.getValue().finalHeads().stream()
                                 .map(head -> hex.formatHex(head.encoded())).toList()))
                 .toList();
-        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename("event-" + id + ".json").build()
-                                .toString())
-                .body(new Export(event, hex.formatHex(events.signedManifest(id)), journals,
+        return json.writeValueAsBytes(new Export(event, hex.formatHex(events.signedManifest(id)), journals,
                         incidents(who, id), history.of(id), refusals(who, id), submissions(who, id)));
     }
 

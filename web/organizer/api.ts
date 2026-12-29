@@ -315,6 +315,12 @@ export const api = {
   open: (id: string, without: readonly number[]) => request(nothing, at(id, '/open'), 'POST', { without }),
   close: (id: string) => request(nothing, at(id, '/close'), 'POST'),
   conclude: (id: string) => request(nothing, at(id, '/conclude'), 'POST'),
+  /** @param saved the export as the organizer has saved it, to show that it is there and complete */
+  remove: async (id: string, saved: Blob) => {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await saved.arrayBuffer()));
+    const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    await request(nothing, at(id, '/removal'), 'POST', { export: hex });
+  },
 
   addEvidence: async (id: string, content: Blob) =>
     (await request(object({ batches: list(batch) }), at(id, '/evidence/files'), 'POST', content)).batches,

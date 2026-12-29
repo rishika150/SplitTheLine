@@ -311,6 +311,8 @@ const PROBLEMS: Readonly<Record<string, string>> = {
   PHONES_MISSING: 'Register every phone first.',
   PHONES_NOT_READY: 'The phones that are ready have changed. Check them again.',
   NOT_RECONCILED: 'The evidence is not complete and free of contradictions.',
+  EXPORT_OUT_OF_DATE:
+    'This is not everything that there is now. Save the event again, and choose the new file.',
   TOO_LARGE: 'This is too large.',
   ALREADY_SET_UP: 'There is an account already. Sign in with it.',
 };

@@ -138,5 +138,27 @@ test('from a new plan to a reconciled event', async ({ page, browserName }) => {
   await expect(page.getByRole('dialog')).toContainText('2 tickets let in once each, by 3 phones');
   await press(page.getByRole('button', { name: 'Conclude it' }));
   await expect(page.getByRole('heading', { name: 'The event is concluded' })).toBeVisible();
+
+  // Over, saved and removed. An export from before the last thing that happened is not enough.
+  await press(page.getByRole('link', { name: 'Records' }));
+  const remove = page.getByRole('button', { name: 'Remove the event' });
+  await expect(remove).toBeDisabled();
+  const saved = page.getByLabel('The saved file');
+  await saved.setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await press(remove);
+  await press(page.getByRole('button', { name: 'Remove it' }));
+  await expect(page.getByRole('dialog')).toContainText('not everything that there is now');
+  await press(page.getByRole('button', { name: 'Not now' }));
+  const link = await page.getByRole('link', { name: 'Save everything as a file' }).getAttribute('href');
+  const everything = await page.request.get(link ?? '');
+  await saved.setInputFiles({
+    name: 'event.json',
+    mimeType: 'application/json',
+    buffer: await everything.body(),
+  });
+  await press(remove);
+  await press(page.getByRole('button', { name: 'Remove it' }));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Events');
+  await expect(page.getByRole('link', { name: new RegExp(browserName) })).toHaveCount(0);
   phones.close();
 });

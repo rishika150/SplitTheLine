@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { type EventView, type Submission, api, links } from '../api.ts';
 import { EntryTable } from '../parts/EntryTable.tsx';
-import { Problem, Tag, Time } from '../parts/Parts.tsx';
+import { Decision, Problem, Tag, Time } from '../parts/Parts.tsx';
 import { useLive } from '../useLive.ts';
 import styles from '../workspace.module.css';
 import { count, historyText, reasonText, refusedText } from '../words.ts';
@@ -40,7 +40,50 @@ export function RecordsSection({ event }: { event: EventView }) {
       {view === 'refused' && <Refused event={event} />}
       {view === 'uploads' && <Uploads event={event} />}
       {view === 'history' && <Events event={event} />}
+      {(event.phase === 'CLOSING' || event.phase === 'CONCLUDED') && <Removal event={event} />}
     </>
+  );
+}
+
+/** Only with the saved export at hand, because afterwards that is all there is. */
+function Removal({ event }: { event: EventView }) {
+  const [saved, setSaved] = useState<File | null>(null);
+  return (
+    <section className={styles.removal} aria-labelledby="removal">
+      <h2 id="removal">Remove this event</h2>
+      <p>
+        Its journals, tickets and the key that signed them are deleted from this service for good. Save
+        everything as a file first, and choose that file here.
+      </p>
+      <label>
+        The saved file
+        <input
+          type="file"
+          accept="application/json,.json"
+          onChange={({ target }) => {
+            setSaved(target.files?.[0] ?? null);
+          }}
+        />
+      </label>
+      <Decision
+        label="Remove the event"
+        title="Remove this event for good?"
+        confirm="Remove it"
+        primary={false}
+        disabled={saved === null}
+        run={async () => {
+          if (saved !== null) {
+            await api.remove(event.id, saved);
+            location.hash = '';
+          }
+        }}
+      >
+        <p>
+          Nobody can bring {event.name} back. Evidence that arrives later cannot be compared with anything any
+          more.
+        </p>
+      </Decision>
+    </section>
   );
 }
 

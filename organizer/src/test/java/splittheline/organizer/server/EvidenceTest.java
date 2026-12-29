@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -294,6 +296,51 @@ class EvidenceTest {
             assertEquals("WRONG_EVENT", trace.path(0).path("reason").asString());
             assertTrue(trace.path(0).path("phone").isNull());
         }
+    }
+
+    /** Evidence is only ever removed on purpose, when the event is over and its current export was saved. */
+    @Test
+    void anEventCanBeRemovedOnceItsExportIsSaved() throws Exception {
+        try (Fair other = played(); Fair fair = played()) {
+            Fair.outcome(other.phone(C).handIn());
+            assertEquals("WRONG_PHASE", removal(fair, digest(fair)).code(), "the doors are open");
+            fair.closeAll();
+            assertEquals("ACCEPTED", Fair.outcome(fair.phone(C).handIn()));
+            String early = digest(fair);
+            assertEquals(early, digest(fair), "an export only changes with the event");
+            assertEquals("ACCEPTED", Fair.outcome(fair.phone(A).handIn()));
+
+            assertEquals("EXPORT_OUT_OF_DATE", removal(fair, early).code());
+            assertEquals("INVALID_REQUEST", removal(fair, "").code());
+            assertEquals(1, rows("event", fair));
+
+            assertEquals(204, removal(fair, digest(fair)).status());
+
+            for (String table : List.of("event", "phone", "lane", "ticket", "submission", "journal_entry",
+                    "final_head", "refused_scan", "conclusion", "incident", "history")) {
+                assertEquals(0, rows(table, fair), table);
+            }
+            assertEquals(404, organizer.get(fair.path).status());
+            assertEquals(404, fair.phone(A).handIn().status());
+            assertEquals(1, rows("removed_event", fair));
+            assertEquals(1, rows("event", other));
+            assertTrue(rows("journal_entry", other) > 0);
+        }
+    }
+
+    private Answer removal(Fair fair, String digest) throws Exception {
+        return organizer.post(fair.path + "/removal", Map.of("export", digest));
+    }
+
+    private String digest(Fair fair) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(organizer.get(fair.path + "/export").body()));
+    }
+
+    private int rows(String table, Fair fair) {
+        String column = List.of("event", "removed_event").contains(table) ? "id" : "event_id";
+        return server.sql().sql("SELECT count(*) FROM " + table + " WHERE " + column + " = :id")
+                .param("id", fair.manifest.eventId()).query(Integer.class).single();
     }
 
     /** Refused scans can be looked at, and never count as anything else. */
