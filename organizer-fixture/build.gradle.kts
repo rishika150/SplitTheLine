@@ -22,7 +22,9 @@ tasks.withType<JavaCompile>().configureEach {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":evidence"))
     implementation(project(":qr"))
+    implementation(project(":sqlite-store"))
     testImplementation(testFixtures(project(":core")))
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
