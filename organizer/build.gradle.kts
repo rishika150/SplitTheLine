@@ -35,12 +35,15 @@ dependencies {
 
     "localImplementation"(platform(libs.embedded.postgres.binaries))
     "localImplementation"(libs.embedded.postgres)
+    // The library itself only brings the ones for x64.
     "localRuntimeOnly"(libs.embedded.postgres.mac)
+    "localRuntimeOnly"(libs.embedded.postgres.linux.arm)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(platform(libs.embedded.postgres.binaries))
     testImplementation(libs.embedded.postgres)
     testRuntimeOnly(libs.embedded.postgres.mac)
+    testRuntimeOnly(libs.embedded.postgres.linux.arm)
     testImplementation(testFixtures(project(":core")))
     testImplementation(project(":sqlite-store"))
     testImplementation(libs.spring.boot.test)

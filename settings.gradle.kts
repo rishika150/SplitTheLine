@@ -35,6 +35,6 @@ val localProperties = Properties().apply {
 }
 val androidSdk = localProperties.getProperty("sdk.dir")
     ?: providers.environmentVariable("ANDROID_HOME").orNull
-if (androidSdk != null && file(androidSdk).isDirectory) {
+if (!androidSdk.isNullOrBlank() && file(androidSdk).isDirectory) {
     include(":scanner")
 }
