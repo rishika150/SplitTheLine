@@ -15,6 +15,8 @@ import splittheline.core.SampleEvent
 import splittheline.core.SignedManifest
 import splittheline.core.Ticket
 import splittheline.core.TransferRequest
+import splittheline.evidence.EvidenceBatch
+import splittheline.evidence.EvidenceFile
 
 /** The same signed bytes that the JVM tests read, written with Python and OpenSSL, read by Android. */
 class GoldenRecordsTest {
@@ -65,6 +67,24 @@ class GoldenRecordsTest {
         }
     }
 
-    private fun bytes(name: String): ByteArray =
-        golden.getProperty(name).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    /** The same for what phones hand in. */
+    @Test
+    fun evidenceOfAnotherImplementationIsRead() {
+        val evidence = Properties().apply {
+            checkNotNull(EvidenceBatch::class.java.getResourceAsStream("golden-evidence-v1.properties"))
+                .use(::load)
+        }
+        val event = SignedManifest.decode(bytes("manifest", evidence)).manifest()
+        val entries = EvidenceFile.read(bytes("file", evidence))
+            .flatMap { EvidenceBatch.open(it, event).entries() }
+        assertEquals(5, entries.size)
+        for (entry in entries) {
+            assertArrayEquals(
+                bytes("journal.${entry.sequence()}.digest", evidence), entry.digest().toByteArray(),
+            )
+        }
+    }
+
+    private fun bytes(name: String, from: Properties = golden): ByteArray =
+        from.getProperty(name).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 }

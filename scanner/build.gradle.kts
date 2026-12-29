@@ -36,7 +36,8 @@ android {
 
     sourceSets {
         // The same signed records that the JVM tests read.
-        getByName("androidTest").resources.directories += "../core/src/test/resources"
+        getByName("androidTest").resources.directories +=
+            listOf("../core/src/test/resources", "../evidence/src/test/resources")
     }
 }
 
@@ -51,6 +52,7 @@ ksp {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":evidence"))
     implementation(project(":qr"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

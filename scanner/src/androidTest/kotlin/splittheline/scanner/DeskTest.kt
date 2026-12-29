@@ -21,6 +21,8 @@ import splittheline.core.Venue.F
 import splittheline.core.scanner.LocalSnapshot.Message.Type
 import splittheline.core.scanner.LocalSnapshot.Status
 import splittheline.core.scanner.Phase
+import splittheline.evidence.EvidenceBatch
+import splittheline.evidence.EvidenceFile
 
 /** What volunteers do with three phones, from the first start on, without the drawing and the camera. */
 class DeskTest {
@@ -167,6 +169,116 @@ class DeskTest {
         assertNull(a.desk.answer)
         a.desk.unlocked()
         assertEquals("Admit 2", a.ticket(venue.ticket(2)))
+    }
+
+    /** The evidence of a whole event, checked with nothing but the event's manifest. */
+    @Test
+    fun aFinishedPhoneHandsOverASignedJournal() {
+        assertEquals("Admit 145", a.ticket(venue.ticket(145)))
+        assertEquals("Already used 145", a.ticket(venue.ticket(145)))
+        assertEquals("Go to Blue 03 300", a.ticket(venue.ticket(300)))
+        assertEquals("Cannot verify", a.ticket(Bytes.of(byteArrayOf(1, 2, 3))))
+        assertFalse(a.evidence().isFinal)
+
+        a.desk.go(Place.Finish)
+        a.desk.finish()
+        a.settle()
+        assertEquals(Place.Door, a.desk.place)
+        assertEquals(Phase.CLOSED, a.working.view.phase())
+        a.restart()
+        val evidence = a.evidence()
+        assertTrue(evidence.isFinal)
+        val batch = EvidenceBatch.open(EvidenceFile.read(evidence.file).single(), venue.manifest())
+        assertEquals(A, batch.device())
+        assertEquals(
+            listOf("ENROLLED", "OPENED", "ADMITTED", "CLOSED"), batch.entries().map { it.kind().name },
+        )
+        assertEquals(batch.entries().last().digest(), batch.finalHead().get().digest())
+        assertEquals(
+            listOf("ALREADY_ADMITTED 145 after 3", "WRONG_GROUP 300 after 3", "INVALID_TICKET null after 3"),
+            batch.refusals().map { "${it.reason()} ${it.ticket().orElse(null)} after ${it.afterSequence()}" },
+        )
+        // Once more, and it is the same journal.
+        val again = EvidenceBatch.open(EvidenceFile.read(a.evidence().file).single(), venue.manifest())
+        assertEquals(batch.entries(), again.entries())
+        assertEquals("Stop scanning 146", a.ticket(venue.ticket(146)))
+    }
+
+    /** One code is enough to show that a phone is ready, which only the owner of its key can do. */
+    @Test
+    fun aPhoneThatHasJoinedCanProveIt() {
+        val code = checkNotNull(e.evidence().code)
+        val batch = EvidenceBatch.open(code.toByteArray(), venue.manifest())
+        assertEquals(E, batch.device())
+        assertEquals(e.working.view.journalLength(), batch.entries().size.toLong())
+        assertTrue(batch.finalHead().isEmpty)
+    }
+
+    @Test
+    fun aPhoneThatWaitsForALaneCannotFinishAndSaysWhy() {
+        ask(e, A)
+        e.desk.go(Place.Finish)
+        e.desk.finish()
+        e.settle()
+        assertEquals("This phone still waits for a lane that it has asked for.", e.desk.refused)
+        assertEquals(Phase.OPEN, e.working.view.phase())
+        assertFalse(e.evidence().isFinal)
+        assertEquals("Blue 02 is not here yet 146", e.ticket(venue.ticket(146)))
+    }
+
+    /** The log of refusals survives a restart, and admits or refuses nobody. */
+    @Test
+    fun refusedScansAreStillThereAfterARestart() {
+        assertEquals("Go to Blue 03 300", a.ticket(venue.ticket(300)))
+        assertEquals("Cannot verify", a.ticket(Bytes.of(byteArrayOf(1))))
+        a.restart()
+        assertEquals("Go to Blue 03 301", a.ticket(venue.ticket(301)))
+        val batch = EvidenceBatch.open(EvidenceFile.read(a.evidence().file).single(), venue.manifest())
+        assertEquals(listOf(1L, 2L, 3L), batch.refusals().map { it.number() })
+        assertEquals(listOf(300L, null, 301L), batch.refusals().map { it.ticket().orElse(null) })
+        // A ticket that was refused elsewhere is not known here, and one that was refused here is not used.
+        assertEquals("Admit 145", a.ticket(venue.ticket(145)))
+        assertEquals(1, a.working.view.group(BLUE_02).get().used().get().count())
+    }
+
+    /** Turned-away tickets are only of interest later. Their log must never get in the way. */
+    @Test
+    fun theDoorGoesOnWithoutTheLogOfRefusedScans() {
+        a.close()
+        val log = context.getDatabasePath("${a.name}-refused.db")
+        context.deleteDatabase(log.name)
+        assertTrue(log.mkdir())
+        try {
+            a.start()
+            assertEquals("Admit 1", a.ticket(venue.ticket(1)))
+            assertEquals("Already used 1", a.ticket(venue.ticket(1)))
+            assertEquals("Admit 2", a.ticket(venue.ticket(2)))
+            assertEquals(0, a.evidence().refused)
+            assertEquals(4, a.evidence().entries)
+        } finally {
+            a.close()
+            log.deleteRecursively()
+            a.start()
+        }
+    }
+
+    @Test
+    fun anEventCanAlsoBeOpenedFromAFile() {
+        val phone = DeskPhone(context, "test-file")
+        phone.erase()
+        phone.start()
+        try {
+            val event = Venue(UUID.randomUUID(), 250, 1, 1, 2) { if (it == 1) phone.key().public else Venue.keyOf(it) }
+            phone.desk.openEvent("a photo".toByteArray())
+            phone.settle()
+            assertEquals("It is not a genuine event code.", phone.desk.refused)
+            phone.desk.openEvent(event.signedManifest().toByteArray())
+            phone.settle()
+            assertTrue(phone.desk.place is Place.ConfirmEvent)
+        } finally {
+            phone.close()
+            phone.erase()
+        }
     }
 
     @Test

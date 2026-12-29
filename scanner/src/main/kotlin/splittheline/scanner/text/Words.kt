@@ -105,6 +105,7 @@ private fun refusal(outcome: Outcome): String = when (outcome) {
     Outcome.UNKNOWN_GRANT -> "It confirms a handover that this phone never made."
     Outcome.EVENT_NOT_OPEN -> "This phone has not been opened yet."
     Outcome.EVENT_CLOSED -> "This phone has finished the event."
+    Outcome.REQUEST_OUTSTANDING -> "This phone still waits for a lane that it has asked for."
     Outcome.NOT_ENROLLED -> "This event does not include this phone. Show the organizer its code again."
     Outcome.OTHER_ENROLLMENT -> "This phone already belongs to another event."
     Outcome.INVALID_MANIFEST -> "It is not a genuine event code."

@@ -88,10 +88,18 @@ class DeskPhone(private val context: Context, val name: String) : AutoCloseable 
         takeAway()
     }
 
+    /** What the page for the organizer would show and save. */
+    fun evidence(): Evidence {
+        desk.prepareEvidence()
+        settle()
+        return checkNotNull(desk.evidence)
+    }
+
     override fun close() = station.close()
 
     fun erase() {
         context.deleteDatabase("$name.db")
+        context.deleteDatabase("$name-refused.db")
         KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(name)
     }
 

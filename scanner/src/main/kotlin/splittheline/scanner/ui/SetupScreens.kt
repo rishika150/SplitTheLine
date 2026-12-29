@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
 import splittheline.core.Fingerprint
 import splittheline.core.scanner.LocalSnapshot
+import splittheline.core.scanner.Phase
 import splittheline.scanner.Desk
 import splittheline.scanner.Offer
 import splittheline.scanner.Place
@@ -29,7 +31,10 @@ fun SetupScreens(state: StationState.New, desk: Desk, phone: PhoneActions) {
         is Place.ConfirmEvent -> ConfirmEventScreen(place.event, desk)
         else -> Page(
             "Set up this phone", null,
-            actions = { MainButton("Scan the event code") { desk.go(Place.Read(Purpose.EVENT)) } },
+            actions = {
+                MainButton("Scan the event code") { desk.go(Place.Read(Purpose.EVENT)) }
+                OtherButton("Open an event file", onClick = phone.openFile)
+            },
         ) {
             desk.refused?.let { Refusal(it) }
             Body("1. Show this code to the organizer. It holds this phone's public key and no secret.")
@@ -84,6 +89,7 @@ private fun ConfirmEventScreen(event: Offer.Event, desk: Desk) {
 @Composable
 fun JoinedScreen(state: StationState.Working, desk: Desk) {
     val name = nameOf(state.view.device())
+    LaunchedEffect(Unit) { desk.prepareEvidence() }
     Page(
         "Ready", null,
         actions = {
@@ -101,6 +107,10 @@ fun JoinedScreen(state: StationState.Working, desk: Desk) {
                 )
             }
             Body("Joined the event. It admits nobody until you scan the organizer's opening code.")
+        }
+        desk.evidence?.code?.let {
+            Body("Show this to the organizer. It proves that this phone is ready.", Colors.ink)
+            CodeCard(it, "Proof that phone $name is ready", isDense = true)
         }
     }
 }
@@ -158,7 +168,15 @@ fun LockedScreen(onUnlock: () -> Unit) = Page(
 }
 
 @Composable
-fun ThisPhoneScreen(state: StationState.Working, onBack: () -> Unit) = Page("This phone", onBack) {
+fun ThisPhoneScreen(state: StationState.Working, desk: Desk) = Page(
+    "This phone", desk::back,
+    actions = {
+        MainButton("Hand in the evidence") { desk.go(Place.HandIn) }
+        if (state.view.phase() == Phase.OPEN) {
+            OtherButton("Finish the event") { desk.go(Place.Finish) }
+        }
+    },
+) {
     val view: LocalSnapshot = state.view
     Panel {
         Fact("Phone", "${roleOf(state.manifest, view.device())} ${nameOf(view.device())}")
@@ -167,7 +185,7 @@ fun ThisPhoneScreen(state: StationState.Working, onBack: () -> Unit) = Page("Thi
         Fact("Records", "${view.journalLength()} entries, saved on this phone")
     }
     Panel {
-        Fact("Network", "None. This app has no permission to use one, and nothing is uploaded.")
+        Fact("Network", "None. This app has no permission to use one. Evidence leaves the phone only as a code or a file.")
         Fact("Key", state.key.fingerprint)
         Fact(
             "Key is kept in",
@@ -180,7 +198,7 @@ fun ThisPhoneScreen(state: StationState.Working, onBack: () -> Unit) = Page("Thi
 }
 
 @Composable
-private fun Fact(name: String, value: String) {
+fun Fact(name: String, value: String) {
     Text(name, style = MaterialTheme.typography.bodySmall, color = Colors.inkSoft)
     Text(value, style = MaterialTheme.typography.bodyLarge)
 }

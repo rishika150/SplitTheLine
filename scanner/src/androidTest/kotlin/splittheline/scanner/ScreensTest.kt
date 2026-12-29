@@ -29,6 +29,7 @@ import splittheline.core.Venue.A
 import splittheline.core.Venue.BLUE_02
 import splittheline.core.Venue.E
 import splittheline.core.scanner.LocalSnapshot.Status
+import splittheline.core.scanner.Phase
 import splittheline.scanner.ui.PhoneActions
 import splittheline.scanner.ui.Screens
 
@@ -39,6 +40,7 @@ class ScreensTest {
     private val phone = DeskPhone(InstrumentationRegistry.getInstrumentation().targetContext, "test-screens")
     private var confirmations = 0
     private var personIsRight = true
+    private val saved = mutableListOf<Pair<String, ByteArray>>()
 
     @Before
     fun newPhone() {
@@ -123,6 +125,32 @@ class ScreensTest {
         compose.onNodeWithText("E").assertIsDisplayed()
     }
 
+    @Test
+    fun theEventIsFinishedByAPersonAndItsEvidenceIsSaved() {
+        val venue = join(A)
+        show()
+        ticket(venue.ticket(145))
+        phone.takeAway()
+        compose.onNode(hasContentDescription("About this phone")).performClick()
+        compose.onNodeWithText("Finish the event").performClick()
+        compose.onNodeWithText("This cannot be undone").assertIsDisplayed()
+
+        personIsRight = false
+        compose.onNodeWithText("Finish the event").performClick()
+        phone.settle()
+        assertEquals(Phase.OPEN, phone.working.view.phase())
+
+        personIsRight = true
+        compose.onNodeWithText("Finish the event").performClick()
+        phone.settle()
+        compose.waitUntil(10_000) { phone.desk.evidence != null }
+        compose.onNodeWithText("This phone has finished the event").assertIsDisplayed()
+        compose.onNodeWithText("Show a ticket").assertDoesNotExist()
+        compose.onNodeWithText("Save it as a file").assertIsEnabled().performClick()
+        assertEquals("phone-A.evidence", saved.single().first)
+        compose.onNodeWithText("Saved").performScrollTo().assertIsDisplayed()
+    }
+
     /** With the largest text that Android offers nothing important may be cut off or out of reach. */
     @Test
     fun theLargestTextStillFits() {
@@ -176,6 +204,11 @@ class ScreensTest {
                     },
                     hasScreenLock = hasScreenLock, mayUseCamera = false, askForCamera = {},
                     openSecuritySettings = {},
+                    saveFile = { name, content ->
+                        saved += name to content
+                        phone.desk.fileSaved(true)
+                    },
+                    openFile = {},
                 ),
             )
         }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import splittheline.core.Bytes
 import splittheline.core.EventManifest
+import splittheline.core.FinalHead
 import splittheline.core.Fingerprint
 import splittheline.core.GrantChain
 import splittheline.core.JournalEntry
@@ -28,7 +29,11 @@ import splittheline.core.scanner.Outcome
 import splittheline.core.scanner.RecoveryException
 import splittheline.core.scanner.Scanner
 import splittheline.core.scanner.StoreException
+import splittheline.evidence.EvidenceBatch
+import splittheline.evidence.EvidenceFile
+import splittheline.evidence.RefusedScan
 import splittheline.scanner.keys.DeviceKey
+import splittheline.scanner.store.RefusedScans
 import splittheline.scanner.store.RoomScannerStore
 
 /**
@@ -43,6 +48,7 @@ class Station(
 ) : AutoCloseable {
     private val worker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val store = RoomScannerStore(context, "$name.db")
+    private val refused = RefusedScans(context, "$name-refused.db")
     private val current = MutableStateFlow<StationState>(StationState.Starting)
     private var key: DeviceKey? = null
     private var scanner: Scanner? = null
@@ -132,6 +138,9 @@ class Station(
         val working = checkNotNull(scanner)
         val before = checkNotNull(current.value as? StationState.Working)
         val decision = working.execute(command)
+        if (command is Command.Admit) {
+            remember(decision, before.view.journalLength())
+        }
         current.value = try {
             val view = working.snapshot()
             // Admissions are what has to be quick, and they never move a lane.
@@ -143,6 +152,45 @@ class Station(
             unreadable(e)
         }
         decision
+    }
+
+    /** Only for the organizer. Whether it works makes no difference to the answer at the door. */
+    private fun remember(decision: Decision, afterSequence: Long) {
+        val reason = RefusedScan.reasonOf(decision).orElse(null) ?: return
+        try {
+            refused.add(reason, afterSequence, decision.ticket().orElse(null))
+        } catch (e: RuntimeException) {
+            failures.record(Outcome.STORAGE_FAILURE, e)
+        }
+    }
+
+    /**
+     * Everything that this phone has recorded, signed with its key. It can be made as often as anybody
+     * likes. Null if it cannot be read or signed now.
+     */
+    suspend fun evidence(): Evidence? = onWorker {
+        val working = checkNotNull(scanner)
+        try {
+            val entries = working.journalAfter(0)
+            val scans = try {
+                refused.all()
+            } catch (e: RuntimeException) {
+                failures.record(Outcome.STORAGE_FAILURE, e)
+                emptyList()
+            }
+            val end = working.snapshot().finalHead().map { FinalHead.decode(it.toByteArray()) }
+            val batches = EvidenceBatch.split(
+                working.manifest(), working.device(), entries, scans, end, checkNotNull(key).signer,
+            )
+            val only = batches.singleOrNull()?.encoded()?.takeIf { it.size <= Evidence.LARGEST_CODE }
+            Evidence(only?.let(Bytes::of), EvidenceFile.write(batches), entries.size, scans.size, end.isPresent)
+        } catch (e: StoreException) {
+            failures.record(Outcome.STORAGE_FAILURE, e)
+            null
+        } catch (e: GeneralSecurityException) {
+            failures.record(Outcome.SIGNING_FAILED, e)
+            null
+        }
     }
 
     /**
@@ -189,6 +237,7 @@ class Station(
     override fun close() {
         worker.close()
         store.close()
+        refused.close()
     }
 
     private fun unreadable(cause: StoreException): StationState {
@@ -220,6 +269,21 @@ sealed interface StationState {
 
     /** This phone must not scan. Its records stay as they are. */
     data class Stopped(val problem: Problem) : StationState
+}
+
+/**
+ * What the organizer gets from this phone.
+ *
+ * @param code all of it as one code, if it is short enough
+ * @param isFinal whether the phone has finished, so that nothing can be added any more
+ */
+class Evidence(
+    val code: Bytes?, val file: ByteArray, val entries: Int, val refused: Int, val isFinal: Boolean,
+) {
+    companion object {
+        /** What a code of the largest size holds that phones and cameras are asked to read here. */
+        const val LARGEST_CODE = 666
+    }
 }
 
 data class Key(val fingerprint: String, val protection: DeviceKey.Protection)

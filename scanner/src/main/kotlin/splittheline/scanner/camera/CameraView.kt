@@ -41,7 +41,11 @@ fun CameraView(
     val report by rememberUpdatedState(onPicture)
     val unavailable by rememberUpdatedState(onUnavailable)
     val view = remember {
-        PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+        PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            // The other kind is drawn beside the page and does not stay inside its frame.
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
     }
     AndroidView(factory = { view }, modifier = modifier)
 

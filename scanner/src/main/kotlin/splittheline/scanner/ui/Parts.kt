@@ -148,10 +148,14 @@ fun LaneMark() = Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).backgro
 /**
  * Signed bytes for the other phone's camera. Every module has the same whole number of pixels, because
  * uneven ones are hard to read. The screen is as bright as it can be while a code is shown.
+ *
+ * @param isDense for what the organizer's camera reads at leisure. It holds more, and forgives less.
  */
 @Composable
-fun CodeCard(code: Bytes, description: String) {
-    val symbol = remember(code) { QrSymbol.of(code.toByteArray()) }
+fun CodeCard(code: Bytes, description: String, isDense: Boolean = false) {
+    val symbol = remember(code) {
+        if (isDense) QrSymbol.ofEvent(code.toByteArray()) else QrSymbol.of(code.toByteArray())
+    }
     val modules = symbol.size() + 2 * QrSymbol.QUIET_ZONE
     BoxWithConstraints(
         Modifier.fillMaxWidth().clip(panel).background(Color.White),

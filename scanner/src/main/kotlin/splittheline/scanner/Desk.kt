@@ -27,6 +27,11 @@ sealed interface Place {
 
     data object ThisPhone : Place
 
+    /** Everything that this phone has, for the organizer. */
+    data object HandIn : Place
+
+    data object Finish : Place
+
     /** Choosing a lane to take over, and the phone that has it. */
     data object Ask : Place
 
@@ -62,6 +67,14 @@ class Desk(
     var refused: String? by mutableStateOf(null)
         private set
 
+    /** Made for the page that shows it, and gone with it. */
+    var evidence: Evidence? by mutableStateOf(null)
+        private set
+
+    /** What became of the last file that somebody wanted to save. */
+    var saved: Boolean? by mutableStateOf(null)
+        private set
+
     var takeCodeAway: Boolean by mutableStateOf(false)
         private set
 
@@ -85,6 +98,8 @@ class Desk(
         gate = CodeGate(gate.code, now)
         answer = null
         refused = null
+        evidence = null
+        saved = null
         takeCodeAway = false
     }
 
@@ -93,6 +108,7 @@ class Desk(
             is Place.Lane, Place.Ask -> Place.Lanes
             is Place.Read -> from.group?.let(Place::Lane) ?: Place.Door
             is Place.ConfirmRelease -> Place.Lane(from.release.group.index())
+            Place.HandIn, Place.Finish -> Place.ThisPhone
             else -> Place.Door
         },
     )
@@ -195,6 +211,35 @@ class Desk(
             open(Place.Lane(release.group.index()))
         } else {
             refused = refusal(decision.outcome(), decision.detail().orElse(null))
+        }
+    }
+
+    /** Called by the pages that show evidence, whenever there may be more of it than before. */
+    fun prepareEvidence() {
+        if (!isWorking) work { evidence = station.evidence() }
+    }
+
+    fun fileSaved(worked: Boolean) {
+        used()
+        saved = worked
+    }
+
+    /** A file instead of the event code, for events that do not fit into one. */
+    fun openEvent(file: ByteArray?) = work {
+        when (val offer = file?.let { station.offer(Bytes.of(it)) }) {
+            is Offer.Event -> open(Place.ConfirmEvent(offer))
+            is Offer.Refused -> refused = refusal(offer.outcome)
+            null -> refused = "The file cannot be read."
+        }
+    }
+
+    /** Ends the event on this phone, and with it every lane that is still here. Cannot be undone. */
+    fun finish() = work {
+        val decision = station.execute(Command.Close())
+        if (decision.outcome().kind() == Outcome.Kind.DONE || decision.outcome().kind() == Outcome.Kind.REPEATED) {
+            open(Place.Door)
+        } else {
+            refused = refusal(decision.outcome())
         }
     }
 

@@ -29,6 +29,9 @@ class PhoneActions(
     val mayUseCamera: Boolean,
     val askForCamera: () -> Unit,
     val openSecuritySettings: () -> Unit,
+    /** Lets the person choose where a file goes. This works without any permission. */
+    val saveFile: (name: String, content: ByteArray) -> Unit,
+    val openFile: () -> Unit,
 )
 
 @Composable
@@ -62,9 +65,12 @@ private fun WorkingScreens(state: StationState.Working, desk: Desk, phone: Phone
         }
         Place.Ask -> AskScreen(state, desk)
         Place.Lanes -> LanesScreen(state, desk)
-        Place.ThisPhone -> ThisPhoneScreen(state, desk::back)
+        Place.ThisPhone -> ThisPhoneScreen(state, desk)
+        Place.HandIn -> HandInScreen(state, desk, phone)
+        Place.Finish -> FinishScreen(state, desk) { phone.confirmPerson("Finish the event", desk::finish) }
         is Place.ConfirmEvent, Place.Door -> when {
             state.view.phase() == Phase.READY -> JoinedScreen(state, desk)
+            state.view.phase() == Phase.CLOSED -> FinishedScreen(state, desk, phone)
             unchecked != null -> RestartedScreen(unchecked, state, desk::admissionChecked)
             else -> DoorScreen(state, desk, phone)
         }
