@@ -10,8 +10,11 @@ const VIEWS = ['Observer', 'Scanner A', 'Scanner E', 'Server'] as const;
  */
 async function freeze(demo: Demo): Promise<void> {
   await demo.stopClock();
-  await demo.page.addStyleTag({
-    content: '*, *::before, *::after { animation-play-state: paused !important; }',
+  // Not in a <style>, which the content security policy of the built page forbids.
+  await demo.page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('*, *::before, *::after { animation-play-state: paused !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   });
 }
 
@@ -199,7 +202,7 @@ test('incomplete evidence is shown as the server had it, and then as complete', 
   await seek(page, 2_500);
   const late = await painted(page);
   expect(late.title).toBe('All journals are here');
-  expect(late.body).toContain('have not reconciled');
+  expect(late.body).toContain('the journals agree with each other');
   expect(late.summary).toContain('6 of 6 journals');
 });
 
@@ -231,9 +234,8 @@ test('the pixels of the story and of the scanners change together', async ({ dem
       async (images) => {
         const [first, second] = await Promise.all(
           images.map(async (image) => {
-            const bitmap = await createImageBitmap(
-              await (await fetch(`data:image/png;base64,${image}`)).blob(),
-            );
+            const bytes = Uint8Array.from(atob(image), (one) => one.charCodeAt(0));
+            const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
             const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
             const context = canvas.getContext('2d');
             context?.drawImage(bitmap, 0, 0);
@@ -283,6 +285,9 @@ test('the pixels of the story and of the scanners change together', async ({ dem
       }
     }
   }
+  // Playwright adds a style of its own for each picture, and the content security policy refuses it in WebKit.
+  const own = demo.complaints.filter((text) => !text.startsWith('Refused to apply a stylesheet'));
+  demo.complaints.splice(0, Infinity, ...own);
 });
 
 test('for E, a receipt that is lost looks like one that arrives', async ({ demo, page }) => {

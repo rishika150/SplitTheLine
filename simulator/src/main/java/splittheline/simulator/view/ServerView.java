@@ -3,10 +3,11 @@ package splittheline.simulator.view;
 import java.util.List;
 
 /**
- * The simulated venue server's perspective: the manifest, and the journals it has been sent. It is
- * not reconciled, and says nothing about who holds a group now.
+ * The simulated venue server's perspective: the manifest, and the journals it has been sent. It says
+ * nothing about who holds a group now.
  *
- * @param reconciliation always NOT_PERFORMED
+ * @param reconciliation INCOMPLETE until every journal is here to its signed end and every handover is
+ *     accounted for, then RECONCILED. CONTRADICTORY if the journals cannot all be true.
  * @param admissions what the received journals say, by ticket
  * @param conflictingTickets tickets that more than one journal admits
  * @param recent how many of the last events are newer than the step that the request names. It is an

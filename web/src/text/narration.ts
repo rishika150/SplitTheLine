@@ -164,7 +164,7 @@ export function admissionResult({ totals, monitor }: ObserverView): string {
 
 /**
  * What the server has, as the observer can see it. The observer knows the totals because it has watched
- * everything. The server only knows what it was sent, and nobody has compared that yet.
+ * everything. The server only knows what it was sent, and compares that.
  *
  * @param early after the first upload, if that did not give the server everything
  */
@@ -186,12 +186,17 @@ export function serverHas(
   return (
     `All ${WORDS[scanners.length]?.toLowerCase() ?? scanners.length} journals` +
     `${first === undefined ? '' : `, ${sentence(first)}’s first`}. ` +
-    `The evidence is complete now${notReconciled(server) ? ', but the journals have not been reconciled' : ''}.`
+    `The evidence is complete now, ${agreement(server)}.`
   );
 }
 
-const notReconciled = ({ reconciliation }: { reconciliation: string }) =>
-  reconciliation === 'NOT_PERFORMED';
+/** What came of comparing the journals, once all of them are here. */
+const agreement = ({ reconciliation }: Pick<ServerView, 'reconciliation'>): string =>
+  ({
+    RECONCILED: 'and the journals agree with each other',
+    INCOMPLETE: 'but something in the journals is not explained yet',
+    CONTRADICTORY: 'but the journals contradict each other',
+  })[reconciliation];
 
 /** What the visitor hears after the right answer. */
 export const ANSWER =
@@ -278,7 +283,7 @@ export function serverSays(view: ServerView, first: ServerView | null = null): S
   const others = evidence.length - early.length;
   return {
     title: 'All journals are here',
-    body: `They report these admissions: ${reported(view)}. I have checked the signatures${notReconciled(view) ? ', and have not reconciled the journals with each other' : ''}.`,
+    body: `They report these admissions: ${reported(view)}. I have checked the signatures, ${agreement(view)}.`,
     ...(first !== null && {
       note: `${sentence(early.map(({ scanner }) => scanner))}’s journal came first. With it alone, I only knew of ${reported(first)}. Then the other ${WORDS[others]?.toLowerCase() ?? others} arrived.`,
     }),

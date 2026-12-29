@@ -443,7 +443,7 @@
       "admissions" : [ ],
       "transfers" : [ ],
       "conflictingTickets" : [ ],
-      "reconciliation" : "NOT_PERFORMED",
+      "reconciliation" : "INCOMPLETE",
       "events" : [ {
         "sequence" : 1,
         "kind" : "SCANNER_ENROLLED",

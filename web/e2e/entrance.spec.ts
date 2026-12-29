@@ -177,7 +177,7 @@ test('shows which lanes have stopped, and that the others go on', async ({ demo,
   });
 });
 
-test('scanners can finish and send their journals, and nothing is reconciled', async ({ demo, page }) => {
+test('scanners can finish and send their journals, and the server sees what is missing', async ({ demo, page }) => {
   const entrance = new Entrance(demo, page);
   await entrance.open();
   await entrance.scan(251, 'B', '251 admitted at B.');
@@ -192,7 +192,7 @@ test('scanners can finish and send their journals, and nothing is reconciled', a
   const dialog = page.getByRole('dialog');
   await demo.press(dialog.getByRole('button', { name: 'Server', exact: true }));
   await expect(dialog).toContainText('It has 1 of 6 journals');
-  await expect(dialog).toContainText('Nothing here is reconciled.');
+  await expect(dialog).toContainText('It cannot say yet whether everything adds up.');
 });
 
 test('every forgery is refused by the real engine, in words', async ({ demo, page }) => {

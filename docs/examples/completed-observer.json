@@ -518,7 +518,7 @@
         "reportedBy" : [ "A", "E" ]
       } ],
       "conflictingTickets" : [ ],
-      "reconciliation" : "NOT_PERFORMED",
+      "reconciliation" : "RECONCILED",
       "events" : [ {
         "sequence" : 1,
         "kind" : "SCANNER_ENROLLED",
@@ -1096,6 +1096,11 @@
           "actual" : "false",
           "met" : true
         }, {
+          "what" : "reconciliation after E",
+          "expected" : "INCOMPLETE",
+          "actual" : "INCOMPLETE",
+          "met" : true
+        }, {
           "what" : "admissions that the server knows of",
           "expected" : "[146 at E]",
           "actual" : "[146 at E]",
@@ -1104,6 +1109,11 @@
           "what" : "evidence is complete",
           "expected" : "true",
           "actual" : "true",
+          "met" : true
+        }, {
+          "what" : "reconciliation",
+          "expected" : "RECONCILED",
+          "actual" : "RECONCILED",
           "met" : true
         }, {
           "what" : "admissions that the server knows of",

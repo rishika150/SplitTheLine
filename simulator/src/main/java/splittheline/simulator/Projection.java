@@ -319,7 +319,7 @@ final class Projection {
                 order.stream().map(transfers::get).toList(),
                 admissions.entrySet().stream().filter(entry -> entry.getValue().size() > 1)
                         .map(Map.Entry::getKey).toList(),
-                "NOT_PERFORMED", events(TraceEvent.SERVER, event -> true, false),
+                record.inbox().status().name(), events(TraceEvent.SERVER, event -> true, false),
                 recent(TraceEvent.SERVER, event -> true, since));
     }
 

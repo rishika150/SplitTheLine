@@ -206,7 +206,7 @@ class PerspectiveTest {
                 server.coverage());
         assertFalse(evidence(server, "A").reachable());
         assertTrue(evidence(server, "B").reachable());
-        assertEquals("NOT_PERFORMED", server.reconciliation());
+        assertEquals("INCOMPLETE", server.reconciliation());
         assertFalse(server.toString().contains("145"));
     }
 
@@ -239,6 +239,38 @@ class PerspectiveTest {
         assertEquals(1, both.transfers().size());
         assertEquals(List.of("A", "B", "C", "D", "F"), both.coverage().missing());
         assertEquals(List.of(), both.conflictingTickets());
+        assertEquals("INCOMPLETE", both.reconciliation());
+    }
+
+    /** E before A, the same thing sent again, and an end that is missing at first. */
+    @Test
+    void lateJournalsTurnFromIncompleteToReconciled() {
+        world.scan("E", 146);
+        for (String scanner : List.of("A", "E")) {
+            world.perform(new Action.Reconnect(scanner));
+        }
+        world.perform(new Action.Upload("E"));
+        for (String scanner : List.of("E", "B", "C", "D", "F", "A")) {
+            world.perform(new Action.Close(scanner));
+            world.perform(new Action.Upload(scanner));
+            world.perform(new Action.Upload(scanner));
+            assertEquals(scanner.equals("A") ? "RECONCILED" : "INCOMPLETE",
+                    world.server().reconciliation(), "after " + scanner);
+        }
+        assertEquals(2, world.server().admissions().size());
+    }
+
+    /** What a lost scanner knew can never arrive. The others being complete does not hide that. */
+    @Test
+    void aLostScannerKeepsTheEventIncomplete() {
+        world.perform(new Action.Lose("E"));
+        world.perform(new Action.Reconnect("A"));
+        for (String scanner : List.of("A", "B", "C", "D", "F")) {
+            world.perform(new Action.Close(scanner));
+            world.perform(new Action.Upload(scanner));
+        }
+        assertEquals(List.of("E"), world.server().coverage().missing());
+        assertEquals("INCOMPLETE", world.server().reconciliation());
     }
 
     @Test
@@ -295,7 +327,7 @@ class PerspectiveTest {
                 new ServerView.Admission(145, BLUE_02, "B"),
                 new ServerView.Admission(251, "Blue 03", "B")), server.admissions());
         assertEquals(List.of(145L), server.conflictingTickets());
-        assertEquals("NOT_PERFORMED", server.reconciliation());
+        assertEquals("CONTRADICTORY", server.reconciliation());
         assertFalse(server.coverage().complete());
     }
 

@@ -300,7 +300,7 @@ test('the observer knows the result while the server is still waiting', async ({
   // At that step the simulator itself says both things.
   expect(then).toMatchObject({
     totals: { admitted: 2, duplicateAdmissions: 0 },
-    server: { coverage: { missing: ['A', 'B', 'C', 'D', 'F'] }, reconciliation: 'NOT_PERFORMED' },
+    server: { coverage: { missing: ['A', 'B', 'C', 'D', 'F'] }, reconciliation: 'INCOMPLETE' },
     monitor: { status: 'VERIFIED' },
   });
   const seekTo = (time: number) =>
@@ -316,7 +316,7 @@ test('the observer knows the result while the server is still waiting', async ({
     [2_900, '1 of 6 journals. The evidence is still incomplete.'],
     [
       3_300,
-      'All six journals, E’s first. The evidence is complete now, but the journals have not been reconciled.',
+      'All six journals, E’s first. The evidence is complete now, and the journals agree with each other.',
     ],
   ] as const) {
     await seekTo(time);

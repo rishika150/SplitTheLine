@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GroupAuthority, ObserverView, TraceEntry } from '../api/types.ts';
+import type { GroupAuthority, ObserverView, ServerView, TraceEntry } from '../api/types.ts';
 import type { Scene } from '../story/scenes.ts';
 import { examples } from '../test/examples.ts';
 import { scannerCard } from './cards.ts';
@@ -190,6 +190,7 @@ describe('the result at the end', () => {
       ...examples.server,
       evidence: examples.server.evidence.map((one) => ({ ...one, state: 'FINAL' as const })),
       coverage: { complete: true, missing: [] },
+      reconciliation: 'RECONCILED' as const,
       admissions: [
         { ticket: 145, group: 'Blue 02', scanner: 'A' },
         { ticket: 146, group: 'Blue 02', scanner: 'E' },
@@ -211,12 +212,12 @@ describe('the result at the end', () => {
       title: 'All journals are here',
       note: 'E’s journal came first. With it alone, I only knew of 146 at E. Then the other five arrived.',
     });
-    expect(serverSays(complete).body).toContain('have not reconciled');
+    expect(serverSays(complete).body).toContain('and the journals agree with each other');
     expect(serverSays(complete).note).toBeUndefined();
   });
 
   it('tells what the observer saw from what the server has', () => {
-    const server = (missing: string[], reconciliation = 'NOT_PERFORMED') => ({
+    const server = (missing: string[], reconciliation: ServerView['reconciliation'] = 'RECONCILED') => ({
       ...examples.completed,
       server: {
         coverage: { complete: missing.length === 0, missing },
@@ -228,19 +229,20 @@ describe('the result at the end', () => {
       '1 of 6 journals. The evidence is still incomplete.',
     );
     expect(serverHas(server([]), server(['A', 'B', 'C', 'D', 'F']))).toBe(
-      'All six journals, E’s first. The evidence is complete now, but the journals have not been reconciled.',
+      'All six journals, E’s first. The evidence is complete now, and the journals agree with each other.',
     );
     expect(serverHas(server([]))).toContain('All six journals. The evidence is complete now');
     // It is said because the server says so, and not because it always was like that.
-    expect(serverHas(server([], 'SOMETHING_ELSE'))).not.toContain('reconciled');
+    expect(serverHas(server([], 'INCOMPLETE'))).toContain('not explained yet');
+    expect(serverHas(server([], 'CONTRADICTORY'))).toContain('contradict each other');
     // The totals of the observer do not depend on any of this.
     expect(admissionResult(server(['A', 'B', 'C', 'D', 'E', 'F']))).toBe(
       'Two tickets admitted. No duplicates.',
     );
   });
 
-  it('does not take uploaded journals for reconciled ones', () => {
-    expect(told('synced', examples.completed)?.body).toContain('have not been reconciled');
+  it('says at the end whether the journals agree', () => {
+    expect(told('synced', examples.completed)?.body).toContain('and the journals agree with each other');
   });
 });
 

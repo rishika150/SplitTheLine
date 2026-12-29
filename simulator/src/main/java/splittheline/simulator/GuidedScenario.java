@@ -98,12 +98,14 @@ final class GuidedScenario {
         }
         story.act(new Action.Upload("E"));
         story.expect("evidence is complete after E", "false", story.server().coverage().complete());
+        story.expect("reconciliation after E", "INCOMPLETE", story.server().reconciliation());
         story.expect("admissions that the server knows of", "[146 at E]", story.known());
         for (String scanner : List.of("A", "B", "C", "D", "F")) {
             story.act(new Action.Upload(scanner));
         }
         ServerView server = story.server();
         story.expect("evidence is complete", "true", server.coverage().complete());
+        story.expect("reconciliation", "RECONCILED", server.reconciliation());
         story.expect("admissions that the server knows of", "[145 at A, 146 at E]",
                 story.known());
         story.expect("transfers that the server knows of", "[Blue 02 from A to E]",

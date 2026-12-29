@@ -126,6 +126,8 @@ const cause = oneOf(
 );
 export type Cause = Decoded<typeof cause>;
 
+/** Whether the journals that have arrived add up. */
+const reconciliation = oneOf('INCOMPLETE', 'RECONCILED', 'CONTRADICTORY');
 const coverage = object({ complete: boolean, missing: list(string) });
 
 export const observerView = object({
@@ -182,7 +184,7 @@ export const observerView = object({
     failed: integer,
     transfers: integer,
   }),
-  server: object({ coverage, reconciliation: string }),
+  server: object({ coverage, reconciliation }),
   monitor: object({ status: oneOf('VERIFIED', 'INSUFFICIENT_EVIDENCE', 'VIOLATED') }),
   assessment: object({
     safety: oneOf('NO_VIOLATION_SEEN', 'VIOLATED'),
@@ -238,7 +240,7 @@ export const serverView = object({
     object({ group: string, from: string, to: string, reportedBy: list(string) }),
   ),
   conflictingTickets: list(integer),
-  reconciliation: string,
+  reconciliation,
 });
 export type ServerView = Decoded<typeof serverView>;
 

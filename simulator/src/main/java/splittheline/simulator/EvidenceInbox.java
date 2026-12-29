@@ -16,11 +16,13 @@ import splittheline.core.ProtocolException;
 import splittheline.core.Receipt;
 import splittheline.core.Ticket;
 import splittheline.core.TransferRequest;
+import splittheline.reconciliation.Reconciliation;
+import splittheline.reconciliation.Report;
 
 /**
  * What the simulated venue server has: the manifest, and the journals that scanners chose to send. It
- * checks each upload and keeps it. It does not reconcile anything and has no say in who holds a group.
- * Immutable, so that the history can keep every state of it.
+ * checks each upload, keeps it, and compares the journals the way the organizer's service does. It has no
+ * say in who holds a group. Immutable, so that the history can keep every state of it.
  */
 final class EvidenceInbox {
     /** @param finalHead the device's signature over the end of its journal, if it has closed */
@@ -42,6 +44,8 @@ final class EvidenceInbox {
 
     private final EventManifest manifest;
     private final Map<Integer, DeviceEvidence> received;
+    /** Worked out when somebody asks. Two threads could only come to the same result. */
+    private Report.Status status;
 
     EvidenceInbox(EventManifest manifest) {
         this(manifest, Map.of());
@@ -54,6 +58,18 @@ final class EvidenceInbox {
 
     DeviceEvidence from(int device) {
         return received.getOrDefault(device, NOTHING);
+    }
+
+    /** Whether the journals add up, going by nothing but what is here. */
+    Report.Status status() {
+        if (status == null) {
+            Map<Integer, splittheline.reconciliation.DeviceEvidence> evidence = new HashMap<>();
+            received.forEach((device, one) -> evidence.put(device,
+                    new splittheline.reconciliation.DeviceEvidence(
+                            one.entries(), one.finalHead().stream().toList())));
+            status = Reconciliation.of(manifest, evidence).status();
+        }
+        return status;
     }
 
     /** The inbox with further entries of one journal, which must follow the ones already here. */

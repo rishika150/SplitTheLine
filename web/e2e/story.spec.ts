@@ -69,7 +69,7 @@ test('tells the whole story with what the scanners really did', async ({ demo, p
   await expect(demo.panel).toContainText('What the observer saw');
   await expect(demo.panel).toContainText('What the server has');
   await expect(demo.panel).toContainText('All six journals, E’s first.');
-  await expect(demo.panel).toContainText('have not been reconciled');
+  await expect(demo.panel).toContainText('the journals agree with each other');
   await expect(demo.panel.locator('dl')).toHaveText(
     /Admissions\s*2\s*Refused scans\s*4\s*Duplicate admissions\s*0\s*Handovers\s*1/,
   );
@@ -79,7 +79,7 @@ test('tells the whole story with what the scanners really did', async ({ demo, p
   expect(await demo.ask('/views/observer')).toMatchObject({
     totals: { admitted: 2, rejected: 4, duplicateAdmissions: 0, transfers: 1 },
     monitor: { status: 'VERIFIED' },
-    server: { reconciliation: 'NOT_PERFORMED' },
+    server: { reconciliation: 'RECONCILED' },
   });
   expect(await demo.ask('')).toMatchObject({ status: 'COMPLETED', milestone: 9 });
   expect(demo.advanced()).toBe(9);
@@ -225,6 +225,6 @@ test.describe('perspectives at the lost receipt', () => {
     await expect(demo.board).toContainText('6 of 6 journals');
     await expect(demo.scanner('A')).toContainText('Reports 145 admitted');
     await expect(demo.scanner('E')).toContainText('Reports 146 admitted');
-    await expect(demo.panel).toContainText('have not reconciled');
+    await expect(demo.panel).toContainText('the journals agree with each other');
   });
 });

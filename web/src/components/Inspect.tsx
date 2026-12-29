@@ -430,7 +430,15 @@ function OfServer({ view }: { view: ServerView }) {
           ],
         }))}
       />
-      <p>Nothing here is reconciled.</p>
+      <p>
+        {
+          {
+            RECONCILED: 'The journals agree with each other, and nothing is missing.',
+            INCOMPLETE: 'It cannot say yet whether everything adds up.',
+            CONTRADICTORY: 'The journals contradict each other. It keeps both, and decides for neither.',
+          }[view.reconciliation]
+        }
+      </p>
     </>
   );
 }

@@ -111,8 +111,8 @@ export function contradictions(seen: Painted): string[] {
   if (/145 gets in|battery|^I hold/.test(seen.title) && /Locked/.test(seen.a)) {
     found.push('A is locked, and the story does not know it');
   }
-  if (/reconciled/.test(seen.body) && !/(not been|not) reconciled/.test(seen.body)) {
-    found.push('somebody has reconciled something');
+  if (/journals agree/.test(seen.body) && !/All (six )?journals|signatures/.test(seen.body)) {
+    found.push('journals agree that are not there');
   }
   if ((seen.title.match(/145 gets in|Nobody|takes the lane|Should A|is refused|Only E|its answer|tickets admitted|battery/g) ?? []).length > 1) {
     found.push('two titles at once');
