@@ -15,5 +15,12 @@
     "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.cache/tsc/node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e"]
+  "include": [
+    "vite.config.ts",
+    "vite.organizer.config.ts",
+    "playwright.config.ts",
+    "playwright.organizer.config.ts",
+    "e2e",
+    "e2e-organizer"
+  ]
 }

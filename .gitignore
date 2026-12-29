@@ -4,6 +4,7 @@
 build/
 node_modules/
 web/dist/
+web/dist-organizer/
 web/test-results/
 web/playwright-report/
 

@@ -20,5 +20,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.cache/tsc/app.tsbuildinfo"
   },
-  "include": ["src"]
+  "include": ["src", "organizer"]
 }
