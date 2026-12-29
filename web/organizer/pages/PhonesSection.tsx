@@ -33,7 +33,7 @@ export function PhonesSection({ event, reload }: { event: EventView; reload: () 
                 <th scope="col">Journal</th>
                 {isRunning && (
                   <th scope="col" className={styles.number}>
-                    Let in
+                    Admitted
                   </th>
                 )}
                 <th scope="col">Last heard of</th>

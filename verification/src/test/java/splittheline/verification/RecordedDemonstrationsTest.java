@@ -193,7 +193,7 @@ class RecordedDemonstrationsTest {
 
     /**
      * The limit of the design. A phone cannot tell that its whole storage is an older copy, so a ticket
-     * gets in twice. Afterwards the journals show it, and neither of them is believed over the other.
+     * is admitted twice. Afterwards the journals show it, and neither of them is believed over the other.
      */
     private String anOlderCopy() throws Exception {
         try (Phones phones = new Phones(Venue.northLawn(), directory)) {

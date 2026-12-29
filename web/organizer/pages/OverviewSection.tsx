@@ -14,7 +14,7 @@ export function OverviewSection({ event }: { event: EventView }) {
         <>
           <Result event={event} />
           <dl className={styles.facts}>
-            <Fact name="Let in" value={report.totals.admitted} of={event.tickets}>
+            <Fact name="Admitted" value={report.totals.admitted} of={event.tickets}>
               {event.phase === 'OPEN' ? 'as far as phones have reported' : 'different tickets'}
             </Fact>
             <Fact name="Complete journals" value={report.completeJournals} of={event.phones.length}>
@@ -67,7 +67,7 @@ export function OverviewSection({ event }: { event: EventView }) {
                   <>
                     <th scope="col">Now known</th>
                     <th scope="col" className={styles.number}>
-                      Let in
+                      Admitted
                     </th>
                   </>
                 )}
@@ -140,7 +140,7 @@ function Result({ event }: { event: EventView }) {
         {report.totals.admittedAgain > 0 &&
           ` ${count(report.totals.admittedAgain, 'admission')} too many ${report.totals.admittedAgain === 1 ? 'is' : 'are'} on record.`}
         {report.totals.unexplained > 0 &&
-          ` ${count(report.totals.unexplained, 'used ticket')} ${report.totals.unexplained === 1 ? 'has' : 'have'} no record of who let ${report.totals.unexplained === 1 ? 'it' : 'them'} in.`}
+          ` ${count(report.totals.unexplained, 'used ticket')} ${report.totals.unexplained === 1 ? 'has' : 'have'} no record of which phone admitted ${report.totals.unexplained === 1 ? 'it' : 'them'}.`}
       </span>
     </p>
   );

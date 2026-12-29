@@ -39,7 +39,7 @@ const STORY: Readonly<Record<string, Told>> = {
     next: 'Scan ticket 145',
   },
   'first-scan': {
-    title: 'Ticket 145 gets in',
+    title: 'Ticket 145 is admitted',
     turn: 'SCAN_ADMITTED A',
     sentences: [
       ['A admits and records it.', 'SCAN_ADMITTED A'],
@@ -96,7 +96,7 @@ const STORY: Readonly<Record<string, Told>> = {
     title: 'Only E admits 146',
     turn: 'SCAN_ADMITTED E',
     sentences: [
-      ['A refuses 146, and E lets it in once.', 'SCAN_ADMITTED E'],
+      ['A refuses 146, and E admits it once.', 'SCAN_ADMITTED E'],
       ['A restart does not unlock A.', 'SCANNER_RESTARTED A'],
       ['E answers its old code with the same receipt.', 'GRANT_REPEATED E'],
       ['146 stays used.', 'SCAN_REJECTED E'],

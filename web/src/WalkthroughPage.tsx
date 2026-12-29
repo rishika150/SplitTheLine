@@ -18,7 +18,7 @@ export default function WalkthroughPage() {
     >
       <p className={styles.opening}>
         Two lanes, one scanner with an almost empty battery, a spare, and no network. Can the same ticket
-        get two people in?
+        be admitted twice?
       </p>
       <ol>
         {STORY.map(({ view, events }, index) => {

@@ -1126,12 +1126,12 @@
           "actual" : "[Blue 02 from A to E]",
           "met" : true
         }, {
-          "what" : "tickets let in",
+          "what" : "tickets admitted",
           "expected" : "2",
           "actual" : "2",
           "met" : true
         }, {
-          "what" : "tickets let in twice",
+          "what" : "tickets admitted twice",
           "expected" : "0",
           "actual" : "0",
           "met" : true

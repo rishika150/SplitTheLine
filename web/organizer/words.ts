@@ -55,10 +55,10 @@ export function describe(incident: Incident): IncidentText {
   switch (incident.kind) {
     case 'DUPLICATE_ADMISSION':
       return {
-        title: `Ticket ${ticket} was let in ${evidence.length === 2 ? 'twice' : `${evidence.length} times`}`,
+        title: `Ticket ${ticket} was admitted ${evidence.length === 2 ? 'twice' : `${evidence.length} times`}`,
         what: `It is in ${count(evidence.length, 'journal entry', 'journal entries')}: ${sentence(evidence.map((ref) => `entry ${ref.sequence} of phone ${ref.phone}`))}.`,
         meaning:
-          'Somebody may be inside who should not be. The records cannot say who came first, because phones have no common clock, and not who the ticket belonged to.',
+          'More than one person may have come in with it. The records show admissions and not people. They cannot say which came first, because phones have no common clock, and not who the ticket belonged to.',
         todo:
           new Set(evidence.map((ref) => ref.phone)).size > 1
             ? `Look for an incident about ${lane} or one of these phones. It usually explains how two phones could both admit this ticket.`
@@ -70,7 +70,7 @@ export function describe(incident: Incident): IncidentText {
         what: `Phone ${phone} has signed more than one handover of ${lane}, to ${sentence(phones)}.`,
         meaning:
           'Each of them could admit the lane without knowing of the other. A phone that keeps to the rules hands a lane over once, so this one was copied, restored from a backup or tampered with.',
-        todo: `Ask what happened to phone ${phone}. Tickets of ${lane} that both have let in are listed as incidents of their own.`,
+        todo: `Ask what happened to phone ${phone}. Tickets of ${lane} that both have admitted are listed as incidents of their own.`,
       };
     case 'FORKED_JOURNAL':
       return {
@@ -92,15 +92,15 @@ export function describe(incident: Incident): IncidentText {
         title: `Phone ${phone} recorded something that cannot have happened`,
         what: `Entry ${sentence(facts)} breaks the rules, or the message in it is not genuine.`,
         meaning:
-          'The scanner app cannot write such an entry. Its software or its storage was changed. People that it says it let in are still counted, because they are inside.',
+          'The scanner app cannot write such an entry. Its software or its storage was changed. The tickets that it says it admitted are still counted.',
         todo: `Do not rely on phone ${phone}. Keep it as it is, so that it can be examined.`,
       };
     case 'USED_TICKETS_LOST':
       return {
         title: `${lane} was handed over without ${count(facts.length, 'used ticket')}`,
         what: `Phone ${phone} gave ${lane} away. The handover does not say that ${some(facts)} had been used, although a journal says so.`,
-        meaning: 'The next phone could let these tickets in again without being able to notice.',
-        todo: 'Check whether any of these tickets is listed as let in twice.',
+        meaning: 'The next phone could admit these tickets again without being able to notice.',
+        todo: 'Check whether any of these tickets is listed as admitted twice.',
       };
     case 'HANDOVER_NOT_RECORDED':
       return {
@@ -120,7 +120,7 @@ export function describe(incident: Incident): IncidentText {
       return {
         title: `Nothing has arrived from phone ${phone}`,
         what: 'It has not handed in a single entry.',
-        meaning: 'It may have admitted many people or nobody. Without its journal nobody can say.',
+        meaning: 'It may have admitted many tickets or none. Without its journal nobody can say.',
         todo: `Get the evidence from phone ${phone}: "Finish the event", then show its code here or save its file. If the phone is lost, the event stays incomplete.`,
       };
     case 'MISSING_ENTRIES':
@@ -147,7 +147,7 @@ export function describe(incident: Incident): IncidentText {
     case 'UNEXPLAINED_USE':
       return {
         title: `${count(facts.length, 'used ticket')} of ${lane} without a record`,
-        what: `When phone ${phone} gave ${lane} away, ${some(facts)} had been used. No journal here says who let them in.`,
+        what: `When phone ${phone} gave ${lane} away, ${some(facts)} had been used. No journal here says which phone admitted them.`,
         meaning: 'That record is in a journal that is missing or incomplete. It is not a second admission.',
         todo: `Hand in the missing evidence of phone ${phone}, or of the phone that had ${lane} before it.`,
       };
@@ -244,7 +244,7 @@ export function endedText({ endedBy, endedStatus, admitted }: Conclusion): strin
   if (endedBy === null || endedStatus === null) {
     return null;
   }
-  const then = `It was concluded with ${count(admitted, 'ticket')} let in. After that, new evidence arrived from phone ${sentence(endedBy.split(' '))}. `;
+  const then = `It was concluded with ${count(admitted, 'ticket')} admitted. After that, new evidence arrived from phone ${sentence(endedBy.split(' '))}. `;
   switch (endedStatus) {
     case 'CONTRADICTORY':
       return `${then}It contradicts what was known, so the event cannot be concluded again.`;
@@ -258,7 +258,7 @@ export function endedText({ endedBy, endedStatus, admitted }: Conclusion): strin
 const KINDS: Readonly<Record<string, string>> = {
   ENROLLED: 'Joined the event',
   OPENED: 'Opened',
-  ADMITTED: 'Let in',
+  ADMITTED: 'Admitted',
   REQUESTED: 'Asked for a lane',
   EXPORTED: 'Gave a lane away',
   IMPORTED: 'Took a lane over',

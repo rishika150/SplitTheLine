@@ -144,7 +144,7 @@ function Concluded({ conclusion }: { conclusion: Conclusion }) {
         <strong>{why === null ? 'Concluded' : 'The conclusion no longer holds'}</strong>
         <span>
           {conclusion.by}, <Time at={conclusion.at} />
-          {why === null && `, with ${count(conclusion.admitted, 'ticket')} let in`}
+          {why === null && `, with ${count(conclusion.admitted, 'ticket')} admitted`}
         </span>
         {why !== null && conclusion.endedAt !== null && (
           <span>
@@ -266,7 +266,7 @@ function NextStep({
                 }}
               >
                 <p>
-                  {count(event.report?.totals.admitted ?? 0, 'ticket')} let in once each, by{' '}
+                  {count(event.report?.totals.admitted ?? 0, 'ticket')} admitted once each, by{' '}
                   {count(event.phones.length, 'phone')} with complete journals.
                 </p>
               </Decision>

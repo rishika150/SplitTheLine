@@ -143,7 +143,7 @@ function Refused({
       <p>
         {copies === 0
           ? 'None of these tickets had been used before.'
-          : `${copies} of ${rejected.length} had been used before, so letting them in would have been a second entry.`}{' '}
+          : `${copies} of ${rejected.length} had been used before, so admitting them would have been a second admission.`}{' '}
         No scanner writes these down, and the server never hears of them.
       </p>
       <Table
@@ -367,7 +367,7 @@ const UNKNOWN: Readonly<Record<string, string>> = {
   GRANT_ISSUED: 'whether the lane was released',
   GRANT_ARRIVED: 'whether its code has arrived',
   CURRENT_HOLDER: 'who has the lane now',
-  LATER_ADMISSIONS: 'who was let in since',
+  LATER_ADMISSIONS: 'which tickets were admitted since',
 };
 
 function OfScanner({ view }: { view: ScannerView }) {

@@ -21,10 +21,10 @@ export function Counterexample({ dialog }: { dialog: RefObject<HTMLDialogElement
         </p>
         <ol className={styles.steps}>
           <li>
-            <strong>At A</strong> the first person shows 146 and would get in.
+            <strong>At A</strong> somebody shows 146, and it would be admitted.
           </li>
           <li>
-            <strong>At E</strong> a second person shows a copy of 146 and would get in too.
+            <strong>At E</strong> somebody shows a copy of 146, and it would be admitted too.
           </li>
         </ol>
         <p>

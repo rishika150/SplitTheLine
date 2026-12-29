@@ -49,7 +49,7 @@ export default function RecordedPage() {
 
 function Steps({ name, steps }: { name: string; steps: readonly RecordedStep[] }) {
   const seen = new Set<number>();
-  /** A ticket that is let in a second time. */
+  /** A ticket that is admitted a second time. */
   const again = steps.map(({ answer, ticket }) => {
     const twice = answer === 'ADMITTED' && ticket !== null && seen.has(ticket);
     if (answer === 'ADMITTED' && ticket !== null) {

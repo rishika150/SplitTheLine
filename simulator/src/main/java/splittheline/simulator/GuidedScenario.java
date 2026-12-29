@@ -112,8 +112,8 @@ final class GuidedScenario {
                 server.transfers().stream().map(transfer -> transfer.group() + " from "
                         + transfer.from() + " to " + transfer.to()).toList());
         ObserverView.Totals totals = story.observer().totals();
-        story.expect("tickets let in", "2", totals.admitted());
-        story.expect("tickets let in twice", "0", totals.duplicateAdmissions());
+        story.expect("tickets admitted", "2", totals.admitted());
+        story.expect("tickets admitted twice", "0", totals.duplicateAdmissions());
         story.expect("transfers", "1", totals.transfers());
         story.expect("scans that were refused",
                 "[145 at E: WRONG_GROUP, 145 at E: ALREADY_ADMITTED, "

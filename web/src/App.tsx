@@ -44,7 +44,7 @@ export function App({ story }: { story: Story }) {
           </button>
         </div>
         <p className={styles.intro}>
-          Two scanners. No internet. Can the same ticket get two people in?
+          Two scanners. No internet. Can the same ticket be admitted twice?
         </p>
         {problem !== null && (
           <ProblemMessage

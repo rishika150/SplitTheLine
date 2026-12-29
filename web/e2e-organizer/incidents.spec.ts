@@ -19,7 +19,7 @@ test('a phone that was restored from a backup', async ({ page, browserName }) =>
   await expect(page.getByRole('heading', { name: 'Conclude the event' })).toBeVisible();
   await press(page.getByRole('button', { name: 'Conclude the event' }));
   await press(page.getByRole('button', { name: 'Conclude it' }));
-  await expect(page.getByText('with 2 tickets let in')).toBeVisible();
+  await expect(page.getByText('with 2 tickets admitted')).toBeVisible();
 
   // The other history arrives.
   await fair.phones.run('X', 'save', 'X.evidence');
@@ -30,13 +30,13 @@ test('a phone that was restored from a backup', async ({ page, browserName }) =>
 
   // The conclusion is not just gone. The page says that it was there, and what became of it.
   const notice = page.getByRole('alert').filter({ hasText: 'The conclusion no longer holds' });
-  await expect(notice).toContainText('concluded with 2 tickets let in');
+  await expect(notice).toContainText('concluded with 2 tickets admitted');
   await expect(notice).toContainText('new evidence arrived from phone A');
   await expect(page.getByText('The records contradict each other')).toBeVisible();
   await expect(page.getByText('1 admission too many is on record.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Conclude the event' })).toBeHidden();
-  await press(page.getByRole('link', { name: 'Ticket 146 was let in twice' }));
-  await expect(page.getByRole('row', { name: /Let in/ })).toHaveCount(2);
+  await press(page.getByRole('link', { name: 'Ticket 146 was admitted twice' }));
+  await expect(page.getByRole('row', { name: /Admitted/ })).toHaveCount(2);
   await expect(page.getByText('It prevents a conclusion for good')).toBeVisible();
 
   await page.getByLabel('What have you found out?').fill('Phone A was set up again at noon.');

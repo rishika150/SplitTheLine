@@ -62,7 +62,7 @@ const either = (one: RegExp, seen: Painted) => one.test(seen.a) || one.test(seen
 const RULES: readonly Rule[] = [
   // The observer
   ['title', /battery/, ({ a, e }) => /Lane active · Blue 02/.test(a) && /Standing by/.test(e)],
-  ['title', /145 gets in/, ({ a, summary }) => /145 (admitted|as used)/.test(a) && / 1 used/.test(summary)],
+  ['title', /145 is admitted/, ({ a, summary }) => /145 (admitted|as used)/.test(a) && / 1 used/.test(summary)],
   ['title', /Nobody can scan/, (seen) => !either(/Lane active/, seen) && /Locked/.test(seen.a)],
   ['title', /E takes the lane/, ({ a, e }) => /Locked/.test(a) && /Lane active · Blue 02/.test(e)],
   ['title', /Should A reopen/, ({ a, e, lines }) => /Locked/.test(a) && /Lane active · Blue 02/.test(e) && /Receipt lost/.test(lines)],
@@ -105,16 +105,16 @@ export function contradictions(seen: Painted): string[] {
     found.push('both scanners can admit');
   }
   // The other way round: the story must not go on telling what the panels have left behind.
-  if (/Nobody|Ticket 145 gets in/.test(seen.title) && /Lane active · Blue 02/.test(seen.e)) {
+  if (/Nobody|Ticket 145 is admitted/.test(seen.title) && /Lane active · Blue 02/.test(seen.e)) {
     found.push('E has the lane, and the story does not know it');
   }
-  if (/145 gets in|battery|^I hold/.test(seen.title) && /Locked/.test(seen.a)) {
+  if (/145 is admitted|battery|^I hold/.test(seen.title) && /Locked/.test(seen.a)) {
     found.push('A is locked, and the story does not know it');
   }
   if (/journals agree/.test(seen.body) && !/All (six )?journals|signatures/.test(seen.body)) {
     found.push('journals agree that are not there');
   }
-  if ((seen.title.match(/145 gets in|Nobody|takes the lane|Should A|is refused|Only E|its answer|tickets admitted|battery/g) ?? []).length > 1) {
+  if ((seen.title.match(/145 is admitted|Nobody|takes the lane|Should A|is refused|Only E|its answer|tickets admitted|battery/g) ?? []).length > 1) {
     found.push('two titles at once');
   }
   return found;

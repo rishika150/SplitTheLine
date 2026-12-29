@@ -102,7 +102,7 @@ test('compares two endings that began alike', async ({ board, demo, page }) => {
     'E reads the handover code for Blue 02',
   ]);
   await expect(row('Blue 02').getByRole('cell')).toHaveText(['Nobody, ever again', 'E admits Blue 02']);
-  await expect(row('Safe').getByRole('cell')).toHaveText(['Nobody let in twice', 'Nobody let in twice']);
+  await expect(row('Safe').getByRole('cell')).toHaveText(['No ticket admitted twice', 'No ticket admitted twice']);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id }) => id)).toEqual([]);
   await demo.press('Close');

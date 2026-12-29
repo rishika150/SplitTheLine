@@ -103,7 +103,7 @@ test('from a new plan to a reconciled event', async ({ page, browserName }) => {
   const first = await add(page, [phones.file('C.evidence')]);
   await expect(first.getByRole('status')).toContainText('Phone C:');
   await page.keyboard.press('Escape');
-  await expect(page.getByText('1 used ticket has no record of who let it in.')).toBeVisible();
+  await expect(page.getByText('1 used ticket has no record of which phone admitted it.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Conclude the event' })).toBeHidden();
   await press(page.getByRole('link', { name: /1 used ticket of Blue 02 without a record/ }));
   await expect(page.getByRole('heading', { level: 2, name: /without a record/ })).toBeVisible();
@@ -135,7 +135,7 @@ test('from a new plan to a reconciled event', async ({ page, browserName }) => {
   await expect(page.getByRole('row', { name: /Turned away/ })).toContainText('Unknown');
 
   await press(page.getByRole('button', { name: 'Conclude the event' }));
-  await expect(page.getByRole('dialog')).toContainText('2 tickets let in once each, by 3 phones');
+  await expect(page.getByRole('dialog')).toContainText('2 tickets admitted once each, by 3 phones');
   await press(page.getByRole('button', { name: 'Conclude it' }));
   await expect(page.getByRole('heading', { name: 'The event is concluded' })).toBeVisible();
 

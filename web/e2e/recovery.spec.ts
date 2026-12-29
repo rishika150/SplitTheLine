@@ -174,7 +174,7 @@ test('shows a milestone that did not go as expected as a failure', async ({ demo
   await demo.press('Next');
   await expect(demo.panel).toContainText('This did not go as expected');
   await expect(demo.panel).toContainText('got SOMETHING ELSE');
-  await expect(demo.panel).not.toContainText('Ticket 145 gets in');
+  await expect(demo.panel).not.toContainText('Ticket 145 is admitted');
   await page.unroute(ADVANCE);
   await demo.press('Next');
   expect(demo.advanced()).toBe(2);

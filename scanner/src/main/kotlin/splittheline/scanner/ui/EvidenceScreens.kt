@@ -20,7 +20,7 @@ fun HandInScreen(state: StationState.Working, desk: Desk, phone: PhoneActions) =
     Body("The organizer checks the signature. Handing it in again later is no problem, and changes nothing.")
 }
 
-/** Where the door was. This phone lets nobody in any more. */
+/** Where the door was. This phone admits no more tickets. */
 @Composable
 fun FinishedScreen(state: StationState.Working, desk: Desk, phone: PhoneActions) = Page(
     "Finished", null, nameOf(state.view.device()),
@@ -30,7 +30,7 @@ fun FinishedScreen(state: StationState.Working, desk: Desk, phone: PhoneActions)
     },
 ) {
     Text("This phone has finished the event", style = MaterialTheme.typography.headlineSmall)
-    Body("It lets nobody in any more. Now give its evidence to the organizer.", Colors.ink)
+    Body("It admits no more tickets. Now give its evidence to the organizer.", Colors.ink)
     Handout(state, desk)
     Body("Keep the app until the organizer says that everything has arrived.")
 }
@@ -105,7 +105,7 @@ fun FinishScreen(state: StationState.Working, desk: Desk, onConfirm: () -> Unit)
             Panel(edge = Colors.peach) {
                 Text("This cannot be undone", style = MaterialTheme.typography.titleLarge)
                 Body(
-                    "This phone will let nobody in any more" +
+                    "This phone will admit no more tickets" +
                         if (active.isEmpty()) "." else ", and ${active.joinToString(" and ")} ends here.",
                     Colors.ink,
                 )

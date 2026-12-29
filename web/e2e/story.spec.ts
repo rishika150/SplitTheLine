@@ -5,7 +5,7 @@ test('opens at the first milestone, stands still and makes one run', async ({ de
   await expect(page).toHaveTitle(/Split the Line/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The missing receipt');
   await expect(
-    page.getByText('Two scanners. No internet. Can the same ticket get two people in?'),
+    page.getByText('Two scanners. No internet. Can the same ticket be admitted twice?'),
   ).toBeVisible();
   await expect(demo.scanner('A')).toContainText('Lane active · Blue 02');
   await expect(demo.scanner('A')).toContainText('2% simulated');

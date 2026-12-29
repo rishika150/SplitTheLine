@@ -99,7 +99,7 @@ describe('after a failure', () => {
 
   it('keeps being safe, going on and being seen apart', () => {
     expect(outcome(moment(examples.observer), stopped)).toEqual([
-      { question: 'Safe', before: 'Nobody let in twice', now: 'Nobody let in twice' },
+      { question: 'Safe', before: 'No ticket admitted twice', now: 'No ticket admitted twice' },
       { question: 'Who can admit', before: 'E admits Blue 02', now: 'Nobody, ever again' },
       { question: 'What can be seen', before: 'Every scanner', now: 'E is gone with its records' },
     ]);
@@ -109,7 +109,7 @@ describe('after a failure', () => {
     const { assessment, totals } = examples.stopped;
     const safe = (change: Partial<ObserverView>) =>
       outcome(stopped, moment({ ...examples.stopped, ...change }))[0]?.now;
-    expect(safe({ totals: { ...totals, duplicateAdmissions: 1 } })).toBe('1 ticket let in twice');
+    expect(safe({ totals: { ...totals, duplicateAdmissions: 1 } })).toBe('1 ticket admitted twice');
     expect(safe({ assessment: { ...assessment, safety: 'VIOLATED' } })).toBe('A rule was broken');
   });
 

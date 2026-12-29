@@ -112,10 +112,10 @@ final class CorrectnessMonitor {
         }
         require(letIn.computeIfAbsent(entry.group(), group -> new HashSet<>()).add(entry.ticket()),
                 now, Rule.ONE_ADMISSION_PER_TICKET,
-                "ticket " + entry.ticket() + " was let in twice");
+                "ticket " + entry.ticket() + " was admitted twice");
         GroupState before = groupIn(previous.get(entry.scanner()), entry.group());
         require(before != null && before.active(), now, Rule.FORMER_HOLDERS_STAY_LOCKED,
-                entry.scanner() + " let in ticket " + entry.ticket() + " without holding "
+                entry.scanner() + " admitted ticket " + entry.ticket() + " without holding "
                         + entry.group());
     }
 

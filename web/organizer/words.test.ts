@@ -81,7 +81,7 @@ suite('incidents', () => {
     expect(text.title).not.toMatch(/undefined|null|_|\.$/);
   });
 
-  it('names who let a ticket in twice', () => {
+  it('names the phones that admitted a ticket twice', () => {
     const ref = { device: 1, digest: '', kind: 'ADMITTED' };
     const text = describe(
       incident('DUPLICATE_ADMISSION', {
@@ -92,7 +92,7 @@ suite('incidents', () => {
         ],
       }),
     );
-    expect(text.title).toBe('Ticket 146 was let in twice');
+    expect(text.title).toBe('Ticket 146 was admitted twice');
     expect(text.what).toBe('It is in 2 journal entries: entry 4 of phone A and entry 7 of phone E.');
   });
 
@@ -167,7 +167,7 @@ suite('conclusions', () => {
     expect(endedText(concluded)).toBeNull();
     for (const endedStatus of ['RECONCILED', 'INCOMPLETE', 'CONTRADICTORY'] as const) {
       const text = endedText({ ...concluded, endedAt: concluded.at, endedBy: 'A C', endedStatus });
-      expect(text).toContain('concluded with 2 tickets let in');
+      expect(text).toContain('concluded with 2 tickets admitted');
       expect(text).toContain('from phone A and C');
     }
   });

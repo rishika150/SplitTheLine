@@ -186,7 +186,7 @@ def play(services):
     page("click", name="Start collecting", within=True)
     page("sees", text="Evidence is still missing")
     page.add(finish(b), "Phone B:")
-    page("sees", text="1 used ticket has no record of who let it in.")
+    page("sees", text="1 used ticket has no record of which phone admitted it.")
     page.picture("incomplete")
     page("click", role="link", name="Missing 1 used ticket of Blue 02 without a record")
     page("sees", text="It is not a second admission.")
@@ -204,7 +204,7 @@ def play(services):
     page("click", name="Conclude it")
     page("sees", text="The event is concluded")
     page.picture("concluded")
-    say("Done. Two people came in, once each, and three copies were turned away")
+    say("Done. Two tickets were admitted, once each, and three copies were refused")
 
 
 PHONES = [Phone("A", 5570), Phone("B", 5572)]

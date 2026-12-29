@@ -167,7 +167,7 @@ test('shows which lanes have stopped, and that the others go on', async ({ demo,
     await expect(entrance.region().getByRole('button', { name: `${lane} stopped` })).toBeVisible();
   }
   await expect(entrance.region()).toContainText('Blue 05 and Blue 06 stopped for good');
-  await expect(entrance.region()).toContainText('Nobody let in twice');
+  await expect(entrance.region()).toContainText('No ticket admitted twice');
   await entrance.press(/^Blue 05/);
   await expect(entrance.region()).toContainText('send its tickets to a supervisor');
   await entrance.scan(800, 'D', '800 admitted at D.');

@@ -45,7 +45,9 @@ describe('the page', () => {
     render(<App story={story} />);
     const main = screen.getByRole('main');
     expect(within(main).getAllByText('Getting ready')).toHaveLength(2);
-    expect(main.textContent).not.toMatch(/145|146|admitted|Lane active|used/);
+    // The question at the top is no result.
+    const shown = main.textContent.replace('Can the same ticket be admitted twice?', '');
+    expect(shown).not.toMatch(/145|146|admitted|Lane active|used/);
   });
 
   it('asks at the decision, and goes on after the safe answer', async () => {
@@ -142,7 +144,7 @@ describe('the page', () => {
     await open();
     await user.click(button('Next'));
     await screen.findByText('This did not go as expected');
-    expect(screen.queryByText('Ticket 145 gets in')).toBeNull();
+    expect(screen.queryByText('Ticket 145 is admitted')).toBeNull();
     expect(screen.getAllByText(/expected ADMITTED, got x/).length).toBeGreaterThan(0);
     expect(button('Start a new run')).toBeTruthy();
   });

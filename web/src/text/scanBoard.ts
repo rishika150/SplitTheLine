@@ -416,9 +416,9 @@ export function outcome(before: Moment, now: Moment, lane = STORY_GROUP): readon
 
 export function safety({ assessment, totals }: ObserverView): string {
   if (totals.duplicateAdmissions > 0) {
-    return `${count(totals.duplicateAdmissions, 'ticket')} let in twice`;
+    return `${count(totals.duplicateAdmissions, 'ticket')} admitted twice`;
   }
-  return assessment.safety === 'VIOLATED' ? 'A rule was broken' : 'Nobody let in twice';
+  return assessment.safety === 'VIOLATED' ? 'A rule was broken' : 'No ticket admitted twice';
 }
 
 export function availability(view: ObserverView, lane: string): string {

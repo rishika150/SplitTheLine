@@ -59,7 +59,7 @@ test.describe('every failure at every point', () => {
         const after = await look(board);
         expect(lane(after), what).toMatchObject({ availability, cause });
         expect(after.totals, what).toEqual(expect.objectContaining({ admitted: 1, duplicateAdmissions: 0 }));
-        await expect(board.now('Safe'), what).toHaveText('Nobody let in twice');
+        await expect(board.now('Safe'), what).toHaveText('No ticket admitted twice');
         await expect(board.now('Who can admit'), what).toHaveText(WHO[availability]);
         await expect(board.now('What can be seen'), what).toHaveText(
           failure === 'Restart' ? 'Every scanner' : new RegExp(`^${about.slice(-1)} `),

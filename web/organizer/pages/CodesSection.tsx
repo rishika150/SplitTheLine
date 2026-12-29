@@ -76,8 +76,8 @@ export function CodesSection({ event }: { event: EventView }) {
           </button>
         </div>
         <p className={styles.hint}>
-          Up to {MOST} at a time. A ticket belongs to whoever shows it first, so hand each one to one person
-          only.
+          Up to {MOST} at a time. Whoever shows a ticket first is admitted with it, so hand each one to one
+          person only.
         </p>
         <ul className={styles.tickets}>
           {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((ticket) => (

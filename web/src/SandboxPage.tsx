@@ -18,7 +18,7 @@ export function SandboxPage({ sandbox }: { sandbox: Sandbox }) {
       intro={
         <>
           Scanner A is {battery === null ? 'running low' : `at ${battery}%`}. Move its lane to E without
-          letting a ticket through twice.
+          admitting a ticket twice.
         </>
       }
       links={[

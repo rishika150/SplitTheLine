@@ -22,7 +22,7 @@ test('pauses and goes on', async ({ demo, page }) => {
   await demo.open();
   await page.getByLabel('Playback speed').selectOption('2');
   await demo.press('Play');
-  await expect(demo.panel).toContainText('Ticket 145 gets in', { timeout: 10_000 });
+  await expect(demo.panel).toContainText('Ticket 145 is admitted', { timeout: 10_000 });
   await demo.press('Pause');
   await page.waitForTimeout(5_000);
   await demo.at(2);
@@ -142,7 +142,7 @@ test.describe('with a clock that the test moves', () => {
     await expect(demo.button('Play')).toBeFocused();
     expect(await rates(page)).toEqual([]);
     expect(contradictions(await painted(page))).toEqual([]);
-    expect((await painted(page)).title).toBe('Ticket 145 gets in');
+    expect((await painted(page)).title).toBe('Ticket 145 is admitted');
     await expect(demo.button('Hand over Blue 02')).toBeVisible();
     await page.clock.runFor(60_000);
     await demo.at(2);
@@ -238,7 +238,7 @@ test.describe('with a clock that the test moves', () => {
     }
     await page.clock.runFor(5_000);
     expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual([
-      'Step 2 of 9. Ticket 145 gets in',
+      'Step 2 of 9. Ticket 145 is admitted',
       'Step 3 of 9. Nobody can scan Blue 02',
       'Step 4 of 9. E takes the lane',
       'Step 5 of 9. Should A reopen Blue 02?',

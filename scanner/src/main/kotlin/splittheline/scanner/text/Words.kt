@@ -33,7 +33,7 @@ fun instructionFor(decision: Decision, view: LocalSnapshot): Instruction {
     return when (val outcome = decision.outcome()) {
         Outcome.ADMITTED -> say(Kind.ADMIT, "Admit", lane)
         Outcome.ALREADY_ADMITTED -> say(
-            Kind.USED, "Already used", "Do not admit. Somebody has entered with this ticket before.",
+            Kind.USED, "Already used", "Do not admit. This ticket was admitted before.",
         )
         Outcome.WRONG_GROUP ->
             say(Kind.ELSEWHERE, "Go to $lane", "Do not admit here. Send them to the $lane sign.")

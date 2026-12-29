@@ -48,11 +48,11 @@ export function compare(other: Ending, now: Ending): Comparison {
     rows: [
       row('Safe', safety),
       ...lanes.map((label) => row(label, (view) => availability(view, label))),
-      row('Let in', ({ groups }) => {
+      row('Admitted', ({ groups }) => {
         const tickets = groups.flatMap(({ admittedTickets }) => admittedTickets);
-        return tickets.length === 0 ? 'Nobody' : sentence(tickets);
+        return tickets.length === 0 ? 'None' : sentence(tickets);
       }),
-      row('Refused', ({ totals }) => (totals.rejected === 0 ? 'Nobody' : count(totals.rejected, 'scan'))),
+      row('Refused', ({ totals }) => (totals.rejected === 0 ? 'None' : count(totals.rejected, 'scan'))),
       row('What can be seen', evidence),
     ],
   };

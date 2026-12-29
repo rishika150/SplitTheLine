@@ -21,26 +21,26 @@ const TOLD: Readonly<Record<string, Told>> = {
   RESTORE_WITHOUT_RECEIPT: {
     title: 'Take the lane back if no receipt comes',
     idea: 'It sounds helpful: E may never have got the code, so A goes on.',
-    shows: 'Both scanners have the lane, and each of them lets 146 in.',
+    shows: 'Both scanners have the lane, and each of them admits 146.',
     limit: LIMIT_OF_DESIGNS,
   },
   FORGET_USED_TICKETS: {
     title: 'Hand over the lane without its used tickets',
     idea: 'It would make the code smaller, and E could begin with an empty list.',
-    shows: 'E has never heard of 145, and lets it in a second time.',
+    shows: 'E has never heard of 145, and admits it a second time.',
     limit: LIMIT_OF_DESIGNS,
   },
   REAPPLY_GRANTS: {
     title: 'Take in a handover code each time it is shown',
     idea: 'It is simpler than remembering which codes were read before.',
     shows:
-      'The old code wipes out that 146 was used. In this recording, 146 does not get in again only because the database has a rule of its own against it. The list that would go to the next scanner is wrong already.',
+      'The old code wipes out that 146 was used. In this recording, 146 is not admitted again only because the database has a rule of its own against it. The list that would go to the next scanner is wrong already.',
     limit: LIMIT_OF_DESIGNS,
   },
   WRITE_FAILS: {
     title: 'The storage refuses a write',
     idea: 'A reads 145, and writing it down fails.',
-    shows: 'A says that it failed and lets nobody in. Nothing is left of it, and the next try works.',
+    shows: 'A says that it failed and admits nothing. Nothing is left of it, and the next try works.',
     limit: LIMIT_OF_FAULTS,
   },
   COMMIT_UNKNOWN: {
@@ -80,9 +80,9 @@ const TOLD: Readonly<Record<string, Told>> = {
     title: 'A phone is put back to an older copy',
     idea: 'A has given the lane away. Then all of its storage is replaced by a copy from before that.',
     shows:
-      'A cannot tell, has the lane again, and lets 146 in a second time. When both have finished, their journals contradict each other. Both are kept, and nobody can call the event complete.',
+      'A cannot tell, has the lane again, and admits 146 a second time. When both have finished, their journals contradict each other. Both are kept, and nobody can call the event complete.',
     limit:
-      'This is a limit of the design. Comparing the journals finds the second entry afterwards and does not prevent it. It is only found if both journals arrive.',
+      'This is a limit of the design. Comparing the journals finds the second admission afterwards and does not prevent it. It is only found if both journals arrive.',
   },
 };
 
