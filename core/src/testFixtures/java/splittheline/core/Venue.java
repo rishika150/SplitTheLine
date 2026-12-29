@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.IntFunction;
 
 /**
  * A made-up event with its organizer's side: the issuer's key, a signed manifest and tickets.
@@ -29,10 +30,17 @@ public final class Venue {
     private final EventManifest manifest;
 
     public Venue(UUID eventId, long tickets, int scanners, int spares, int maxTransfers) {
+        this(eventId, tickets, scanners, spares, maxTransfers, Venue::keyOf);
+    }
+
+    /** For devices that keep their own keys, such as phones. */
+    public Venue(
+            UUID eventId, long tickets, int scanners, int spares, int maxTransfers,
+            IntFunction<PublicKey> keys) {
         List<Device> devices = new ArrayList<>();
         for (int id = 1; id <= scanners + spares; id++) {
             Device.Role role = id <= scanners ? Device.Role.SCANNER : Device.Role.SPARE;
-            devices.add(new Device(id, role, key(id).getPublic()));
+            devices.add(new Device(id, role, keys.apply(id)));
         }
         List<TicketGroup> groups = new ArrayList<>();
         long count = TicketGroup.indexOf(tickets) + 1;
