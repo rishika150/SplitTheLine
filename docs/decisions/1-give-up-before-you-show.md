@@ -9,10 +9,12 @@ shows it. It never takes the lane back, whatever happens. Showing the same code 
 **Instead of**
 
 - *Taking it back after a while.* E may have read the code and be admitting. Then both do. The tests run this design,
-  and a ticket gets in twice.
+  and a ticket is admitted twice.
 - *Waiting for the receipt before giving up.* Between E's import and the receipt both have the lane. If the receipt is
   lost, that lasts for good.
 - *Asking a server.* There is none within reach. That is the whole point.
 
-**Consequence.** If E is lost before it has read the code, the lane stops and people have to be sent elsewhere. This is
-chosen on purpose. A lane that stops is visible at once, and a ticket that was used twice is not.
+**Consequence.** Until E has read the code, nobody may admit the lane. Usually that is a moment. If E is lost before it has
+read it, or A before anybody has, it is **for good**: the code was made for E alone, and A cannot take the lane back. People
+have to be sent elsewhere. This is chosen on purpose. A lane that stops is visible at once, and a ticket that was admitted
+twice is not.

@@ -18,8 +18,11 @@ flowchart LR
     door -- "signed journals,<br>as files or codes" --> OP
 ```
 
-The public simulator and the organizer have no code, network, key or database in common. They only share the libraries
-below.
+These are three separate worlds while they run: the phones, the organizer's computer and the public simulator. None of
+them can reach another one over a network, and they have no key, database or process in common. What passes between the
+phones and the organizer is carried by people, as codes and files. Nothing passes between either of them and the simulator.
+
+What they do share is source code. Each is built with its own copy of these libraries:
 
 ```mermaid
 flowchart TD
@@ -33,13 +36,25 @@ flowchart TD
     scanner["scanner (Android)"] --> core & evidence & qr
 ```
 
-`core` depends on nothing but Java. It is compiled for Java 17, so Android can use it.
+`core` depends on nothing but Java. It is compiled for Java 17, so Android can use it. It has two parts, which not
+everybody uses:
+
+| Runs in | `Scanner`, the engine that decides | Records and signatures | Storage | Keys |
+|---|---|---|---|---|
+| Scanner app | Yes | Yes | Room, on Android's SQLite | Android Keystore |
+| Simulator service | Yes, six for each run | Yes | One SQLite file for each scanner | Java keys, in memory only |
+| Organizer service | **No** | Yes | PostgreSQL | An encrypted key for each event |
+| Pages | No | No | None | None |
+
+The organizer replays the journals with the rules in `reconciliation`, which were written separately. The simulator uses
+the same library for what its server says at the end. So an error in the engine is not simply repeated when the evidence
+is checked. An error in reading records or signatures would be, because that part is shared.
 
 ## Who decides what
 
 | Part | Decides | Never |
 |---|---|---|
-| `core` | Whether a ticket gets in and whether a lane changes hands | Looks at a clock, a network or another device |
+| `core` | Whether a ticket is admitted and whether a lane changes hands | Looks at a clock, a network or another device |
 | Scanner app | What is shown, after the engine has answered | Shows green before the commit has returned |
 | Simulator | When messages are delivered, lost or late, and which phone fails | Answers for a scanner, or looks into another one's records to do so |
 | Organizer service | Whether the evidence adds up | Gives anybody a lane, or drops one of two contradicting records |

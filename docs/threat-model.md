@@ -5,10 +5,17 @@ unimportant tickets. It is no certificate, and nobody outside of the project has
 
 ## What is protected
 
-1. A ticket is admitted once.
-2. One phone at most may admit a lane.
+1. Each ticket number is admitted at most once.
+2. At most one phone may admit a lane.
 3. The account afterwards says what is known, and what is not.
 4. The event's signing key, and one organizer's events from another.
+
+"Admitted" is what a phone has recorded: this number is used, and green was shown once. **It says nothing about people.**
+Whether one person walked through, or nobody, or two on one green screen, is not known to any part of this. Someone at the
+door has to watch that.
+
+The first two only hold under the following assumptions. They are kept at the expense of availability: a lane that was
+given away, and whose code can no longer reach the one phone that it was made for, stays closed for good.
 
 ## What is assumed
 
@@ -23,11 +30,12 @@ Clocks may be wrong, and messages may be late, lost, repeated or copied. None of
 
 | Attack | What happens | What is left |
 |---|---|---|
-| Copying a ticket | One copy gets in, and every later one is refused, also after a handover | The copy may come first. Nobody can tell who the ticket belongs to |
+| Copying a ticket | One copy at most is admitted, and every later one is refused, also after a handover | The copy may come first. Nobody can tell who the ticket belongs to |
 | Making or changing a ticket | The signature does not verify. The phone repeats nothing of what it claims | |
 | Changing a handover code, replaying an old one, or showing it to another phone | Refused before anything is stored. It names one phone, one request and one path | |
 | Showing the same handover to its phone again | The same receipt, and no used ticket is forgotten | |
-| Claiming that a handover never arrived | The sender stays locked | The lane stops until the code is read |
+| Claiming that a handover never arrived | The sender stays locked | The lane waits until the code is read by the phone that it was made for |
+| Losing or destroying a phone in the middle of a handover | Nobody else admits instead | If the code has not been read, and one of the two phones is gone, the lane stays closed for good |
 | Killing the app or filling the storage at the worst moment | Nothing is shown that was not committed | A power cut was not tested |
 | Changing the phone's database | The journal and the tables no longer match, and the phone does not start | |
 | **Putting an older copy of the whole storage back** | **The phone cannot tell, and admits again.** Backups exclude the app's data | Found afterwards if both histories arrive |
@@ -54,7 +62,7 @@ Clocks may be wrong, and messages may be late, lost, repeated or copied. None of
 
 | Attack | Defence |
 |---|---|
-| Getting to real events or keys | There are none. It has no code, network, volume or secret in common with the organizer |
+| Getting to real events or keys | There are none. It has no process, network, volume or secret in common with the organizer. Both are built with the same libraries for records and reconciliation |
 | Taking every place | 40 runs, 3 for each session, 60 new ones a minute. Once all are taken, one that nobody has used for two minutes gives way |
 | Somebody else's run | It belongs to a random cookie that scripts cannot read, of which only a digest is kept |
 | Filling memory or storage | 300 steps for each run, 4 KB for each request, storage of fixed size, limits on the container |

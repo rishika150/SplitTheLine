@@ -12,7 +12,7 @@
 | Organizer in Chromium and WebKit | `npm run organizer:e2e` in `web` | both | 45 s |
 | 10,000 generated sequences | `./gradlew :verification:workload` | JDK 21 | some minutes |
 | App, on the computer | `./gradlew :scanner:testDebugUnitTest :scanner:lintDebug` | Android SDK | 1 minute |
-| App, on a phone or emulator | `./gradlew :scanner:connectedDebugAndroidTest` | the same | 1 minute |
+| App, on a phone or emulator | `./gradlew :scanner:connectedDebugAndroidTest` | the same | 2 minutes |
 | A to E to F between emulators | [`handover.py`](../verification/emulators/handover.py) | 6 GB of free memory | 9 to 11 minutes |
 | An event with the organizer and two emulators | [`organizer.py`](../verification/emulators/organizer.py) | the same | 5 minutes |
 | The containers | `deploy/check.sh`, after starting both | Docker | 2 s |
@@ -47,7 +47,7 @@ commands, and a failing one is shortened and printed.
 | S06 | A ticket is used, then the old code is shown again | Story, step 7 | `HandoverScenarioTest` |
 | S07 | From A to E to F, and what is no longer possible then | Whole entrance | `HandoverScenarioTest`. A third handover needs a third spare, so only the test tries it |
 | S08 | Records that are forged, changed, or of another event | Whole entrance, 17 kinds | `ForgeryTest`, `HostileMessageTest` |
-| S09 | Evidence that is late, repeated or incomplete | Whole entrance, story, step 9 | `PerspectiveTest`, `EvidenceTest`, `ReconciliationTest` |
+| S09 | Evidence that is late, in another order, repeated or incomplete | Whole entrance, story, step 9 | `PerspectiveTest`, `EvidenceTest`, `ReconciliationTest` |
 | S10 | The only phone with a lane is lost | Board, "Lost for good" | `AvailabilityTest` |
 | S11 | Storage fails, the process is killed around a commit | Recorded demonstrations | `FaultTest`, `ProcessKillTest`, and on Android `RoomScannerStoreTest`, `ProcessKillTest` |
 | S12 | One phone has two histories | Recorded demonstrations | `RecordedDemonstrationsTest`, `ReconciliationTest`, `EvidenceTest` |
@@ -72,7 +72,10 @@ commands, and a failing one is shortened and printed.
   draws it with another mask if needed, and a reader looks a second time at half the size.
 - **App.** Room and the Android Keystore come to the same account of one long history as SQLite and Java keys, line by
   line, on Android 10 and 17.
-- **Evidence.** Any part of the evidence of 40 random honest events was incomplete, and never contradictory.
+- **Evidence.** Three things are kept apart. The *same* evidence in another order, or more than once, gives the same result.
+  *Missing* evidence leaves the event incomplete: any part of the evidence of 40 random honest events was incomplete, and
+  never contradictory. *New* evidence that disagrees changes the result to contradictory, keeps both records, and ends a
+  conclusion that had been made before.
 - **Organizer.** Over real connections to a real PostgreSQL: simultaneous requests, restarts, forged evidence, evidence
   after the conclusion, and other people's events at every address.
 

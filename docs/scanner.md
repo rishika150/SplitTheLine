@@ -17,7 +17,7 @@ and runs on Android 10 and later.
 ```
 
 `:scanner:assembleTrial` builds it as it would be released, signed with this computer's debug key, for
-[a trial with real phones](phone-trial.md). `:scanner:assembleRelease` leaves it unsigned. The key for a real release has
+[the trial with real phones](phone-trial.md). `:scanner:assembleRelease` leaves it unsigned. The key for a real release has
 to be made and kept by whoever publishes the app, and is not part of this repository. The app is about 33 MB, because
 it brings camera libraries for four kinds of processors and is not shrunk.
 
@@ -58,6 +58,9 @@ as well, so the phone cannot join the earlier event again.
 | Question mark, orange | Cannot verify | Not genuine, or for another event. Nothing that it claims is repeated |
 | Stop sign, white with a red edge | Stop scanning | Storage failed, or the event is not open here. It stays until somebody dismisses it |
 
+Green is an instruction to let one person in. What the phone records is that the ticket is used, and not that anybody
+went through. A volunteer has to watch that only one does.
+
 One ticket gives one answer. Nothing else is read until the ticket has been out of view for 0.8 seconds, and an
 answer stays for at least 1.5 seconds. So a copy right behind the first ticket is scanned on its own, and is
 refused. "Next ticket" is faster, but the same code still has to leave the picture first. That also holds when the
@@ -85,7 +88,7 @@ the same code again, byte for byte. If the receipt never comes, A stays locked a
 "About this phone" has two buttons.
 
 - **Finish the event** ends it on this phone, after a warning and the phone's own lock. The phone signs the end of its
-  journal and lets nobody in any more. A lane that is still here ends with it. A phone that waits for a lane cannot
+  journal and admits no more tickets. A lane that is still here ends with it. A phone that waits for a lane cannot
   finish, because the handover code may still be on its way. It says so, and can hand in what it has.
 - **Hand in the evidence** works at any time. The phone signs its journal and the scans that it has refused. If that
   is short enough it shows it as a code. Otherwise, and always, it saves it as a file, through the system's own dialog

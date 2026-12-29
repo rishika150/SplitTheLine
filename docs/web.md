@@ -20,7 +20,7 @@ dragged to a scanner, a scanner can be tapped, and one button always suggests wh
 | 4 | Releases Blue 02, after confirming it | Nobody can admit the lane. A can never take it back |
 | 5 | Shows the handover code to E | E admits the lane, and knows that 145 is used |
 | 6 | Shows the receipt to A | A knows that E has it. Nothing else changes |
-| 7 | Tries copies of 145 and 146 at both | Each of them gets in once |
+| 7 | Tries copies of 145 and 146 at both | Each number is admitted once |
 | 8 | Hands the lane on from E to F in the same way | F has it. There is no handover left after that |
 
 Nothing is shown or counted before the server has confirmed it. Under what is in the middle, another ticket or
@@ -122,7 +122,7 @@ over. The suggestion can be ignored, and the server judges every action again.
 ## The guided demonstration
 
 Two lanes, one scanner with an almost empty battery, a spare, and no network. A copy of a ticket is
-around. Can it get a second person in?
+around. Can it be admitted a second time?
 
 | | Milestone | What happens |
 |---|---|---|
@@ -283,4 +283,5 @@ pixels at milestones 3 and 4.
 - The automatic accessibility check finds only some kinds of problems.
 - Nobody outside of the project has tried the page yet.
 - The page shows a simulation. What the design itself assumes, and what it cannot prevent, is in
-  [How a group changes hands](handover.md#limits). Above all, a copied ticket that arrives first gets in.
+  [How a group changes hands](handover.md#limits). Above all, whoever shows a copy first is
+  admitted with it.

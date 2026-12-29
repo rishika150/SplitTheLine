@@ -6,11 +6,14 @@ stays true when a group moves between devices that have no network, and what hap
 ## Rules
 
 1. At most one device may admit a group's tickets. During a transfer there may be none.
-2. A ticket is admitted at most once. A used ticket never becomes unused.
+2. Each ticket number is admitted at most once. A used ticket never becomes unused.
 3. A device gives a group up, durably, before the grant can be seen by anyone. It never takes it back:
    not after a timeout, a restart, a missing receipt or anything a server says.
 4. Showing a grant again never replaces newer state.
 5. A device speaks only for its own records. Silence from another device means nothing.
+
+Rules 1 and 2 hold as long as devices run this software and keep their storage. [The limits](#limits) say what happens
+otherwise. "Admitted" is what a device has recorded about a ticket number. It is not a count of people who came in.
 
 ## Roles and holders
 
@@ -80,7 +83,7 @@ nothing it claims is repeated.
 
 | Question | Where the answer is |
 |---|---|
-| Why was this ticket let in or refused? | The outcome |
+| Why was this ticket admitted or refused? | The outcome |
 | Does this device hold the group? | The group's status in its snapshot: requested, active, sent unconfirmed, sent confirmed |
 | Which message is still missing? | The snapshot's messages. A device keeps offering a request until the grant arrives, and a grant until the receipt arrives. A recipient keeps offering its receipt, because it is never told that it arrived |
 | Was this message seen before? | The outcome is one of the repeated kind, with the same bytes as the first time |
@@ -97,7 +100,10 @@ Its status tells which. Neither says anything about another device.
 | The commit reports an error and may have counted | It reads its records again. An admission is **never** shown as successful then. Everything else returns what was stored |
 | The process dies before the commit | As if the command had never been given |
 | The process dies after the commit | The result is kept. Requests, grants and receipts are shown again byte for byte. The last admission is reported for a supervisor to check |
-| The grant is lost | Nobody can admit that group until the same grant arrives. The source can always show it again |
+| The grant is lost | Nobody can admit that group until the same grant arrives. The source can show it again as long as it exists |
+| The recipient is lost before it has read the grant | **Nobody can admit that group any more.** The grant is for that device alone, and the source has given the group up for good |
+| The source is lost before anybody has read the grant | The same, unless there is a picture of the code |
+| The holder is lost | The same. What it admitted is unknown as long as its journal has not arrived |
 | The receipt is lost | Nothing changes. The recipient is active and the source is finished |
 | A second, contradictory grant arrives | It is refused and kept in the journal as evidence |
 | Stored records are damaged or do not add up | The device refuses to start and leaves them as they are |
@@ -116,14 +122,16 @@ compares the result with its stored state.
 ## Limits
 
 - **Copied tickets.** A signature shows that a ticket is genuine, not who should have it. Whoever
-  presents it first gets in.
+  presents it first is admitted with it.
 - **Restored or erased storage.** An older copy of the whole database is consistent with itself, so a
   device cannot notice one. An erased device looks new. Backups must exclude the database, and the
   organizer must not enroll the same device twice at a running event.
 - **Dishonest devices.** A device whose software or key has been taken over can issue two grants. The
   second recipient cannot know. Two contradictory grants are only recognised where both arrive.
 - **Availability.** If a device is lost while it holds a group, or after exporting it but before the
-  grant was read, that group stops. Nothing here takes over automatically.
+  grant was read, that group stops, and stays stopped. The same holds if the recipient is lost before it has read the
+  grant. Nothing here takes over, and no button can force it.
+- **People.** An admission is a record about a number. Two people can walk through on one green screen, or nobody.
 - **Unanswered requests.** A spare whose request was never answered cannot close. [The organizer](organizer.md) can see
   when its lane has ended elsewhere, but there is no signed record that could tell the spare so.
 - **Refused scans** are in no journal. The scanner app notes them beside it, for the organizer.

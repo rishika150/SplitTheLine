@@ -5,7 +5,8 @@ the simulator demonstrates something other than what the phone does.
 
 **Decision.** `core` is plain Java 17 without dependencies. A platform supplies storage, a signer, random numbers and a
 log. Android brings Room and the Keystore, the computer brings SQLite and Java keys. The page is told every outcome and
-works out none.
+works out none. They share code and nothing else: each runs in an environment of its own. The organizer is left out on
+purpose. It checks journals with rules of its own, so that it does not repeat a mistake of the engine.
 
 **Instead of** a simulator in TypeScript, which would load faster and need no server. It could only prove itself right.
 

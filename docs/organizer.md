@@ -4,7 +4,8 @@ A service and a page for the person who is responsible for an event. It makes th
 works out what happened after they have closed. In between it plays no part. Phones decide about tickets by
 themselves, and nothing here can change what a phone may admit.
 
-It is a program of its own, in the module `organizer`. The public simulator contains none of its code, keys or data.
+It is a program of its own, in the module `organizer`. The public simulator contains nothing of this module, and none of its
+keys or data. Both are built with the same libraries for records and reconciliation.
 
 ## Run it
 
@@ -91,7 +92,7 @@ which order it arrived. An event is `RECONCILED` only if all of this holds:
 - Every entry is one that a phone could have written by the rules. This is replayed here, and not taken from the
   phone's own check.
 - Every lane has gone from its first owner along signed handovers to a phone that closed with it.
-- Nobody was admitted twice, and nothing contradicts anything else.
+- No ticket was admitted twice, and nothing contradicts anything else.
 
 Otherwise it is `INCOMPLETE` or, if records disagree, `CONTRADICTORY`. Notes that people write explain an incident.
 They never change the result.
@@ -108,7 +109,7 @@ incomplete.
 
 | Incident | Kind |
 |---|---|
-| A ticket was let in more than once | Contradiction |
+| A ticket was admitted more than once | Contradiction |
 | A lane was given to two phones | Contradiction |
 | A phone has two histories, or ended twice | Contradiction |
 | An entry breaks the rules, or its message is not genuine | Contradiction |
@@ -122,6 +123,9 @@ incomplete.
 Each has the entries that show it, what it means and does not mean, what can be done, and a history: when it was
 noticed, when more became known, when it cleared up, and the notes. The history cannot be edited. While the doors are
 open, missing evidence is only to be expected and is not listed.
+
+**All of this is about recorded admissions, and not about people.** "2 tickets admitted" means that two numbers were
+marked as used and shown green. Who walked in, and how many, is in no record.
 
 Refused scans are kept apart. Phones note them beside the journal, so no chain would show that one is missing.
 They never count as admissions and never affect the result.
