@@ -124,7 +124,7 @@ compares the result with its stored state.
   second recipient cannot know. Two contradictory grants are only recognised where both arrive.
 - **Availability.** If a device is lost while it holds a group, or after exporting it but before the
   grant was read, that group stops. Nothing here takes over automatically.
-- **Unanswered requests.** A spare whose request was never answered cannot close by itself.
-  Settling that needs evidence from the source, which is the organizer's task and does not exist yet.
-- **Refused scans** are answered but not recorded.
+- **Unanswered requests.** A spare whose request was never answered cannot close. [The organizer](organizer.md) can see
+  when its lane has ended elsewhere, but there is no signed record that could tell the spare so.
+- **Refused scans** are in no journal. The scanner app notes them beside it, for the organizer.
 - **Power loss** has not been tested. Killing the process has.

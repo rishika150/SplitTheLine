@@ -18,8 +18,8 @@ and runs on Android 10 and later.
 
 ## Set up phones for a made-up event
 
-There is no organizer service yet. `organizer-fixture` stands in for it. It is a program for the computer, which
-makes an event with new keys, and forgets the issuer's key when it ends.
+[The organizer](organizer.md) makes events for phones. For trying the app alone, `organizer-fixture` is enough. It is
+a program for the computer, which makes an event with new keys, and forgets the issuer's key when it ends.
 
 1. Give each phone a screen lock, install the app and open it. The phone makes its key and shows a code with
    the public half.
@@ -36,6 +36,9 @@ makes an event with new keys, and forgets the issuer's key when it ends.
 4. Scan the opening code. From then on the phones need nothing but each other.
 
 A letter without a phone gets a key that nobody has. Its lanes exist, and nobody can admit to them.
+
+An event with many phones and lanes does not fit into one code. The organizer's page then offers it as a file, and
+"Open an event file" reads it. After joining, the phone shows a code that proves to the organizer that it is ready.
 
 A phone belongs to one event. For another one, clear the app's data in Android's settings. That deletes the key
 as well, so the phone cannot join the earlier event again.
@@ -72,6 +75,20 @@ still move. Until then nothing has happened. Afterwards nothing can be undone.
 Which page comes next follows from the stored records alone. A phone that was switched off in the middle shows
 the same code again, byte for byte. If the receipt never comes, A stays locked and E goes on.
 
+## Finishing the event
+
+"About this phone" has two buttons.
+
+- **Finish the event** ends it on this phone, after a warning and the phone's own lock. The phone signs the end of its
+  journal and lets nobody in any more. A lane that is still here ends with it. A phone that waits for a lane cannot
+  finish, because the handover code may still be on its way. It says so, and can hand in what it has.
+- **Hand in the evidence** works at any time. The phone signs its journal and the scans that it has refused. If that
+  is short enough it shows it as a code. Otherwise, and always, it saves it as a file, through the system's own dialog
+  and to a place that the person chooses.
+
+Nothing leaves the phone by itself. The app still has no permission to use a network, so somebody has to carry the
+file to the organizer's computer.
+
 ## How it is built
 
 | Part | What it does |
@@ -92,6 +109,10 @@ that Room cannot declare are triggers. Three things differ from what Android and
   event again with all its lanes unused. Here the file stays as it is, and the phone stops.
 - After a failed commit the database is closed and opened again before anything is read. Any commit that raises an
   error counts as uncertain, and an uncertain commit never admits.
+
+**Refused scans** are in a second database. They are only of interest afterwards, so nothing that goes wrong there can
+stop the door or touch the records that decide about tickets. A ticket that is not genuine leaves only the reason, and
+nothing of what it claimed.
 
 **The key** is not tied to the screen lock. Android would destroy it if somebody removed the lock, and every
 lane of that phone would be stuck. Instead the app refuses to work without a screen lock, and asks for it before a
@@ -142,5 +163,4 @@ because two emulators run at the same time.
 - **Loss of power.** Killing a process is not the same.
 - **Radios.** The emulators were in airplane mode. Two phones in airplane mode have not been tried.
 
-There is no way yet to close an event in the app, or to upload what was recorded. An organizer who can set up real
-events does not exist either.
+- **Handing in from a phone.** The file was saved and carried over on emulators, and not yet from a real phone.

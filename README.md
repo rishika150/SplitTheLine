@@ -4,9 +4,10 @@ Can a volunteer hand over a ticket queue to another phone, with no network, with
 being admitted twice?
 
 This repository has the engine that decides it, a simulator in which six scanners run that engine,
-lose messages and are restarted, and an Android app for the phone at the door. On a web page all of the
-simulated scanners can be tried, and a guided story shows what happens when a receipt goes missing. The same
-engine runs in the simulator and in the app. The app has run on emulators, and not yet on real phones.
+lose messages and are restarted, an Android app for the phone at the door, and a service for the organizer, who
+plans the event and works out afterwards what happened. On a web page all of the simulated scanners can be tried,
+and a guided story shows what happens when a receipt goes missing. The same engine runs in the simulator and in the
+app. The app has run on emulators, and not yet on real phones.
 
 ## Run the checks
 
@@ -78,6 +79,15 @@ With an Android SDK, `./gradlew :scanner:assembleDebug` builds the app. [The sca
 describes how to set up phones for a made-up event, what a volunteer sees, and how a handover between emulators is
 played through their screens and cameras.
 
+## Run the organizer
+
+```sh
+./gradlew :organizer:runLocally
+```
+
+It brings a PostgreSQL of its own, without Docker. [The organizer](docs/organizer.md) describes the page that goes
+with it, an event from its plan to its conclusion, and when the evidence of its phones adds up.
+
 ## What is here
 
 | Module | Contents |
@@ -86,7 +96,10 @@ played through their screens and cameras.
 | `sqlite-store` | Keeps one device's records in one SQLite file |
 | `scanner` | The Android app, in Kotlin: camera, screens, Room and Android Keystore around the same engine |
 | `qr` | Exact bytes to QR symbols and back, with ZXing. Shared by the app and the computer |
-| `organizer-fixture` | Makes a made-up event with tickets for real phones, until there is an organizer |
+| `evidence` | What phones hand in: signed batches of their journal, with refused scans |
+| `reconciliation` | Works out from the journals whether an event adds up, and what stands in the way. No dependencies |
+| `organizer` | The organizer's service, with Spring Boot and PostgreSQL. It shares nothing with the public simulator |
+| `organizer-fixture` | Made-up events and phones without a phone, for trying things and for tests |
 | `simulator` | Six virtual scanners, each with the real engine and a database of its own, the messages between them, failures, perspectives and the guided story |
 | `server` | The simulator over HTTP, with Spring Boot |
 | `web` | The page, in React and TypeScript. It shows what the server answers and decides nothing about tickets |
@@ -109,6 +122,7 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
 - [The simulator and its API](docs/simulator.md): runs, perspectives, commands and limits.
 - [The scanner app](docs/scanner.md): what a volunteer sees, setting up phones, storage and keys, tests and
   what is still open.
+- [The organizer](docs/organizer.md): events, evidence, reconciliation, incidents, access and limits.
 - [The web page](docs/web.md): the scanner board, the whole entrance, the guided story, recorded
   demonstrations, accessibility and its tests.
 
@@ -148,6 +162,13 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
   receipt, killed apps and a phone that was switched off. The JVM then opened the three databases and verified
   every signature in them.
 
+- **Reconciliation.** Any part of the evidence of 40 random honest events was called incomplete, and never
+  contradictory. 100,000 tickets in 800 lanes agreed with a separate account in five shuffled runs. Late, repeated
+  and missing uploads end in the same result as complete ones, and two histories of one phone never do.
+- **Organizer.** Over real connections to a real PostgreSQL: simultaneous requests, restarts, forged evidence, and
+  other people's events. An event was played from its plan to its conclusion with the page in a browser and two
+  emulators, which saved their evidence as files.
+
 ## What they do not show
 
 - The app has not run on a real phone. An emulator's camera sees a perfect picture, which is not evidence that a
@@ -157,7 +178,8 @@ LocalSnapshot view = scanner.snapshot();   // this device's own records, nothing
 - Generated tests cover many cases inside their bounds. They are not a proof.
 
 The [limits](docs/handover.md#limits) of the design itself matter too. A copied ticket that arrives
-first gets in, and a device cannot tell that its storage was replaced by an older copy.
+first gets in, and a device cannot tell that its storage was replaced by an older copy. The organizer can tell
+afterwards, but only if both histories arrive and differ.
 
 ## Third-party software
 
@@ -165,13 +187,16 @@ first gets in, and a device cannot tell that its storage was replaced by an olde
 |---|---|---|
 | Gradle wrapper | Build | Apache-2.0 |
 | SQLite JDBC, including SQLite | `sqlite-store` | Apache-2.0, public domain |
-| Spring Boot, Spring Framework | `server` | Apache-2.0 |
-| Tomcat, Jackson, SnakeYAML, Micrometer, Log4j API, JSpecify, Commons Logging | `server`, through Spring Boot | Apache-2.0 |
+| Spring Boot, Spring Framework | `server`, `organizer` | Apache-2.0 |
+| Spring Security, Flyway, HikariCP | `organizer` | Apache-2.0 |
+| PostgreSQL JDBC driver | `organizer` | BSD-2-Clause |
+| PostgreSQL 18, as packaged by zonky.io | Tests of `organizer`, and running it on one computer | PostgreSQL License, Apache-2.0 |
+| Tomcat, Jackson, SnakeYAML, Micrometer, Log4j API, JSpecify, Commons Logging | `server`, `organizer`, through Spring Boot | Apache-2.0 |
 | SLF4J | `server`, through Spring Boot | MIT |
 | Logback | `server`, through Spring Boot | EPL-2.0 or LGPL-2.1 |
 | Jakarta Annotations | `server`, through Spring Boot | EPL-2.0 or GPL-2.0 with the Classpath Exception |
 | JUnit | Tests | EPL-2.0 |
-| ZXing core | `qr`, and with it `scanner` and `organizer-fixture` | Apache-2.0 |
+| ZXing core | `qr`, and with it `scanner`, `organizer` and `organizer-fixture` | Apache-2.0 |
 | AndroidX: Activity, CameraX, Compose, Lifecycle, Room | `scanner` | Apache-2.0 |
 | Kotlin and its coroutines | `scanner` | Apache-2.0 |
 | Media3, Guava, Dagger, AutoValue, Jakarta Inject, JSpecify, Error Prone, J2ObjC and FindBugs annotations | `scanner`, through CameraX | Apache-2.0 |
