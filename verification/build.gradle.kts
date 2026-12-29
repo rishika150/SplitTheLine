@@ -43,3 +43,15 @@ tasks.register<Test>("workload") {
     testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }
 }
+
+tasks.register<Test>("phoneRecords") {
+    description = "Reads the databases that emulators/handover.py took from three phones."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching("*PhoneRecordsTest") }
+    systemProperty("phones", rootDir.resolve("build/emulators/phones").path)
+    testLogging { events("passed", "failed", "skipped"); showStandardStreams = true }
+    outputs.upToDateWhen { false }
+}
