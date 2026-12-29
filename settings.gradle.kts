@@ -23,7 +23,10 @@ dependencyResolutionManagement {
 
 rootProject.name = "split-the-line"
 
-include(":core", ":qr", ":sqlite-store", ":simulator", ":server", ":verification", ":organizer-fixture")
+include(
+    ":core", ":qr", ":sqlite-store", ":simulator", ":server", ":verification", ":organizer-fixture",
+    ":evidence",
+)
 
 // Only the scanner app needs an Android SDK. Without one, everything else still builds.
 val localProperties = Properties().apply {

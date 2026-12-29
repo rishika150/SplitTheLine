@@ -88,7 +88,59 @@ The chain of digests shows that entries were not changed, reordered or removed f
 cannot show that the latest ones are missing. A signed final head, made when a device closes, says where
 its journal ends.
 
+## Evidence, version 1
+
+What a phone gives to the organizer after the event. It is a format of its own around the journal, with its own version.
+It changes none of the records above, and no phone needs it to decide about a ticket.
+
+A **batch** is signed as a whole with the device's key, over the SHA-256 digest of everything before the signature.
+
+| Size | Field |
+|---|---|
+| 4 | `STLE` in ASCII |
+| 1 | Version, 1 |
+| 32 | Manifest digest |
+| 2 | Device |
+| 32 | Digest of the entry before the first one. Zeros if there is none, or no entries |
+| 8 | Sequence of the first entry, 0 without entries |
+| 2 | Entry count, at most 100. The entries are consecutive |
+| 35 + body each | Kind 1, operation ID 32, body size 2, body of at most 1,024 |
+| 2 | Refused scan count, at most 100 |
+| 21 each | Number 8, last journal sequence before it 8, reason 1, ticket number 4 or 0 |
+| 1 + n | Size and bytes of the signed final head. Size 0 without one |
+| 1 + n | Size and bytes of the DER signature |
+
+Entries carry no digests. A reader works them out from the content and the digest before the first entry, so an entry
+cannot come with a digest that does not belong to it. A reader rejects another version, another event, an unknown device,
+missing or trailing bytes, and a final head of another device.
+
+The keys that sign a batch also sign the records above. Those begin with their version, `0x01`, and everything signed for
+evidence begins with a letter, so neither can be taken for the other.
+
+| Reason | Meaning | Reason | Meaning |
+|---|---|---|---|
+| 1 | Already used | 6 | Lane given away, receipt known |
+| 2 | Not genuine | 7 | Event not open |
+| 3 | Another event | 8 | Event closed |
+| 4 | Another lane | 9 | Could not be saved |
+| 5 | Lane on its way, or given away | 10 | Uncertain |
+
+Refused scans are what a phone reports. They are in no chain, and nothing is ever decided from them.
+
+A **file** is `STLF` in ASCII, version 1, and then each batch with its size in 4 bytes before it. It is not signed itself.
+
+A **proof** shows a server that a device has its key now. It signs an ASCII line, a 32-byte challenge from the server, and
+the SHA-256 digest of the content.
+
+| Line, ending in a newline | Content |
+|---|---|
+| `split-the-line pairing 1` | The device's public key as SubjectPublicKeyInfo |
+| `split-the-line request 1` | Method, space, path, newline, body |
+
 ## Fixtures
 
 `core/src/test/resources/splittheline/core/golden-v1.properties` holds one of each record. They were
 written with Python and signed with OpenSSL, not by this code, and have to stay readable.
+
+`evidence/src/test/resources/splittheline/evidence/golden-evidence-v1.properties` does the same for a batch, a file and both
+proofs. They were written from the description above.
