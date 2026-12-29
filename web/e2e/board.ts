@@ -28,7 +28,7 @@ export class Board {
   async ready(): Promise<void> {
     await expect(this.region).toHaveAttribute('aria-busy', 'false');
     await expect(this.region).toHaveAttribute('data-settling', 'false');
-    await expect(this.demo.scanner('A')).not.toContainText('Getting ready');
+    await expect(this.region).not.toContainText(/(Getting|Not) ready/);
   }
 
   async press(button: string, then: string): Promise<void> {
@@ -54,9 +54,14 @@ export class Board {
     return label;
   }
 
-  async until(label: string): Promise<void> {
-    for (let i = 0; (await this.main.innerText()).trim() !== label; i++) {
-      expect(i, `never came to ${label}`).toBeLessThan(12);
+  async until(label: string | RegExp): Promise<void> {
+    const there = async () => {
+      const text = (await this.main.innerText()).trim();
+      return typeof label === 'string' ? text === label : label.test(text);
+    };
+    await this.ready();
+    for (let i = 0; !(await there()); i++) {
+      expect(i, `never came to ${label}`).toBeLessThan(24);
       await this.next();
     }
     await this.ready();
@@ -70,7 +75,7 @@ export class Board {
       await this.demo.press(toggle);
     }
     if (point !== undefined) {
-      await this.page.getByRole('radio', { name: point }).check({ force: true });
+      await this.demo.choose(point);
     }
     await this.demo.press(
       this.region.getByRole('group', { name: about }).getByRole('button', { name: failure }),

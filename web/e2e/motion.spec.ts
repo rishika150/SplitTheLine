@@ -324,7 +324,7 @@ test('authority goes with the code, and never before it', async ({ demo, page })
       const where = `${milestone} at ${time}: ${a} | ${e}`;
       const code = await codeAt(page);
       if (code !== null && milestone === 3) {
-        expect(a, where).toContain('Can admit Blue 02');
+        expect(a, where).toContain('Lane active · Blue 02');
       }
       if (code !== null && milestone === 4) {
         expect(a, where).toContain('Locked for Blue 02');
@@ -332,7 +332,7 @@ test('authority goes with the code, and never before it', async ({ demo, page })
       }
       if (milestone === 5) {
         expect(a, where).toContain('Locked for Blue 02');
-        expect(e, where).toContain('Can admit Blue 02');
+        expect(e, where).toContain('Lane active · Blue 02');
         expect(code ?? 0, where).toBeLessThan(0.51);
       }
     }
@@ -430,7 +430,7 @@ test('can be interrupted at any time', async ({ demo, page }) => {
   expect((await movements(page)).moves).toEqual(['0-700 whole']);
   await seek(page, 100);
   expect(contradictions(await painted(page))).toEqual([]);
-  await expect(demo.scanner('E')).toContainText('Can admit Blue 02');
+  await expect(demo.scanner('E')).toContainText('Lane active · Blue 02');
   // A button completes the picture at once. It takes no step, and does not decide anything.
   await demo.goTo(5);
   await demo.press('Show the result');
@@ -484,7 +484,7 @@ test('waits for the server, and never moves for an answer that is too late', asy
   await demo.press('Next');
   await expect(demo.button('Show the code to E')).toHaveAttribute('aria-disabled', 'true');
   expect(await movements(page)).toEqual(NOTHING);
-  await expect(demo.scanner('E')).not.toContainText('Can admit');
+  await expect(demo.scanner('E')).not.toContainText('Lane active');
   await demo.press('Step 1: Offline');
   release();
   await expect(demo.button('Step 4: Delivered')).toHaveAttribute('aria-disabled', 'false');

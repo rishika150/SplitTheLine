@@ -11,7 +11,7 @@ test('continues the same run after a refresh', async ({ demo, page }) => {
   const run = await demo.run();
   await page.reload();
   await demo.at(4);
-  await expect(demo.scanner('E')).toContainText('Can admit Blue 02');
+  await expect(demo.scanner('E')).toContainText('Lane active · Blue 02');
   expect(await demo.run()).toBe(run);
   expect(demo.created()).toBe(1);
   await demo.goTo(5);
@@ -58,7 +58,7 @@ test('forgets the answer to a command when the run is replaced', async ({ demo, 
   release();
   await page.waitForTimeout(500);
   await demo.at(1);
-  await expect(demo.scanner('A')).toContainText('Can admit Blue 02');
+  await expect(demo.scanner('A')).toContainText('Lane active · Blue 02');
   await demo.goTo(2);
 });
 

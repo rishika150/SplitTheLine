@@ -61,11 +61,11 @@ const either = (one: RegExp, seen: Painted) => one.test(seen.a) || one.test(seen
 /** Whatever is claimed somewhere on the page has to be there to be seen at the same time. */
 const RULES: readonly Rule[] = [
   // The observer
-  ['title', /battery/, ({ a, e }) => /Can admit Blue 02/.test(a) && /Standing by/.test(e)],
+  ['title', /battery/, ({ a, e }) => /Lane active · Blue 02/.test(a) && /Standing by/.test(e)],
   ['title', /145 gets in/, ({ a, summary }) => /145 (admitted|as used)/.test(a) && / 1 used/.test(summary)],
-  ['title', /Nobody can scan/, (seen) => !either(/Can admit/, seen) && /Locked/.test(seen.a)],
-  ['title', /E takes the lane/, ({ a, e }) => /Locked/.test(a) && /Can admit Blue 02/.test(e)],
-  ['title', /Should A reopen/, ({ a, e, lines }) => /Locked/.test(a) && /Can admit Blue 02/.test(e) && /Receipt lost/.test(lines)],
+  ['title', /Nobody can scan/, (seen) => !either(/Lane active/, seen) && /Locked/.test(seen.a)],
+  ['title', /E takes the lane/, ({ a, e }) => /Locked/.test(a) && /Lane active · Blue 02/.test(e)],
+  ['title', /Should A reopen/, ({ a, e, lines }) => /Locked/.test(a) && /Lane active · Blue 02/.test(e) && /Receipt lost/.test(lines)],
   ['title', /Only E admits 146/, ({ e, summary }) => /146 (admitted|as used)/.test(e) && / 2 used/.test(summary)],
   ['title', /A has its answer/, ({ a, lines }) => /Receipt saved/.test(a) && /Receipt received/.test(lines)],
   ['title', /tickets admitted/, ({ a, e }) => /Closed/.test(a) && /Closed/.test(e)],
@@ -84,7 +84,7 @@ const RULES: readonly Rule[] = [
   ['label', /What the server has/, ({ body }) => /journal|^$/.test(body)],
   ['summary', /All online/, ({ title }) => !/battery|Nobody/.test(title)],
   // One scanner
-  ['title', /^I hold/, (seen) => either(/Can admit Blue 02/, seen)],
+  ['title', /^I hold/, (seen) => either(/Lane active · Blue 02/, seen)],
   ['title', /^I asked/, ({ e }) => /Asked for Blue 02/.test(e)],
   ['title', /^Standing by/, ({ e }) => /Standing by/.test(e)],
   ['title', /^No receipt yet/, ({ a }) => /Locked/.test(a) && /No receipt yet/.test(a)],
@@ -101,11 +101,11 @@ export function contradictions(seen: Painted): string[] {
   const found = RULES.filter(([says, words, needs]) => words.test(seen[says]) && !needs(seen)).map(
     ([says, words]) => `${says} says ${words.source}`,
   );
-  if (/Can admit/.test(seen.a) && /Can admit/.test(seen.e)) {
+  if (/Lane active/.test(seen.a) && /Lane active/.test(seen.e)) {
     found.push('both scanners can admit');
   }
   // The other way round: the story must not go on telling what the panels have left behind.
-  if (/Nobody|Ticket 145 gets in/.test(seen.title) && /Can admit Blue 02/.test(seen.e)) {
+  if (/Nobody|Ticket 145 gets in/.test(seen.title) && /Lane active · Blue 02/.test(seen.e)) {
     found.push('E has the lane, and the story does not know it');
   }
   if (/145 gets in|battery|^I hold/.test(seen.title) && /Locked/.test(seen.a)) {

@@ -51,7 +51,7 @@ test.describe('every failure at every point', () => {
         const what = `${failure} ${about}, ${point}`;
         // From the start again, with the first ticket admitted.
         if (index > 0) {
-          await board.next();
+          await board.demo.press('Restart');
         }
         await board.until('Ask for Blue 02 at E');
         await board.fail(about, failure, point);
@@ -65,7 +65,7 @@ test.describe('every failure at every point', () => {
           failure === 'Restart' ? 'Every scanner' : new RegExp(`^${about.slice(-1)} `),
         );
         // Following the page's advice ends the handover, or shows that it cannot be ended.
-        await board.until('Start again');
+        await board.until(/^(Start again|Ask for Blue 02 at F)$/);
         const end = await look(board);
         expect(end.totals, what).toMatchObject({
           admitted: availability === 'STOPPED' ? 1 : 2,
@@ -85,14 +85,14 @@ test('hands the lane over, step by step, as the scanners really did it', async (
   await board.press('Scan 145 at A', '145 admitted at A.');
   await board.press('Ask for Blue 02 at E', 'E asks for Blue 02.');
   await expect(e).toContainText('Asked for Blue 02');
-  await expect(a).toContainText('Can admit');
+  await expect(a).toContainText('Lane active');
   await board.press('Show the request to A', 'A has read the request.');
-  await expect(a).toContainText('Can admit');
+  await expect(a).toContainText('Lane active');
   await board.next();
   await expect(board.said).toContainText('A released Blue 02.');
   await expect(a).toContainText('Blue 02 released');
   await expect(a).toContainText('still admits Blue 01');
-  await expect(board.region).not.toContainText('Can admit');
+  await expect(board.region).not.toContainText('Lane active');
   await board.press('Show the handover code to E', 'E took over Blue 02.');
   await expect(e).toContainText('1 used · 124 left');
   await board.press('Show the receipt to A', 'A has the receipt.');
@@ -132,7 +132,7 @@ test('releases the lane only if somebody means it', async ({ board, demo, page }
   await demo.press('Keep it at A');
   await expect(dialog).toBeHidden();
   expect(board.commands()).toBe(before);
-  await expect(demo.scanner('A')).toContainText('Can admit');
+  await expect(demo.scanner('A')).toContainText('Lane active');
   await board.next();
   await expect(board.said).toContainText('A released Blue 02.');
   expect(board.commands()).toBe(before + 1);
@@ -150,7 +150,7 @@ test('codes that nobody reads, are late, are repeated or read by the wrong one',
   await expect(board.now('Who can admit')).toHaveText('Nobody until the code is read');
   await expect(board.main).toHaveText('Show the handover code to E again');
 
-  await board.fail('The code', 'Another spare reads it');
+  await board.fail('The code', 'Another scanner reads it');
   await expect(board.said).toContainText('F refused the handover code.');
   await expect(board.said).toContainText('It is only for E.');
 
@@ -160,7 +160,7 @@ test('codes that nobody reads, are late, are repeated or read by the wrong one',
   await expect(e).toContainText('Waiting');
   await board.press('Try 146 at E', 'E refused 146.');
   await expect(board.said).toContainText('Meanwhile: E took over Blue 02.');
-  await expect(e).toContainText('Can admit');
+  await expect(e).toContainText('Lane active');
 
   await board.fail('The code', 'Nobody reads it');
   await expect(board.said).toContainText('Nobody read the receipt.');
@@ -183,7 +183,7 @@ test('a connection to the server changes nothing about a handover', async ({ boa
   await expect(board.region).toContainText('E offline');
   await expect(board.now('Who can admit')).toHaveText('Nobody until the code is read');
   await board.next();
-  await expect(demo.scanner('E')).toContainText('Can admit');
+  await expect(demo.scanner('E')).toContainText('Lane active');
   await board.fail('Scanner A', 'Disconnect from the server');
   await expect(board.region).toContainText('Both offline');
 });
@@ -234,10 +234,10 @@ test('looks back without changing anything, and goes on differently from there',
   await expect(demo.scanner('E')).toContainText('Waiting');
   await expect(demo.button('Show the handover code to E')).toHaveCount(0);
   await page.keyboard.press('ArrowLeft');
-  await expect(demo.scanner('A')).toContainText('Can admit');
+  await expect(demo.scanner('A')).toContainText('Lane active');
   await expect(board.ticket).toContainText('Request E → A');
   await demo.press('Back to now');
-  await expect(demo.scanner('E')).toContainText('Can admit');
+  await expect(demo.scanner('E')).toContainText('Lane active');
   expect(board.commands()).toBe(commands);
   expect(await board.ask('')).toMatchObject({ step: 8 });
 
@@ -304,7 +304,7 @@ test('a release whose answer is lost happens once', async ({ board, demo, page }
   await demo.press(page.getByRole('dialog').getByRole('button', { name: /^Release/ }));
   await expect(page.getByRole('alert')).toContainText('does not answer');
   // The page does not guess. It shows what it knows until it has asked again.
-  await expect(demo.scanner('A')).toContainText('Can admit');
+  await expect(demo.scanner('A')).toContainText('Lane active');
   await demo.press('Try again');
   await expect(board.said).toContainText('A released Blue 02.');
   expect((await look(board)).messages.map(({ type }) => type)).toEqual(['REQUEST', 'GRANT']);
@@ -326,7 +326,7 @@ test('an experiment that is interrupted goes on where it was', async ({ board, d
     }
   });
   await demo.press('What could go wrong?');
-  await page.getByRole('radio', { name: 'Released' }).check({ force: true });
+  await demo.choose('Released');
   await demo.press(
     board.region.getByRole('group', { name: 'Spare E' }).getByRole('button', { name: 'Lose for good' }),
   );

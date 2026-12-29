@@ -38,7 +38,7 @@ test('looks at the past without repeating it', async ({ demo }) => {
   await demo.at(4, true);
   await demo.press('Step 1: Offline');
   await demo.at(1, true);
-  await expect(demo.scanner('A')).toContainText('Can admit Blue 02');
+  await expect(demo.scanner('A')).toContainText('Lane active · Blue 02');
   await demo.press('Next');
   await demo.at(2, true);
   await demo.press('Step 5: Receipt lost');

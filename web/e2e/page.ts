@@ -89,6 +89,18 @@ export class Demo {
     await (this.mouse ? target.click() : target.press('Enter'));
   }
 
+  /** Chooses a radio button in the same way. */
+  async choose(name: string): Promise<void> {
+    const radio = this.page.getByRole('radio', { name });
+    if (this.mouse) {
+      await radio.check({ force: true });
+    } else {
+      await radio.focus();
+      await this.page.keyboard.press('Space');
+    }
+    await expect(radio).toBeChecked();
+  }
+
   /** Opens the guided story. */
   async open(): Promise<void> {
     await this.page.goto('/#story');

@@ -7,7 +7,7 @@ test('opens at the first milestone, stands still and makes one run', async ({ de
   await expect(
     page.getByText('Two scanners. No internet. Can the same ticket get two people in?'),
   ).toBeVisible();
-  await expect(demo.scanner('A')).toContainText('Can admit Blue 02');
+  await expect(demo.scanner('A')).toContainText('Lane active · Blue 02');
   await expect(demo.scanner('A')).toContainText('2% simulated');
   await expect(demo.scanner('E')).toContainText('86% simulated');
   await expect(demo.button('Play')).toBeVisible();
@@ -33,12 +33,12 @@ test('tells the whole story with what the scanners really did', async ({ demo, p
   await demo.at(3);
   await expect(a).toContainText('Locked for Blue 02');
   await expect(a).toContainText('Still admits Blue 01');
-  await expect(e).not.toContainText('Can admit');
+  await expect(e).not.toContainText('Lane active');
 
   await demo.press('Show the code to E');
   await demo.at(4);
   await expect(demo.board).toContainText('Handover delivered');
-  await expect(e).toContainText('Can admit Blue 02');
+  await expect(e).toContainText('Lane active · Blue 02');
   await expect(e).toContainText('Knows 145 as used');
 
   await demo.press('Lose the receipt');
@@ -184,10 +184,10 @@ test.describe('perspectives at the lost receipt', () => {
     await expect(demo.scanner('A')).toContainText('Still admits Blue 01');
     await expect(demo.scanner('E')).toContainText('Unknown');
     await expect(demo.board).toContainText('No receipt so far');
-    expect(await page.evaluate(everything)).not.toMatch(/lost|delivered|Can admit|86%/i);
+    expect(await page.evaluate(everything)).not.toMatch(/lost|delivered|Lane active|86%/i);
 
     await demo.look('Scanner E');
-    await expect(demo.scanner('E')).toContainText('Can admit Blue 02');
+    await expect(demo.scanner('E')).toContainText('Lane active · Blue 02');
     await expect(demo.scanner('A')).toContainText('Gave up Blue 02');
     await expect(demo.scanner('A')).toContainText('Unknown since then');
     expect(await page.evaluate(everything)).not.toMatch(/lost|delivered|locked|2% sim/i);

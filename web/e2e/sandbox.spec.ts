@@ -24,7 +24,7 @@ test('opens on the scanner board, and makes no run of its own before a scan', as
   await expect(page).toHaveTitle('Split the Line · Admission simulator');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Scanner handover');
   await expect(board.region).toContainText('Both offline');
-  await expect(demo.scanner('A')).toContainText('Can admit');
+  await expect(demo.scanner('A')).toContainText('Lane active');
   await expect(demo.scanner('A')).toContainText('No tickets used');
   await expect(demo.scanner('A')).toContainText('2%');
   await expect(demo.scanner('E')).toContainText('Standby');
