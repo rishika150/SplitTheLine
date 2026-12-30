@@ -55,6 +55,8 @@ In each of the five runs a tenth of the entries came twice and all were shuffled
 | Heap at most, with the evidence itself and garbage | 300 MB | to be reported |
 
 Signing and storing all 100,000 tickets of such an event in PostgreSQL took 2.4 s. Showing it then took 36 ms.
+Signing needs the processor most. On a small machine of GitHub's CI, busy with other tests, the same took 26 s once and more
+than 30 s another time. The page waits up to five minutes for it.
 
 ## Emulator: a decision on Android
 
