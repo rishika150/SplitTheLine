@@ -51,6 +51,8 @@ services:
       SERVICE: "organizer:8090"
       # The organizer reads the codes of phones with this computer's camera. The simulator may not.
       CAMERA: self
+      # Signing the tickets of a large event is one request, and takes a small computer more than half a minute.
+      PATIENCE: 5m
     ports: ["127.0.0.1:${ORGANIZER_PORT:-8190}:8080"]
     networks: [inside, outside]
     depends_on: { organizer: { condition: service_healthy } }

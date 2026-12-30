@@ -12,6 +12,8 @@ import {
 } from '../src/api/decode.ts';
 
 const TIMEOUT_MILLIS = 30_000;
+/** Every ticket is signed on its own. For the largest event a small computer needs more than half a minute. */
+const SEALING_MILLIS = 300_000;
 
 /** The service has answered, and the answer is no. Nothing was carried out. */
 export class Refusal extends Error {
@@ -255,6 +257,7 @@ async function request<T>(
   path: string,
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
   body?: object,
+  timeout = TIMEOUT_MILLIS,
 ): Promise<T> {
   let response: Response;
   let content: unknown;
@@ -263,7 +266,7 @@ async function request<T>(
     response = await fetch(`/v1${path}`, {
       method,
       credentials: 'same-origin',
-      signal: AbortSignal.timeout(TIMEOUT_MILLIS),
+      signal: AbortSignal.timeout(timeout),
       headers: {
         ...(method !== 'GET' && token()),
         ...(body !== undefined && !raw && { 'Content-Type': 'application/json' }),
@@ -311,7 +314,7 @@ export const api = {
     request(nothing, at(id, `/phones/${device}`), 'POST', code),
   unregister: (id: string, device: number) => request(nothing, at(id, `/phones/${device}`), 'DELETE'),
 
-  seal: (id: string) => request(nothing, at(id, '/seal'), 'POST'),
+  seal: (id: string) => request(nothing, at(id, '/seal'), 'POST', undefined, SEALING_MILLIS),
   open: (id: string, without: readonly number[]) => request(nothing, at(id, '/open'), 'POST', { without }),
   close: (id: string) => request(nothing, at(id, '/close'), 'POST'),
   conclude: (id: string) => request(nothing, at(id, '/conclude'), 'POST'),

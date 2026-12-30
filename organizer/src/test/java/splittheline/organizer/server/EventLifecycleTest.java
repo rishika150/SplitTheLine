@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.http.HttpRequest.BodyPublishers;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -209,7 +211,9 @@ class EventLifecycleTest {
                     IssuerKeys.generate().getPublic().getEncoded()).status());
         }
         long before = System.nanoTime();
-        assertEquals(204, organizer.post(path + "/seal", null).status());
+        // As long as the page waits for it, because a small computer needs more than half a minute.
+        assertEquals(204, organizer.send(organizer.request(path + "/seal").timeout(Duration.ofMinutes(5))
+                .POST(BodyPublishers.noBody())).status());
         long sealed = System.nanoTime();
         JsonNode view = organizer.get(path).json();
         long shown = System.nanoTime();
