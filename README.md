@@ -137,3 +137,11 @@ scans were answered within 11 ms. Reconciling 100,000 tickets took at most 0.43 
 | Run it | [Demonstration](docs/demonstration.md), [Deployment](docs/deployment.md), [Organizer](docs/organizer.md), [Scanner app](docs/scanner.md) |
 | Check it | [Testing](docs/testing.md), [Measurements](docs/benchmarks.md), [Trial with real phones](docs/phone-trial.md) |
 | Work on it | [Simulator and its API](docs/simulator.md), [Web page](docs/web.md), [Third-party software](THIRD_PARTY.md) |
+
+## License
+
+The code and documents of this project are under the [MIT License](LICENSE). Copyright (c) 2026 Rishika Sharan.
+
+Third-party software keeps its own terms. The fonts in this repository, Space Grotesk and Plus Jakarta Sans, are under the
+SIL Open Font License 1.1, and the Gradle wrapper is under the Apache License 2.0. [Third-party software](THIRD_PARTY.md)
+lists everything that is used and what ships.

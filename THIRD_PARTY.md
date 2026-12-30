@@ -1,5 +1,8 @@
 # Third-party software
 
+The [MIT License](LICENSE) of this project covers its own code and documents. It does not cover what is listed here. Each
+of these keeps its own license, also where a copy is part of this repository: both fonts and the Gradle wrapper.
+
 | Component | Use | License |
 |---|---|---|
 | Gradle wrapper | Build | Apache-2.0 |
