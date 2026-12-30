@@ -135,6 +135,7 @@ scans were answered within 11 ms. Reconciling 100,000 tickets took at most 0.43 
 | Understand it | [Architecture](docs/architecture.md), [Handover](docs/handover.md), [Record formats](docs/protocol.md), [Threat model](docs/threat-model.md) |
 | See why it is like this | [Give up before you show](docs/decisions/1-give-up-before-you-show.md), [One engine](docs/decisions/2-one-engine-everywhere.md), [The server only observes](docs/decisions/3-the-server-only-observes.md) |
 | Run it | [Demonstration](docs/demonstration.md), [Deployment](docs/deployment.md), [Organizer](docs/organizer.md), [Scanner app](docs/scanner.md) |
+| See what is new | [Release notes for v0.1.0](docs/releases/v0.1.0.md) |
 | Check it | [Testing](docs/testing.md), [Measurements](docs/benchmarks.md), [Trial with real phones](docs/phone-trial.md) |
 | Work on it | [Simulator and its API](docs/simulator.md), [Web page](docs/web.md), [Third-party software](THIRD_PARTY.md) |
 
