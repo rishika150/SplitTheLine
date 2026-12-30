@@ -35,7 +35,8 @@ export default defineConfig({
       command: `./gradlew :organizer-fixture:installDist :organizer:runLocally -Porganizer.local=${DIRECTORY} --args='--server.port=${SERVICE}'`,
       cwd: '..',
       port: SERVICE,
-      timeout: 90_000,
+      // On a new computer Gradle first downloads and compiles everything.
+      timeout: 300_000,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 20_000 },
     },
     {

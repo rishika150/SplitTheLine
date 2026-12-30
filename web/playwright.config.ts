@@ -34,7 +34,8 @@ export default defineConfig({
       command: `./gradlew :server:bootRun --args='${backend}'`,
       cwd: '..',
       port: BACKEND,
-      timeout: 60_000,
+      // On a new computer Gradle first downloads and compiles everything.
+      timeout: 300_000,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
     },
     {
