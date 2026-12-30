@@ -566,9 +566,23 @@ test('gives nothing away in the middle of a movement', async ({ demo, page }) =>
   }
 });
 
+/** What the page had done by a frame, and how far the movement was, or null if nothing moved. */
+interface Frame {
+  readonly now: number;
+  readonly time: number | null;
+  /** How long everything that moves is meant to take. */
+  readonly planned: number;
+  readonly commits: number;
+  /** When the last of them was. */
+  readonly committed: number;
+  readonly shift: number;
+  readonly notices: number;
+}
+
 test('does nothing on the page while something moves', async ({ demo, page }) => {
   await page.addInitScript(() => {
-    const counts = { commits: 0, shift: 0 };
+    const counts = { commits: 0, committed: 0, shift: 0, notices: 0 };
+    let isSaid = false;
     Object.assign(window, {
       counts,
       __REACT_DEVTOOLS_GLOBAL_HOOK__: {
@@ -578,7 +592,14 @@ test('does nothing on the page while something moves', async ({ demo, page }) =>
         onScheduleFiberRoot: () => undefined,
         onCommitFiberUnmount: () => undefined,
         onPostCommitFiberRoot: () => undefined,
-        onCommitFiberRoot: () => counts.commits++,
+        onCommitFiberRoot: () => {
+          counts.commits++;
+          counts.committed = performance.now();
+          // After 400 ms without an answer the page says that it is still asking.
+          const says = document.querySelector('[data-panel] p')?.textContent === 'Asking the simulator';
+          counts.notices += says && !isSaid ? 1 : 0;
+          isSaid = says;
+        },
       },
     });
     if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
@@ -589,27 +610,77 @@ test('does nothing on the page while something moves', async ({ demo, page }) =>
       }).observe({ type: 'layout-shift' });
     }
   });
-  const counts = () =>
-    page.evaluate(() => ({ ...(window as unknown as { counts: Record<string, number> }).counts }));
   await demo.open();
   await demo.goTo(3);
-  await page.waitForTimeout(100);
-  const before = await counts();
+  // Every frame is written down in the page, with the time of the movement itself. However slow the computer
+  // is, nobody has to guess from outside when it is in the middle, or when it is over.
+  await page.evaluate(() => {
+    const frames: Frame[] = [];
+    const { counts } = window as unknown as { counts: Omit<Frame, 'now' | 'time' | 'planned'> };
+    Object.assign(window, { frames });
+    // The press itself, before the page has done anything about it.
+    addEventListener(
+      'click',
+      () => {
+        Object.assign(window, { pressed: { now: performance.now(), time: null, planned: 0, ...counts } });
+      },
+      { capture: true, once: true },
+    );
+    const look = (now: number) => {
+      const all = document.getAnimations().filter((one) => one instanceof CSSAnimation);
+      frames.push({
+        now,
+        time: all.length === 0 ? null : Math.max(...all.map(({ currentTime }) => Number(currentTime))),
+        planned: Math.max(0, ...all.map(({ effect }) => Number(effect?.getComputedTiming().endTime))),
+        ...counts,
+      });
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  /** Until nothing has moved, and the page has done nothing, for half a second. */
+  const rest = (since: 'start' | 'press') =>
+    page.waitForFunction((from) => {
+      const { frames, pressed } = window as unknown as { frames: Frame[]; pressed?: Frame };
+      const now = frames.at(-1);
+      const quiet = frames.filter((one) => one.now >= (now?.now ?? 0) - 500);
+      return (
+        now !== undefined &&
+        now.now - (frames[0]?.now ?? now.now) > 500 &&
+        quiet.every(({ time, commits }) => time === null && commits === now.commits) &&
+        (from === 'start' || frames.some((one) => one.now > (pressed?.now ?? Infinity) && one.time !== null))
+      );
+    }, since);
+  await rest('start');
   await demo.press('Next');
   await demo.at(4);
-  await page.waitForTimeout(200); // The browser reports what the new texts have shifted a little later.
-  const started = await counts();
-  // Showing a milestone takes three passes: at work, answered, shown.
-  expect((started['commits'] ?? 0) - (before['commits'] ?? 0)).toBeLessThanOrEqual(3);
-  await page.waitForTimeout(600);
-  expect((await movements(page)).turns).not.toEqual([]);
-  expect(await counts()).toEqual(started);
-  await expect.poll(() => movements(page)).toEqual(NOTHING);
-  await page.waitForTimeout(100);
-  const after = await counts();
-  expect(after['commits']).toBe((started['commits'] ?? 0) + 1);
-  // Only the words in the button are others now. The button is where it was.
-  expect((after['shift'] ?? 0) - (started['shift'] ?? 0)).toBeLessThan(0.0005);
+  await rest('press');
+  const { frames, pressed } = await page.evaluate(() => {
+    const { frames, pressed } = window as unknown as { frames: Frame[]; pressed: Frame };
+    return { frames, pressed };
+  });
+  const first = frames.findIndex(({ now, time }) => now > pressed.now && time !== null);
+  const end = frames.findLastIndex(({ time }) => time !== null) + 1;
+  const started = frames[first];
+  expect(started, 'something moved').toBeDefined();
+  // Showing a milestone takes three passes: at work, answered, shown. The notice that the server is slow is one more.
+  const notices = (started?.notices ?? 0) - pressed.notices;
+  expect((started?.commits ?? 0) - pressed.commits - notices).toBeLessThanOrEqual(3);
+  // After that nothing happens on the page until the movement is over. Whatever happened in a frame that a slow
+  // computer has left out would still be in the numbers of the next one.
+  const taken = frames.findIndex(({ commits }, at) => at > first && commits !== started?.commits);
+  expect(taken, 'the last pass comes after the movement').toBeGreaterThanOrEqual(end);
+  expect(started?.planned, 'it is a movement of some length').toBeGreaterThanOrEqual(1_000);
+  const lasted = (frames[taken]?.committed ?? 0) - (started?.committed ?? 0);
+  expect(lasted, 'and nothing cuts it short').toBeGreaterThanOrEqual(started?.planned ?? Infinity);
+  // The browser reports what the new texts have shifted a little later.
+  const still = frames.slice(first, taken).filter(({ time }) => time === null || time >= 200);
+  const shifted = still[0]?.shift ?? started?.shift ?? 0;
+  expect(still.filter(({ shift }) => shift !== shifted)).toEqual([]);
+  // One more pass takes the movement away. Only the words in the button are others then, and it is where it was.
+  const over = frames.slice(taken).filter(({ now }) => now <= (frames[taken]?.now ?? 0) + 100);
+  expect(over.filter(({ commits }) => commits !== (started?.commits ?? 0) + 1)).toEqual([]);
+  expect((over.at(-1)?.shift ?? 0) - shifted).toBeLessThan(0.0005);
 });
 
 for (const width of [1440, 1280, 1024, 768, 390, 320]) {
